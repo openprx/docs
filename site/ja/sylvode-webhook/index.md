@@ -1,6 +1,6 @@
 # Sylvode Webhook
 
-Sylvode Webhook は [Sylvode](https://github.com/openprx/openpr) 向けの Webhook レシーバー兼エージェントディスパッチャーです。Sylvode のデプロイから Webhook 配信を受け取り、ボット宛てのものだけを残して、それぞれを設定済みのエージェント 1 つにルーティングして処理させます。
+Sylvode Webhook は [Sylvode](https://github.com/openprx/sylvode) 向けの Webhook レシーバー兼エージェントディスパッチャーです。Sylvode のデプロイから Webhook 配信を受け取り、ボット宛てのものだけを残して、それぞれを設定済みのエージェント 1 つにルーティングして処理させます。
 
 > Sylvode Webhook は Sylvode とともに名称が変わりました。旧来の実行ファイル名、イメージ名、署名ヘッダー名は 1.x 系列の間は引き続き動作します。詳しくは[移行ガイド](/ja/sylvode/getting-started/migrating-from-openpr)を参照してください。
 

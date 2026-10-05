@@ -358,7 +358,7 @@ After completing your work:
 
 **MCP-ის მომართვა:**
 
-Sylvode-ს MCP სერვერი თავის API URL-ს, ბოტ-ტოკენსა და სამუშაო სივრცეს საკუთარი კონფიგურაციის ფაილის `[mcp]` სექციიდან კითხულობს (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`) და არა გარემოს ცვლადებიდან. მიუთითეთ აგენტის MCP კლიენტს ის აბსოლუტური გზით; იხილეთ `config/sylvode.example.toml` [Sylvode-ს რეპოზიტორიაში](https://github.com/openprx/openpr).
+Sylvode-ს MCP სერვერი თავის API URL-ს, ბოტ-ტოკენსა და სამუშაო სივრცეს საკუთარი კონფიგურაციის ფაილის `[mcp]` სექციიდან კითხულობს (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`) და არა გარემოს ცვლადებიდან. მიუთითეთ აგენტის MCP კლიენტს ის აბსოლუტური გზით; იხილეთ `config/sylvode.example.toml` [Sylvode-ს რეპოზიტორიაში](https://github.com/openprx/sylvode).
 
 **Codex**-ისთვის დაამატეთ `~/.codex/config.toml`-ში:
 

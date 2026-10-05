@@ -39,6 +39,7 @@ description: كان اسم Sylvode سابقًا OpenPR. تسرد هذه الصف
 | `OPENPR_BIND_HOST`، `OPENPR_API_PORT`، `OPENPR_FRONTEND_PORT`، `MCP_SERVER_PORT`، `OPENPR_RUNTIME_BASE`، `OPENPR_FRONTEND_DOCKERFILE`، `OPENPR_WEBHOOK_PORT`، `OPENPR_WEBHOOK_IMAGE`، `OPENPR_WEBHOOK_CONFIG` (متغيرات compose) | `SYLVODE_BIND_HOST`، `SYLVODE_API_PORT`، `SYLVODE_FRONTEND_PORT`، `SYLVODE_MCP_PORT`، `SYLVODE_RUNTIME_BASE`، `SYLVODE_FRONTEND_DOCKERFILE`، `SYLVODE_WEBHOOK_PORT`، `SYLVODE_WEBHOOK_IMAGE`، `SYLVODE_WEBHOOK_CONFIG` |
 | معرّفات URI لموارد MCP بالصيغة `openpr://` | `sylvode://` |
 | أرشيفات الإصدارات `openpr-<target>` | `sylvode-<target>` (يحتوي الأرشيف `openpr-<target>` على الملفات التنفيذية نفسها) |
+| المستودع `https://github.com/openprx/openpr` | `https://github.com/openprx/sylvode`؛ يعيد GitHub توجيه العنوان القديم لعمليات الاستنساخ والجلب وروابط الويب، لذا تظل النسخ المستنسخة الحالية تعمل. شغّل `git remote set-url origin https://github.com/openprx/sylvode.git` لتوجيه النسخة المستنسخة إلى العنوان الجديد |
 
 لا يقرأ متغيرات compose أعلاه إلا `docker compose` و`scripts/start.sh`: لا تقرأ `api` و`worker` و`mcp-server` أي متغيرات بيئة على الإطلاق، وتأخذ كل إعداد من ملف إعدادات TOML. الإعدادات التطبيقية التي كانت الإصدارات الأقدم تأخذها من متغيرات البيئة، مثل عنوان URL لقاعدة البيانات وسر JWT وعنوان API الخاص بخادم MCP ورمز البوت ومساحة العمل، أصبحت الآن مفاتيح في ذلك الملف؛ راجع [مرجع الإعدادات](../configuration/).
 

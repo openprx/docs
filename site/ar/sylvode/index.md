@@ -82,8 +82,8 @@ graph TB
 ## البدء السريع
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -118,7 +118,7 @@ bash scripts/start.sh
 
 | المستودع | الوصف |
 |------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | المنصة الأساسية لـ Sylvode (هذا المشروع) |
+| [sylvode](https://github.com/openprx/sylvode) | المنصة الأساسية لـ Sylvode (هذا المشروع) |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/ar/sylvode-webhook/)، مستقبِل يوزّع تسليمات webhook من Sylvode على الوكلاء |
 | [prx](https://github.com/openprx/prx) | إطار عمل لمساعدي الذكاء الاصطناعي |
 | [prx-memory](https://github.com/openprx/prx-memory) | ذاكرة MCP محلية أولًا لوكلاء البرمجة |
@@ -127,6 +127,6 @@ bash scripts/start.sh
 
 - **الترخيص:** MIT OR Apache-2.0
 - **اللغة:** Rust (إصدار 2024)
-- **المستودع:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **المستودع:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **سلسلة أدوات Rust:** مثبّتة على 1.97.1 بواسطة `rust-toolchain.toml`
 - **الواجهة الأمامية:** SvelteKit، مبنية باستخدام Bun

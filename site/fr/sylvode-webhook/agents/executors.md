@@ -358,7 +358,7 @@ Vous pouvez remplacer la version par défaut par `mcp_instructions` ; dans ce te
 
 **Configuration MCP :**
 
-Le serveur MCP Sylvode lit son URL d'API, son jeton bot et son espace de travail dans la section `[mcp]` de son propre fichier de configuration (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), et non dans des variables d'environnement. Faites pointer le client MCP de l'agent vers ce fichier avec un chemin absolu ; voir `config/sylvode.example.toml` dans le [dépôt Sylvode](https://github.com/openprx/openpr).
+Le serveur MCP Sylvode lit son URL d'API, son jeton bot et son espace de travail dans la section `[mcp]` de son propre fichier de configuration (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), et non dans des variables d'environnement. Faites pointer le client MCP de l'agent vers ce fichier avec un chemin absolu ; voir `config/sylvode.example.toml` dans le [dépôt Sylvode](https://github.com/openprx/sylvode).
 
 Pour **Codex**, ajoutez à `~/.codex/config.toml` :
 

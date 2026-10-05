@@ -1,6 +1,6 @@
 # Sylvode Webhook
 
-Sylvode Webhook은 [Sylvode](https://github.com/openprx/openpr)를 위한 웹훅 수신기이자 에이전트 디스패처입니다. Sylvode 배포로부터 웹훅 전달을 수신하고, 봇을 대상으로 한 것만 남긴 뒤, 각각을 설정된 에이전트 하나로 라우팅하여 처리합니다.
+Sylvode Webhook은 [Sylvode](https://github.com/openprx/sylvode)를 위한 웹훅 수신기이자 에이전트 디스패처입니다. Sylvode 배포로부터 웹훅 전달을 수신하고, 봇을 대상으로 한 것만 남긴 뒤, 각각을 설정된 에이전트 하나로 라우팅하여 처리합니다.
 
 > Sylvode Webhook은 Sylvode와 함께 이름이 바뀌었습니다. 이전 실행 파일, 이미지, 서명 헤더 이름은 1.x 전체 기간 동안 계속 동작합니다. 자세한 내용은 [마이그레이션 가이드](/ko/sylvode/getting-started/migrating-from-openpr)를 참고하세요.
 

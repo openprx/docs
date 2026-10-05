@@ -10,8 +10,8 @@ Sylvode поставляется с `docker-compose.yml`, который зап�
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 

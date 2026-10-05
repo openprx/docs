@@ -10,8 +10,8 @@ Sylvode fournit un `docker-compose.yml` qui exécute PostgreSQL, l'API, le worke
 ## Démarrage rapide
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 

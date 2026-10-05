@@ -82,8 +82,8 @@ graph TB
 ## クイックスタート
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -118,7 +118,7 @@ Web UI にはサインアップページがありません。最初のアカウ�
 
 | リポジトリ | 説明 |
 |------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | Sylvode コアプラットフォーム（このプロジェクト） |
+| [sylvode](https://github.com/openprx/sylvode) | Sylvode コアプラットフォーム（このプロジェクト） |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/ja/sylvode-webhook/)。Sylvode の Webhook 配信をエージェントへディスパッチするレシーバー |
 | [prx](https://github.com/openprx/prx) | AI アシスタントフレームワーク |
 | [prx-memory](https://github.com/openprx/prx-memory) | コーディングエージェント向けのローカルファースト MCP メモリ |
@@ -127,6 +127,6 @@ Web UI にはサインアップページがありません。最初のアカウ�
 
 - **ライセンス:** MIT OR Apache-2.0
 - **言語:** Rust（2024 エディション）
-- **リポジトリ:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **リポジトリ:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **Rust ツールチェーン:** `rust-toolchain.toml` により 1.97.1 に固定
 - **フロントエンド:** SvelteKit（Bun でビルド）

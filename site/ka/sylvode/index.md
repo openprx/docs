@@ -82,8 +82,8 @@ graph TB
 ## სწრაფი დაწყება
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -118,7 +118,7 @@ bash scripts/start.sh
 
 | რეპოზიტორია | აღწერა |
 |------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | Sylvode-ს ძირითადი პლატფორმა (ეს პროექტი) |
+| [sylvode](https://github.com/openprx/sylvode) | Sylvode-ს ძირითადი პლატფორმა (ეს პროექტი) |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/ka/sylvode-webhook/), მიმღები, რომელიც Sylvode-ს webhook მიწოდებებს აგენტებზე ანაწილებს |
 | [prx](https://github.com/openprx/prx) | AI ასისტენტის ფრეიმვორკი |
 | [prx-memory](https://github.com/openprx/prx-memory) | ლოკალურზე ორიენტირებული MCP მეხსიერება კოდირების აგენტებისთვის |
@@ -127,6 +127,6 @@ bash scripts/start.sh
 
 - **ლიცენზია:** MIT OR Apache-2.0
 - **ენა:** Rust (edition 2024)
-- **რეპოზიტორია:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **რეპოზიტორია:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **Rust toolchain:** `rust-toolchain.toml`-ით დაფიქსირებულია 1.97.1-ზე
 - **Frontend:** SvelteKit, აწყობილი Bun-ით

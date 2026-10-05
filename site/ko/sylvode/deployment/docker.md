@@ -10,8 +10,8 @@ Sylvode는 PostgreSQL, API, 워커, MCP 서버, 프론트엔드를 실행하는 
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 

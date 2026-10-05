@@ -27,8 +27,8 @@ Sylvode는 `scripts/start.sh`를 통한 Docker Compose, Podman, 또는 소스 �
 저장소를 클론하고 시작 스크립트를 실행합니다:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -92,8 +92,8 @@ SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ### 백엔드
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cargo build --workspace --release
 ```
 
@@ -165,7 +165,7 @@ curl -s http://localhost:3000 | head -5
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 bash scripts/stop.sh     # docker compose down
 bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```

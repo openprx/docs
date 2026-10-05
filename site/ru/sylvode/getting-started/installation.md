@@ -27,8 +27,8 @@ Sylvode можно установить с помощью Docker Compose чер�
 Клонируйте репозиторий и запустите стартовый скрипт:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -92,8 +92,8 @@ nginx фронтенда разрешает имя сервиса `api` во в�
 ### Бэкенд
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cargo build --workspace --release
 ```
 
@@ -165,7 +165,7 @@ curl -s http://localhost:3000 | head -5
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 bash scripts/stop.sh     # docker compose down
 bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```

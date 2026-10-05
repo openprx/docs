@@ -358,7 +358,7 @@ After completing your work:
 
 **Настройка MCP:**
 
-MCP-сервер Sylvode читает свой URL API, токен бота и рабочее пространство из раздела `[mcp]` собственного файла конфигурации (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), а не из переменных окружения. Укажите его клиенту MCP агента с абсолютным путём; см. `config/sylvode.example.toml` в [репозитории Sylvode](https://github.com/openprx/openpr).
+MCP-сервер Sylvode читает свой URL API, токен бота и рабочее пространство из раздела `[mcp]` собственного файла конфигурации (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), а не из переменных окружения. Укажите его клиенту MCP агента с абсолютным путём; см. `config/sylvode.example.toml` в [репозитории Sylvode](https://github.com/openprx/sylvode).
 
 Для **Codex** добавьте в `~/.codex/config.toml`:
 

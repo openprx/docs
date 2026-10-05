@@ -1,6 +1,6 @@
 # Sylvode Webhook
 
-Sylvode Webhook 是 [Sylvode](https://github.com/openprx/openpr) 的 Webhook 接收与代理分发服务。它接收 Sylvode 部署发来的 Webhook 投递，只保留发给机器人的那部分，并把每一条路由到一个已配置的代理（Agent）进行处理。
+Sylvode Webhook 是 [Sylvode](https://github.com/openprx/sylvode) 的 Webhook 接收与代理分发服务。它接收 Sylvode 部署发来的 Webhook 投递，只保留发给机器人的那部分，并把每一条路由到一个已配置的代理（Agent）进行处理。
 
 > Sylvode Webhook 随 Sylvode 一同改名。旧的可执行文件名、镜像名和签名请求头名在整个 1.x 周期内继续可用，详见[迁移指南](/zh/sylvode/getting-started/migrating-from-openpr)。
 

@@ -39,6 +39,7 @@ Eine Warnung verändert niemals die Standardausgabe oder einen Exit-Code, und ei
 | `OPENPR_BIND_HOST`, `OPENPR_API_PORT`, `OPENPR_FRONTEND_PORT`, `MCP_SERVER_PORT`, `OPENPR_RUNTIME_BASE`, `OPENPR_FRONTEND_DOCKERFILE`, `OPENPR_WEBHOOK_PORT`, `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` (Compose-Variablen) | `SYLVODE_BIND_HOST`, `SYLVODE_API_PORT`, `SYLVODE_FRONTEND_PORT`, `SYLVODE_MCP_PORT`, `SYLVODE_RUNTIME_BASE`, `SYLVODE_FRONTEND_DOCKERFILE`, `SYLVODE_WEBHOOK_PORT`, `SYLVODE_WEBHOOK_IMAGE`, `SYLVODE_WEBHOOK_CONFIG` |
 | `openpr://`-MCP-Ressourcen-URIs | `sylvode://` |
 | Release-Archive `openpr-<target>` | `sylvode-<target>` (das Archiv `openpr-<target>` enthält dieselben Binaries) |
+| Repository `https://github.com/openprx/openpr` | `https://github.com/openprx/sylvode`; GitHub leitet die alte URL für Clones, Fetches und Weblinks weiter, sodass bestehende Clones weiter funktionieren. Führen Sie `git remote set-url origin https://github.com/openprx/sylvode.git` aus, um einen Clone auf die neue URL umzustellen |
 
 Die obigen Compose-Variablen werden nur von `docker compose` und `scripts/start.sh` gelesen: `api`, `worker` und `mcp-server` lesen überhaupt keine Umgebungsvariablen und beziehen jede Einstellung aus der TOML-Konfigurationsdatei. Anwendungseinstellungen, die ältere Releases aus Umgebungsvariablen lasen, etwa die Datenbank-URL, das JWT-Geheimnis sowie API-URL, Bot-Token und Arbeitsbereich des MCP-Servers, sind jetzt Schlüssel dieser Datei; siehe die [Konfigurationsreferenz](../configuration/).
 

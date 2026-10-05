@@ -82,8 +82,8 @@ graph TB
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -118,7 +118,7 @@ bash scripts/start.sh
 
 | Репозиторий | Описание |
 |-------------|----------|
-| [openpr](https://github.com/openprx/openpr) | Основная платформа Sylvode (этот проект) |
+| [sylvode](https://github.com/openprx/sylvode) | Основная платформа Sylvode (этот проект) |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/ru/sylvode-webhook/) — приёмник, распределяющий webhook-доставки Sylvode по агентам |
 | [prx](https://github.com/openprx/prx) | Фреймворк AI-ассистентов |
 | [prx-memory](https://github.com/openprx/prx-memory) | Локальная MCP-память для агентов программирования |
@@ -127,6 +127,6 @@ bash scripts/start.sh
 
 - **Лицензия:** MIT OR Apache-2.0
 - **Язык:** Rust (edition 2024)
-- **Репозиторий:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Репозиторий:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **Набор инструментов Rust:** закреплён на версии 1.97.1 в `rust-toolchain.toml`
 - **Фронтенд:** SvelteKit, сборка с Bun

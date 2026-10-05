@@ -358,7 +358,7 @@ After completing your work:
 
 **MCP 설정:**
 
-Sylvode MCP 서버는 API URL, 봇 토큰, 워크스페이스를 환경 변수가 아니라 자체 설정 파일의 `[mcp]` 섹션(`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`)에서 읽습니다. 에이전트의 MCP 클라이언트가 절대 경로로 이를 가리키도록 설정하세요. [Sylvode 저장소](https://github.com/openprx/openpr)의 `config/sylvode.example.toml`을 참고하세요.
+Sylvode MCP 서버는 API URL, 봇 토큰, 워크스페이스를 환경 변수가 아니라 자체 설정 파일의 `[mcp]` 섹션(`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`)에서 읽습니다. 에이전트의 MCP 클라이언트가 절대 경로로 이를 가리키도록 설정하세요. [Sylvode 저장소](https://github.com/openprx/sylvode)의 `config/sylvode.example.toml`을 참고하세요.
 
 **Codex**의 경우 `~/.codex/config.toml`에 추가합니다:
 

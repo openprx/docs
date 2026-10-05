@@ -358,7 +358,7 @@ Sie können den Standard mit `mcp_instructions` ersetzen; darin werden `{issue_i
 
 **MCP-Einrichtung:**
 
-Der Sylvode-MCP-Server liest seine API-URL, sein Bot-Token und seinen Arbeitsbereich aus dem Abschnitt `[mcp]` seiner eigenen Konfigurationsdatei (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), nicht aus Umgebungsvariablen. Richten Sie den MCP-Client des Agenten mit einem absoluten Pfad darauf aus; siehe `config/sylvode.example.toml` im [Sylvode-Repository](https://github.com/openprx/openpr).
+Der Sylvode-MCP-Server liest seine API-URL, sein Bot-Token und seinen Arbeitsbereich aus dem Abschnitt `[mcp]` seiner eigenen Konfigurationsdatei (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), nicht aus Umgebungsvariablen. Richten Sie den MCP-Client des Agenten mit einem absoluten Pfad darauf aus; siehe `config/sylvode.example.toml` im [Sylvode-Repository](https://github.com/openprx/sylvode).
 
 Für **Codex** fügen Sie Folgendes zu `~/.codex/config.toml` hinzu:
 

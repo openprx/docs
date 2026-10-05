@@ -1,6 +1,6 @@
 # Sylvode Webhook
 
-Sylvode Webhook مستقبِل webhook وموزّع وكلاء لـ [Sylvode](https://github.com/openprx/openpr). يستقبل تسليمات webhook من نشر Sylvode، ولا يحتفظ إلا بالتسليمات الموجّهة إلى بوت، ويوجّه كلًّا منها إلى وكيل واحد مُهيّأ لمعالجتها.
+Sylvode Webhook مستقبِل webhook وموزّع وكلاء لـ [Sylvode](https://github.com/openprx/sylvode). يستقبل تسليمات webhook من نشر Sylvode، ولا يحتفظ إلا بالتسليمات الموجّهة إلى بوت، ويوجّه كلًّا منها إلى وكيل واحد مُهيّأ لمعالجتها.
 
 > أُعيدت تسمية Sylvode Webhook مع Sylvode. تبقى الأسماء القديمة للملف التنفيذي والصورة وترويسة التوقيع عاملة طوال 1.x؛ راجع [دليل الترحيل](/ar/sylvode/getting-started/migrating-from-openpr).
 

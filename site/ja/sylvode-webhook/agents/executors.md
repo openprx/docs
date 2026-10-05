@@ -358,7 +358,7 @@ After completing your work:
 
 **MCP のセットアップ：**
 
-Sylvode MCP サーバーは、API URL、ボットトークン、ワークスペースを環境変数からではなく、自身の設定ファイルの `[mcp]` セクション（`api_url`、`bot_token`、`workspace_id`、`transport`、`bind_addr`）から読み取ります。エージェントの MCP クライアントには絶対パスでこのファイルを指定してください。[Sylvode リポジトリ](https://github.com/openprx/openpr)の `config/sylvode.example.toml` を参照してください。
+Sylvode MCP サーバーは、API URL、ボットトークン、ワークスペースを環境変数からではなく、自身の設定ファイルの `[mcp]` セクション（`api_url`、`bot_token`、`workspace_id`、`transport`、`bind_addr`）から読み取ります。エージェントの MCP クライアントには絶対パスでこのファイルを指定してください。[Sylvode リポジトリ](https://github.com/openprx/sylvode)の `config/sylvode.example.toml` を参照してください。
 
 **Codex** の場合は、`~/.codex/config.toml` に以下を追加します。
 

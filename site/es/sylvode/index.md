@@ -82,8 +82,8 @@ Los puertos mostrados son los puertos del host que el `docker-compose.yml` inclu
 ## Inicio Rápido
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 bash scripts/start.sh
 ```
 
@@ -118,7 +118,7 @@ Consulta la [Guía de Instalación](./getting-started/installation) para todos l
 
 | Repositorio | Descripción |
 |-------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | Plataforma central de Sylvode (este proyecto) |
+| [sylvode](https://github.com/openprx/sylvode) | Plataforma central de Sylvode (este proyecto) |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/es/sylvode-webhook/), un receptor que despacha a agentes las entregas de webhooks de Sylvode |
 | [prx](https://github.com/openprx/prx) | Marco de trabajo de asistente de IA |
 | [prx-memory](https://github.com/openprx/prx-memory) | Memoria MCP local para agentes de codificación |
@@ -127,6 +127,6 @@ Consulta la [Guía de Instalación](./getting-started/installation) para todos l
 
 - **Licencia:** MIT OR Apache-2.0
 - **Lenguaje:** Rust (edición 2024)
-- **Repositorio:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Repositorio:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **Toolchain de Rust:** fijada en 1.97.1 por `rust-toolchain.toml`
 - **Frontend:** SvelteKit, compilado con Bun

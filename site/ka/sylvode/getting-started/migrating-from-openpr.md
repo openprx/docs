@@ -39,6 +39,7 @@ Sylvode-ს ადრე **OpenPR** ერქვა. პროდუქტს, �
 | `OPENPR_BIND_HOST`, `OPENPR_API_PORT`, `OPENPR_FRONTEND_PORT`, `MCP_SERVER_PORT`, `OPENPR_RUNTIME_BASE`, `OPENPR_FRONTEND_DOCKERFILE`, `OPENPR_WEBHOOK_PORT`, `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` (compose-ის ცვლადები) | `SYLVODE_BIND_HOST`, `SYLVODE_API_PORT`, `SYLVODE_FRONTEND_PORT`, `SYLVODE_MCP_PORT`, `SYLVODE_RUNTIME_BASE`, `SYLVODE_FRONTEND_DOCKERFILE`, `SYLVODE_WEBHOOK_PORT`, `SYLVODE_WEBHOOK_IMAGE`, `SYLVODE_WEBHOOK_CONFIG` |
 | `openpr://` MCP რესურსების URI-ები | `sylvode://` |
 | `openpr-<target>` რელიზის არქივები | `sylvode-<target>` (არქივი `openpr-<target>` იგივე ბინარულებს შეიცავს) |
+| რეპოზიტორია `https://github.com/openprx/openpr` | `https://github.com/openprx/sylvode`; GitHub ძველ URL-ს გადაამისამართებს კლონირებისთვის, fetch-ისთვის და ვებ-ბმულებისთვის, ამიტომ არსებული კლონები აგრძელებენ მუშაობას. კლონის ახალ URL-ზე გადასაყვანად გაუშვით `git remote set-url origin https://github.com/openprx/sylvode.git` |
 
 ზემოთ ჩამოთვლილ compose-ის ცვლადებს მხოლოდ `docker compose` და `scripts/start.sh` კითხულობენ: `api`, `worker` და `mcp-server` საერთოდ არ კითხულობენ გარემოს ცვლადებს და ყველა პარამეტრს TOML კონფიგურაციის ფაილიდან იღებენ. აპლიკაციის პარამეტრები, რომლებსაც ძველი რელიზები გარემოს ცვლადებიდან იღებდნენ -- მაგალითად, მონაცემთა ბაზის URL, JWT საიდუმლო და MCP სერვერის API URL, ბოტ-ტოკენი და სამუშაო სივრცე -- ახლა ამ ფაილის გასაღებებია; იხილეთ [კონფიგურაციის ცნობარი](../configuration/).
 

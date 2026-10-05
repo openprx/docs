@@ -39,6 +39,7 @@ Sylvode 原名 **OpenPR**。产品本身、命令行工具、配置文件、comp
 | `OPENPR_BIND_HOST`、`OPENPR_API_PORT`、`OPENPR_FRONTEND_PORT`、`MCP_SERVER_PORT`、`OPENPR_RUNTIME_BASE`、`OPENPR_FRONTEND_DOCKERFILE`、`OPENPR_WEBHOOK_PORT`、`OPENPR_WEBHOOK_IMAGE`、`OPENPR_WEBHOOK_CONFIG`（compose 变量） | `SYLVODE_BIND_HOST`、`SYLVODE_API_PORT`、`SYLVODE_FRONTEND_PORT`、`SYLVODE_MCP_PORT`、`SYLVODE_RUNTIME_BASE`、`SYLVODE_FRONTEND_DOCKERFILE`、`SYLVODE_WEBHOOK_PORT`、`SYLVODE_WEBHOOK_IMAGE`、`SYLVODE_WEBHOOK_CONFIG` |
 | `openpr://` MCP 资源 URI | `sylvode://` |
 | `openpr-<target>` 发布归档 | `sylvode-<target>`（`openpr-<target>` 归档包含相同的二进制） |
+| 仓库 `https://github.com/openprx/openpr` | `https://github.com/openprx/sylvode`；GitHub 会为克隆、拉取和网页链接重定向旧 URL，因此现有克隆可以继续使用。运行 `git remote set-url origin https://github.com/openprx/sylvode.git` 将克隆指向新 URL |
 
 上述 compose 变量只由 `docker compose` 和 `scripts/start.sh` 读取：`api`、`worker` 和 `mcp-server` 完全不读取环境变量，所有设置都来自 TOML 配置文件。旧版本从环境变量读取的应用设置，例如数据库 URL、JWT 密钥以及 MCP 服务器的 API URL、Bot Token 和工作区，现在都是该文件中的键；参见[配置参考](../configuration/)。
 

@@ -1,6 +1,6 @@
 # Sylvode Webhook
 
-Sylvode Webhook est un récepteur de webhooks et un répartiteur d'agents pour [Sylvode](https://github.com/openprx/openpr). Il reçoit les livraisons webhook d'un déploiement Sylvode, ne conserve que celles qui s'adressent à un bot, et achemine chacune d'elles vers un agent configuré qui la traite.
+Sylvode Webhook est un récepteur de webhooks et un répartiteur d'agents pour [Sylvode](https://github.com/openprx/sylvode). Il reçoit les livraisons webhook d'un déploiement Sylvode, ne conserve que celles qui s'adressent à un bot, et achemine chacune d'elles vers un agent configuré qui la traite.
 
 > Sylvode Webhook a été renommé en même temps que Sylvode. Les anciens noms d'exécutable, d'image et d'en-tête de signature continuent de fonctionner pendant toute la série 1.x ; consultez le [guide de migration](/fr/sylvode/getting-started/migrating-from-openpr).
 

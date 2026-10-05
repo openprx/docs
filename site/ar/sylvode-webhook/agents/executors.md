@@ -358,7 +358,7 @@ After completing your work:
 
 **إعداد MCP:**
 
-يقرأ خادم MCP في Sylvode عنوان API الخاص به ورمز البوت ومساحة العمل من القسم `[mcp]` في ملف الإعدادات الخاص به (`api_url`، `bot_token`، `workspace_id`، `transport`، `bind_addr`)، وليس من متغيرات البيئة. وجّه عميل MCP الخاص بالوكيل إليه بمسار مطلق؛ راجع `config/sylvode.example.toml` في [مستودع Sylvode](https://github.com/openprx/openpr).
+يقرأ خادم MCP في Sylvode عنوان API الخاص به ورمز البوت ومساحة العمل من القسم `[mcp]` في ملف الإعدادات الخاص به (`api_url`، `bot_token`، `workspace_id`، `transport`، `bind_addr`)، وليس من متغيرات البيئة. وجّه عميل MCP الخاص بالوكيل إليه بمسار مطلق؛ راجع `config/sylvode.example.toml` في [مستودع Sylvode](https://github.com/openprx/sylvode).
 
 بالنسبة لـ **Codex**، أضف إلى `~/.codex/config.toml`:
 

@@ -358,7 +358,7 @@ After completing your work:
 
 **MCP 设置：**
 
-Sylvode MCP 服务器从其自身配置文件的 `[mcp]` 段（`api_url`、`bot_token`、`workspace_id`、`transport`、`bind_addr`）读取 API URL、机器人令牌和工作区，而不是从环境变量读取。请用绝对路径将代理的 MCP 客户端指向它；参见 [Sylvode 仓库](https://github.com/openprx/openpr)中的 `config/sylvode.example.toml`。
+Sylvode MCP 服务器从其自身配置文件的 `[mcp]` 段（`api_url`、`bot_token`、`workspace_id`、`transport`、`bind_addr`）读取 API URL、机器人令牌和工作区，而不是从环境变量读取。请用绝对路径将代理的 MCP 客户端指向它；参见 [Sylvode 仓库](https://github.com/openprx/sylvode)中的 `config/sylvode.example.toml`。
 
 对于 **Codex**，在 `~/.codex/config.toml` 中添加：
 
