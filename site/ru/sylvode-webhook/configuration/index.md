@@ -1,46 +1,41 @@
----
-title: Справочник конфигурации
-description: "Полная схема TOML-конфигурации Sylvode Webhook: сервер, безопасность, флаги функций, runtime, туннель и агенты."
----
-
 # Справочник конфигурации
 
-Sylvode Webhook использует единый файл конфигурации TOML. По умолчанию он ищет `config.toml` в текущей директории. Вы можете указать пользовательский путь как первый аргумент командной строки.
+Sylvode Webhook использует один файл конфигурации TOML. По умолчанию он читает `config.toml` в текущем рабочем каталоге; другой путь передаётся единственным аргументом командной строки. Файл читается один раз при запуске, поэтому после его изменения перезапустите сервис.
 
 ## Полная схема
 
 ```toml
 # ─── Server ───────────────────────────────────────────────
 [server]
-listen = "0.0.0.0:9000"               # Адрес и порт привязки
+listen = "0.0.0.0:9090"               # Required. Bind address and port
 
-# ─── Security ─────────────────────────────────────────────
+# ─── Security (section required) ──────────────────────────
 [security]
-webhook_secrets = ["secret1", "secret2"]  # HMAC-SHA256 секреты (поддерживает ротацию)
-allow_unsigned = false                     # Разрешить неподписанные запросы (по умолчанию: false)
+webhook_secrets = ["secret1", "secret2"]  # HMAC-SHA256 secrets, tried in order (default: [])
+allow_unsigned = false                     # Skip signature verification (default: false)
 
 # ─── Feature Flags ────────────────────────────────────────
 [features]
-tunnel_enabled = false                 # Включить подсистему WSS-туннеля (по умолчанию: false)
-cli_enabled = false                    # Включить исполнитель CLI-агентов (по умолчанию: false)
-callback_enabled = false               # Включить обратные вызовы переходов состояний (по умолчанию: false)
+tunnel_enabled = false                 # Enable the WSS tunnel subsystem (default: false)
+cli_enabled = false                    # Enable the cli agent type (default: false)
+callback_enabled = false               # Enable cli callbacks (default: false)
 
 # ─── Runtime Tuning ───────────────────────────────────────
 [runtime]
-cli_max_concurrency = 1               # Макс. одновременных CLI-задач (по умолчанию: 1)
-http_timeout_secs = 15                 # Таймаут HTTP-клиента (по умолчанию: 15)
-tunnel_reconnect_backoff_max_secs = 60 # Макс. задержка переподключения туннеля (по умолчанию: 60)
+cli_max_concurrency = 1                # Max concurrent cli tasks from the tunnel (default: 1)
+http_timeout_secs = 15                 # Outbound HTTP timeout (default: 15)
+tunnel_reconnect_backoff_max_secs = 60 # Max tunnel reconnect backoff (default: 60)
 
-# ─── WSS Tunnel ───────────────────────────────────────────
+# ─── WSS Tunnel (optional) ────────────────────────────────
 [tunnel]
-enabled = false                        # Включить этот экземпляр туннеля (по умолчанию: false)
-url = "wss://control.example.com/ws"   # URL WebSocket
-agent_id = "my-agent"                  # Идентификатор агента
-auth_token = "bearer-token"            # Bearer-токен авторизации
-reconnect_secs = 3                     # Базовый интервал переподключения (по умолчанию: 3)
-heartbeat_secs = 20                    # Интервал heartbeat (по умолчанию: 20, мин: 3)
-hmac_secret = "envelope-signing-key"   # Секрет HMAC-подписи конверта
-require_inbound_sig = false            # Требовать подписи входящих сообщений (по умолчанию: false)
+enabled = false                        # Enable this tunnel instance (default: false)
+url = "wss://control.example.com/ws"   # ws:// or wss:// URL
+agent_id = "my-agent"                  # Required when enabled; no default
+auth_token = "bearer-token"            # Required when enabled; sent as Authorization: Bearer
+reconnect_secs = 3                     # Base reconnect interval (default: 3, at least 1 is used)
+heartbeat_secs = 20                    # Heartbeat interval (default: 20, at least 3 is used)
+hmac_secret = "envelope-signing-key"   # Optional envelope HMAC secret
+require_inbound_sig = false            # Reject inbound envelopes without sig (default: false)
 
 # ─── Agents ───────────────────────────────────────────────
 
@@ -61,33 +56,39 @@ target = "+1234567890"
 id = "openprx-signal"
 name = "OpenPRX Signal"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
 signal_api = "http://127.0.0.1:8686"
 account = "+1234567890"
 target = "+0987654321"
-channel = "signal"
 
 # --- OpenPRX Agent (CLI mode) ---
 [[agents]]
 id = "openprx-cli"
 name = "OpenPRX CLI"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
-command = "openprx message send"
+command = "/usr/local/bin/openprx-send"  # A single executable, see the Executor Reference
 channel = "signal"
 target = "+0987654321"
 
 # --- Webhook Agent ---
 [[agents]]
-id = "forward-slack"
-name = "Slack Forwarder"
+id = "forward-hook"
+name = "Hook Forwarder"
 agent_type = "webhook"
 
 [agents.webhook]
-url = "https://hooks.slack.com/services/T.../B.../xxx"
-secret = "outbound-hmac-secret"        # Опционально: подпись исходящих запросов
+url = "https://hooks.example.com/sylvode"
+secret = "outbound-hmac-secret"        # Optional: sign outbound requests
+
+# Optional route constraints for this agent; empty or omitted lists mean "no constraint"
+[agents.route]
+bot_agent_types = ["webhook"]
+events = ["issue.assigned", "comment.created"]
 
 # --- Custom Agent ---
 [[agents]]
@@ -98,7 +99,7 @@ message_template = "{event}|{key}|{title}"
 
 [agents.custom]
 command = "/usr/local/bin/handle-event.sh"
-args = ["--format", "json"]
+args = ["--format", "text"]            # The rendered message is appended as the last argument
 
 # --- CLI Agent ---
 [[agents]]
@@ -117,115 +118,131 @@ update_state_on_success = "done"
 update_state_on_fail = "todo"
 callback = "mcp"
 callback_url = "http://127.0.0.1:8090/mcp/rpc"
-callback_token = "bearer-token"
-skip_callback_state = false               # Установить true, когда AI управляет состоянием через MCP
-# mcp_instructions = "..."               # Пользовательские MCP-инструкции (переопределяет стандартные)
-# mcp_config_path = "/path/to/mcp.json"  # Путь к конфигурации MCP для claude-code --mcp-config
+callback_token = "opr_xxx"
+skip_callback_state = false               # Set true when the AI manages state via MCP
+# mcp_instructions = "..."               # Custom MCP instructions (overrides default)
+# mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config path
 
-[agents.cli.env_vars]                      # Переменные окружения для каждого агента
-# OPENPR_API_URL = "http://localhost:3000"
-# OPENPR_BOT_TOKEN = "opr_xxx"
+# [agents.cli.env_vars]                   # Extra environment variables for the executor
+# HTTPS_PROXY = "http://proxy.internal:3128"
 ```
 
-## Справочник секций
+## Справочник по разделам
 
 ### `[server]`
 
 | Поле | Тип | Обязательное | По умолчанию | Описание |
-|------|-----|-------------|------------|----------|
-| `listen` | String | Да | — | TCP-адрес привязки в формате `host:port` |
+|------|-----|--------------|--------------|----------|
+| `listen` | String | Да | -- | Адрес привязки TCP в формате `host:port` |
 
 ### `[security]`
 
+Сам раздел обязателен, даже если оба поля сохраняют значения по умолчанию.
+
 | Поле | Тип | Обязательное | По умолчанию | Описание |
-|------|-----|-------------|------------|----------|
-| `webhook_secrets` | Массив строк | Нет | `[]` | Список допустимых HMAC-SHA256 секретов для верификации входящих запросов. Несколько секретов поддерживают ротацию ключей. |
-| `allow_unsigned` | Boolean | Нет | `false` | Принимать неподписанные запросы без верификации подписи. **Не рекомендуется для продакшена.** |
+|------|-----|--------------|--------------|----------|
+| `webhook_secrets` | Массив строк | Нет | `[]` | Действительные секреты HMAC-SHA256 для проверки входящих запросов. Каждый пробуется по порядку до первого совпадения, поэтому на время ротации ключей можно настроить несколько. |
+| `allow_unsigned` | Boolean | Нет | `false` | При `true` заголовки подписи вообще не читаются, и принимается любой запрос. **Только для разработки.** |
 
-**Верификация подписи** проверяет три заголовка по порядку:
-1. `X-Webhook-Signature`
-2. `X-Sylvode-Signature`
-3. `X-OpenPR-Signature` (устаревшее имя, принимается на протяжении всей серии 1.x)
+**Проверка подписи.** Подпись — это HMAC-SHA256 необработанного тела запроса, передаваемый как `sha256=<hex>` (префикс `sha256=` необязателен). Она принимается в любом из следующих заголовков:
 
-Значение заголовка должно быть в формате `sha256={hex-digest}`. Сервис пробует каждый секрет из `webhook_secrets` до совпадения.
+| Заголовок | Статус |
+|-----------|--------|
+| `X-Sylvode-Signature` | Канонический |
+| `X-Webhook-Signature` | Канонический; заголовок, который отправляет Sylvode API |
+| `X-OpenPR-Signature` | Устаревший; принимается с уведомлением об устаревании в stderr, не будет удалён до v2.0 |
+
+Приоритета между ними нет: читаются все присутствующие заголовки подписи, и все значения после удаления префикса `sha256=` должны быть идентичны. Если они различаются (или один заголовок повторяется с разными значениями) либо значение не состоит из видимых символов ASCII, запрос отклоняется с `401`, даже если одно из значений действительно. Запрос без заголовка подписи отклоняется с `401`, если не задано `allow_unsigned = true`.
 
 ### `[features]`
 
-Все флаги функций по умолчанию `false`. Этот подход защиты в глубину обеспечивает явное включение опасных функций.
+Все флаги функций по умолчанию равны `false`, поэтому более рискованные пути нужно включать явно.
 
 | Поле | Тип | По умолчанию | Описание |
-|------|-----|------------|----------|
-| `tunnel_enabled` | Boolean | `false` | Включить подсистему WSS-туннеля |
-| `cli_enabled` | Boolean | `false` | Включить исполнитель CLI-агентов |
-| `callback_enabled` | Boolean | `false` | Включить обратные вызовы переходов состояний |
+|------|-----|--------------|----------|
+| `tunnel_enabled` | Boolean | `false` | Включить подсистему WSS-туннеля (также требуется `[tunnel] enabled = true`) |
+| `cli_enabled` | Boolean | `false` | Включить тип агента `cli`; иначе он возвращает `cli disabled by feature flag or safe mode` |
+| `callback_enabled` | Boolean | `false` | Включить обратные вызовы о начале и результате для агентов `cli` |
+
+Остальные типы агентов (`openclaw`, `openprx`, `webhook`, `custom`) не зависят ни от каких флагов.
 
 ### `[runtime]`
 
 | Поле | Тип | По умолчанию | Описание |
-|------|-----|------------|----------|
-| `cli_max_concurrency` | Integer | `1` | Максимальное количество одновременных задач CLI-агентов |
-| `http_timeout_secs` | Integer | `15` | Таймаут исходящих HTTP-запросов (пересылка webhook, обратные вызовы, Signal API) |
-| `tunnel_reconnect_backoff_max_secs` | Integer | `60` | Максимальный интервал задержки переподключения туннеля |
+|------|-----|--------------|----------|
+| `cli_max_concurrency` | Integer | `1` | Максимальное число задач `cli`, которые туннель выполняет одновременно (используется не менее 1). На задачи, поступающие через `POST /webhook`, это ограничение не распространяется. |
+| `http_timeout_secs` | Integer | `15` | Тайм-аут исходящих HTTP-запросов (пересылка webhook, Signal API, обратные вызовы). Подпроцессы агентов `openclaw`, `openprx` и `custom` прерываются по тайм-ауту через это значение или через 60 секунд — в зависимости от того, что больше. |
+| `tunnel_reconnect_backoff_max_secs` | Integer | `60` | Верхний предел отсрочки переподключения туннеля (никогда не меньше `reconnect_secs`) |
 
 ### `[tunnel]`
 
-Подробную документацию см. в [WSS-туннель](../tunnel/index.md).
+Подробная документация — в разделе [WSS-туннель](../tunnel/index.md).
 
 ### `[[agents]]`
 
-Подробную документацию см. в [Типы агентов](../agents/index.md) и [Справочник исполнителей](../agents/executors.md).
+Подробная документация — в разделах [Типы агентов](../agents/index.md) и [Справочник исполнителей](../agents/executors.md).
 
 ## Переменные окружения
 
 | Переменная | Описание |
-|-----------|----------|
-| `OPENPR_WEBHOOK_SAFE_MODE` | Установите `1`, `true`, `yes` или `on` для отключения функций туннеля, CLI и обратного вызова независимо от конфигурации. Полезно для аварийной блокировки. |
-| `RUST_LOG` | Управляет детализацией логирования. По умолчанию: `openpr_webhook=info`. Примеры: `openpr_webhook=debug`, `openpr_webhook=trace` |
+|------------|----------|
+| `SYLVODE_WEBHOOK_SAFE_MODE` | `1`, `true`, `yes` или `on` (в любом регистре) принудительно отключает туннель, CLI и обратные вызовы независимо от конфигурации. Любое другое значение оставляет безопасный режим выключенным. |
+| `OPENPR_WEBHOOK_SAFE_MODE` | Устаревшее имя `SYLVODE_WEBHOOK_SAFE_MODE`; по-прежнему читается, с уведомлением об устаревании в stderr. Если заданы обе и они расходятся, сервис отказывается запускаться. |
+| `RUST_LOG` | Фильтр логов. Цель этого сервиса — `sylvode_webhook`; по умолчанию `sylvode_webhook=info`. Примеры: `sylvode_webhook=debug`, `sylvode_webhook=trace`. Директивы для устаревшей цели `openpr_webhook` переписываются в `sylvode_webhook` с уведомлением об устаревании. |
 
-### Переменные окружения для каждого агента
+Логи пишутся в stdout; уведомления об устаревании — в stderr, каждое не более одного раза на процесс.
 
-CLI-агенты поддерживают внедрение пользовательских переменных окружения через `[agents.cli.env_vars]`. Они передаются в subprocess исполнителя и полезны для предоставления MCP-аутентификации:
+### Переменные окружения для отдельных агентов
 
-| Переменная | Описание |
-|-----------|----------|
-| `OPENPR_API_URL` | Базовый URL API Sylvode (используется MCP-сервером) |
-| `OPENPR_BOT_TOKEN` | Токен аутентификации бота (с префиксом `opr_`) |
-| `OPENPR_WORKSPACE_ID` | UUID целевого рабочего пространства |
+CLI-агенты могут передавать подпроцессу исполнителя дополнительные переменные окружения через `[agents.cli.env_vars]`, например прокси:
+
+```toml
+[agents.cli.env_vars]
+HTTPS_PROXY = "http://proxy.internal:3128"
+```
+
+MCP-сервер Sylvode не читает переменные окружения; его URL API, токен бота и рабочее пространство берутся из его собственного файла конфигурации. См. [Настройку MCP](../agents/executors.md#mcp-closed-loop-automation). Обратите внимание, что непустая таблица `env_vars` также включает в промпт инструкции MCP по умолчанию.
 
 ## Безопасный режим
 
-Установка `OPENPR_WEBHOOK_SAFE_MODE=1` отключает:
+Установка `SYLVODE_WEBHOOK_SAFE_MODE=1` отключает:
 
-- Выполнение CLI-агентов (`cli_enabled` принудительно `false`)
-- Отправку обратных вызовов (`callback_enabled` принудительно `false`)
-- WSS-туннель (`tunnel_enabled` принудительно `false`)
+- Выполнение CLI-агентов (`cli_enabled` считается равным `false`)
+- Отправку обратных вызовов (`callback_enabled` считается равным `false`)
+- WSS-туннель (`tunnel_enabled` считается равным `false`)
 
-Небезопасные агенты (openclaw, openprx, webhook, custom) продолжают работать нормально. Это позволяет быстро заблокировать сервис без изменения файла конфигурации.
+Остальные типы агентов (`openclaw`, `openprx`, `webhook`, `custom`) продолжают работать. Так сервис ограничивается только работой с webhook без редактирования файла конфигурации.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
+SYLVODE_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
+```
+
+Если обе переменные заданы с разным смыслом, запуск завершается ошибкой:
+
+```
+ERROR sylvode_webhook::app: SYLVODE_WEBHOOK_SAFE_MODE="1" and the legacy OPENPR_WEBHOOK_SAFE_MODE="0" disagree; set only SYLVODE_WEBHOOK_SAFE_MODE
 ```
 
 ## Минимальная конфигурация
 
-Наименьшая допустимая конфигурация:
+Минимальная допустимая конфигурация:
 
 ```toml
 [server]
-listen = "0.0.0.0:9000"
+listen = "127.0.0.1:9090"
 
 [security]
 allow_unsigned = true
 ```
 
-Запускает сервис без агентов и без верификации подписи. Полезно только для разработки.
+Она запускает сервис без агентов и без проверки подписи, поэтому на каждую задачу для бота возвращается `no_agent`. Полезна только для разработки.
 
-## Контрольный список для продакшена
+## Чек-лист для продакшена
 
-- [ ] Установить хотя бы одну запись в `webhook_secrets`
-- [ ] Установить `allow_unsigned = false`
-- [ ] Настроить хотя бы одного агента
-- [ ] При использовании CLI-агентов: установить `cli_enabled = true` и проверить белый список исполнителей
-- [ ] При использовании туннеля: использовать `wss://` (не `ws://`), установить `hmac_secret` и `require_inbound_sig = true`
-- [ ] Установить `RUST_LOG=openpr_webhook=info` (избегать `debug`/`trace` в продакшене для производительности)
-- [ ] Рассмотреть запуск с `OPENPR_WEBHOOK_SAFE_MODE=1` изначально для проверки функциональности без CLI
+- [ ] Задайте хотя бы одно значение в `webhook_secrets`
+- [ ] Оставьте `allow_unsigned = false`
+- [ ] Настройте хотя бы одного агента и явно задайте `message_template` / `prompt_template`
+- [ ] Если используются CLI-агенты: задайте `cli_enabled = true` и проверьте белый список исполнителей
+- [ ] Если используется туннель: используйте `wss://` (а не `ws://`) и задайте `hmac_secret`
+- [ ] Оставьте `RUST_LOG=sylvode_webhook=info` (`debug`/`trace` дают очень подробный вывод)
+- [ ] Рассмотрите запуск с `SYLVODE_WEBHOOK_SAFE_MODE=1`, чтобы сначала проверить пути без CLI

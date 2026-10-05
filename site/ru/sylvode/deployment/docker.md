@@ -1,70 +1,73 @@
 ---
-title: Docker-развёртывание
-description: "Развертывайте Sylvode с Docker Compose или Podman. Включает конфигурацию сервисов, сеть, тома и проверки работоспособности."
+title: Развёртывание в Docker
+description: Разверните Sylvode с помощью Docker Compose или Podman. Сервисы, файлы конфигурации, порты, тома, проверки работоспособности и типовые операции входящего в комплект docker-compose.yml.
 ---
 
-# Docker-развёртывание
+# Развёртывание в Docker
 
-Sylvode предоставляет `docker-compose.yml`, который запускает все необходимые сервисы одной командой.
+Sylvode поставляется с `docker-compose.yml`, который запускает PostgreSQL, API, worker, MCP-сервер и фронтенд. `scripts/start.sh` подготавливает всё необходимое и запускает стек.
 
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-# Отредактируйте .env с продакшен-значениями
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
+
+При первом запуске скрипт записывает `.env` и два файла конфигурации `config/sylvode.compose.toml` и `config/sylvode.compose.mcp.toml`, проверяет их, собирает release-бинарные файлы на хосте и запускает `docker compose up -d --build`. Подробности см. в разделе [Установка](../getting-started/installation#method-1-docker-compose-recommended), а описание файлов — в разделе [Конфигурация](../configuration/#docker-compose-files).
+
+## Как собираются образы
+
+Образы `api`, `worker` и `mcp-server` используют `Dockerfile.prebuilt`, который копирует бинарный файл из `target/release` на хосте (`APP_BIN`) в образ среды выполнения (`RUNTIME_BASE`, из `SYLVODE_RUNTIME_BASE`). Образ среды выполнения должен содержать glibc не старее, чем на хосте; на хостах Debian `scripts/start.sh` выбирает подходящий `debian:<codename>-slim` и сохраняет его в `.env`.
+
+Образ `frontend` собирается из `frontend/Dockerfile` с Bun внутри контейнера сборки и раздаётся nginx. `SYLVODE_FRONTEND_DOCKERFILE=Dockerfile.prebuilt` вместо этого раздаёт уже существующий `frontend/build`.
 
 ## Архитектура сервисов
 
 ```mermaid
 graph LR
-    subgraph Docker["Docker Network (openpr-network)"]
-        PG["PostgreSQL<br/>:5432"]
-        API["API Server<br/>:8080"]
-        WORKER["Worker"]
-        MCP["MCP Server<br/>:8090"]
-        FE["Frontend<br/>:80"]
+    subgraph Docker["Compose network openpr-network"]
+        PG["postgres<br/>:5432"]
+        API["api<br/>:8080"]
+        WORKER["worker"]
+        MCP["mcp-server<br/>:8090"]
+        FE["frontend<br/>nginx :80"]
     end
 
-    PG --> API
-    PG --> WORKER
-    API --> MCP
-    API --> FE
+    API --> PG
+    WORKER --> PG
+    MCP --> API
+    FE -->|"/api"| API
 
-    USER["Пользователи<br/>Браузер"] -->|":3000"| FE
-    AIBOT["AI-ассистенты"] -->|":8090"| MCP
+    USER["Browser"] -->|"host :3000"| FE
+    AIBOT["AI assistants"] -->|"host :8090"| MCP
+    CLIENT["API clients"] -->|"host :8081"| API
 ```
+
+Порты внутри блоков — порты контейнеров. Порты хоста публикуются на `${SYLVODE_BIND_HOST:-127.0.0.1}`; PostgreSQL не публикуется.
 
 ## Сервисы
 
-### PostgreSQL
+### postgres
 
 ```yaml
 postgres:
   image: postgres:16
-  container_name: openpr-postgres
   environment:
     POSTGRES_DB: openpr
     POSTGRES_USER: openpr
-    POSTGRES_PASSWORD: openpr
-  ports:
-    - "5432:5432"
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for PostgreSQL}
+  expose:
+    - "5432"
   volumes:
     - pgdata:/var/lib/postgresql/data
     - ./migrations:/docker-entrypoint-initdb.d
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U openpr -d openpr"]
-    interval: 5s
-    timeout: 3s
-    retries: 20
 ```
 
-Миграции в директории `migrations/` автоматически выполняются при первом запуске через механизм PostgreSQL `docker-entrypoint-initdb.d`.
+При первом запуске с пустым томом `pgdata` образ PostgreSQL инициализирует базу данных и выполняет файлы из `migrations/`. API также применяет все недостающие миграции при запуске.
 
-### API-сервер
+### api
 
 ```yaml
 api:
@@ -72,135 +75,134 @@ api:
     context: .
     dockerfile: Dockerfile.prebuilt
     args:
+      RUNTIME_BASE: ${SYLVODE_RUNTIME_BASE:-debian:bookworm-slim}
       APP_BIN: api
-  container_name: openpr-api
-  environment:
-    BIND_ADDR: 0.0.0.0:8080
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-    JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-    UPLOAD_DIR: /app/uploads
+  command: ["/app/api", "--config", "/app/config/sylvode.toml"]
   ports:
-    - "8081:8080"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_API_PORT:-8081}:8080"
   volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
     - ./uploads:/app/uploads
   depends_on:
     postgres:
       condition: service_healthy
 ```
 
-### Воркер
+Сгенерированный `config/sylvode.compose.toml` задаёт `bind_addr = "0.0.0.0:8080"`, потому что nginx фронтенда проксирует на `api:8080`.
+
+### worker
 
 ```yaml
 worker:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: worker
-  container_name: openpr-worker
-  environment:
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-  depends_on:
-    postgres:
-      condition: service_healthy
+  command: ["/app/worker", "--config", "/app/config/sylvode.toml"]
+  volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
+    - ./uploads:/app/uploads
 ```
 
-У воркера нет открытых портов — он подключается к PostgreSQL напрямую для обработки фоновых задач.
+Worker читает тот же файл, что и API, и не публикует портов.
 
-### MCP-сервер
+### mcp-server
 
 ```yaml
 mcp-server:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: mcp-server
-  container_name: openpr-mcp-server
-  environment:
-    OPENPR_API_URL: http://api:8080
-    OPENPR_BOT_TOKEN: opr_your_token
-    OPENPR_WORKSPACE_ID: your-workspace-uuid
-  command: ["./mcp-server", "serve", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
   depends_on:
     api:
       condition: service_healthy
 ```
 
-### Фронтенд
+Его файл содержит только `[logging]` и `[mcp]`, с `api_url = "http://api:8080"`. Каждый HTTP-запрос должен содержать собственный токен бота вызывающего; см. [MCP-сервер](../mcp-server/#authentication).
+
+### frontend
 
 ```yaml
 frontend:
   build:
     context: ./frontend
-    dockerfile: Dockerfile
-  container_name: openpr-frontend
+    dockerfile: ${SYLVODE_FRONTEND_DOCKERFILE:-Dockerfile}
   ports:
-    - "3000:80"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_FRONTEND_PORT:-3000}:80"
   depends_on:
     api:
       condition: service_healthy
 ```
 
+### webhook (необязательный)
+
+Сервис `webhook` запускает приёмник [Sylvode Webhook](/ru/sylvode-webhook/) и стартует только с профилем `connectors`:
+
+```bash
+docker compose --profile connectors up -d webhook
+```
+
+Он использует `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}`, монтирует `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}` и публикует порт `9090`. Compose-файл всё ещё ссылается на устаревший образ и запускает устаревший исполняемый файл `/app/openpr-webhook`, который работает на протяжении всей линейки 1.x и выводит строку об устаревании в stderr; задайте `SYLVODE_WEBHOOK_IMAGE=ghcr.io/openprx/sylvode-webhook:latest`, чтобы загружать образ под новым именем.
+
 ## Тома
 
 | Том | Назначение |
-|-----|-----------|
-| `pgdata` | Постоянное хранение данных PostgreSQL |
-| `./uploads` | Хранение загруженных файлов |
-| `./migrations` | Скрипты миграции базы данных |
+|-----|------------|
+| `pgdata` | Данные PostgreSQL |
+| `./uploads` | Загруженные файлы (`[storage] dir = "/app/uploads"` в сгенерированном файле) |
+| `./migrations` | SQL-миграции для первой инициализации базы данных |
+| `./config/*.toml` | Файлы конфигурации, монтируются только для чтения |
+
+Контейнеры работают с uid 1000; `scripts/start.sh` предупреждает, если `./uploads` или файлы конфигурации принадлежат другому uid.
 
 ## Проверки работоспособности
 
-Все сервисы включают проверки работоспособности:
-
 | Сервис | Проверка | Интервал |
-|--------|---------|---------|
-| PostgreSQL | `pg_isready` | 5с |
-| API | `curl /health` | 10с |
-| MCP Server | `curl /health` | 10с |
-| Frontend | `wget /health` | 30с |
+|--------|----------|----------|
+| `postgres` | `pg_isready -U openpr -d openpr` | 5s |
+| `api` | `curl -f http://localhost:8080/health` | 10s |
+| `mcp-server` | `curl -f http://localhost:8090/health` | 10s |
+| `frontend` | `wget --spider http://127.0.0.1/health` | 30s |
 
-## Общие операции
+## Типовые операции
 
 ```bash
-# Просмотр логов
-docker-compose logs -f api
-docker-compose logs -f mcp-server
+# View logs
+docker compose logs -f api
+docker compose logs -f mcp-server
 
-# Перезапуск сервиса
-docker-compose restart api
+# Restart a service
+docker compose restart api
 
-# Пересборка и перезапуск
-docker-compose up -d --build api
+# Rebuild the binaries and restart
+cargo build --workspace --release
+docker compose up -d --build api
 
-# Остановка всех сервисов
-docker-compose down
+# Stop all services
+docker compose down
 
-# Остановка и удаление томов (ВНИМАНИЕ: удаляет базу данных)
-docker-compose down -v
+# Stop and remove volumes (WARNING: deletes the database)
+docker compose down -v
 
-# Подключение к базе данных
-docker exec -it openpr-postgres psql -U openpr -d openpr
+# Open psql in the database container
+docker compose exec postgres psql -U openpr -d openpr
+
+# Validate the configuration files without starting anything
+bash scripts/start.sh --check-config
 ```
 
 ## Podman
 
-Для пользователей Podman ключевые отличия:
-
-1. Сборка с `--network=host` для доступа к DNS:
-   ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-   ```
-
-2. Nginx фронтенда использует `10.89.0.1` как DNS-резолвер (по умолчанию Podman) вместо `127.0.0.11` (по умолчанию Docker).
-
-3. Используйте `sudo podman-compose` вместо `docker-compose`.
+`scripts/start.sh` запускает `docker compose`; на хосте с Podman предоставьте команду `docker`, работающую через Podman, и провайдер compose. С podman-compose команда `SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh` выполняет сборку один раз и запускает сервисы в порядке зависимостей. nginx фронтенда при запуске берёт DNS-резолвер из `/etc/resolv.conf` контейнера, поэтому специальная настройка резолвера для Podman не нужна. При rootless Podman исправьте владельца `./uploads` командой `podman unshare chown -R 1000:1000 uploads`, как предлагает `scripts/start.sh`.
 
 ## Следующие шаги
 
-- [Продакшен-развёртывание](./production) — обратный прокси Caddy, HTTPS и безопасность
-- [Конфигурация](../configuration/) — справочник переменных окружения
-- [Устранение неполадок](../troubleshooting/) — распространённые проблемы Docker
+- [Продакшен-развёртывание](./production) -- Обратный прокси, HTTPS и безопасность
+- [Конфигурация](../configuration/) -- Файл конфигурации и переменные compose
+- [Устранение неполадок](../troubleshooting/) -- Типичные проблемы

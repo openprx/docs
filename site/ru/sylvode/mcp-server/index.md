@@ -1,49 +1,73 @@
 ---
 title: MCP-сервер
-description: "Sylvode включает встроенный MCP-сервер с 34 инструментами через транспорты HTTP, stdio и SSE. Интегрируйте AI-ассистентов, таких как Claude, Codex и Cursor, с управлением проектами."
+description: MCP-сервер Sylvode предоставляет 140 инструментов, 4 статических ресурса и 22 шаблона ресурсов через HTTP, stdio и SSE. Каждый HTTP- и SSE-запрос выполняется от имени собственного бота рабочего пространства вызывающего.
 ---
 
 # MCP-сервер
 
-Sylvode включает встроенный **MCP-сервер (Model Context Protocol)**, предоставляющий 34 инструмента для AI-ассистентов для управления проектами, задачами, спринтами, метками, комментариями, предложениями и файлами. Сервер поддерживает три транспортных протокола одновременно.
+Sylvode включает встроенный **MCP-сервер (Model Context Protocol)**, который позволяет AI-ассистентам работать с проектами, задачами, спринтами, метками, комментариями, предложениями, формами, плагинами, объектами Flow и многим другим. Он предоставляет **140 инструментов**; их количество и хеш отсортированных имён инструментов зафиксированы в `apps/mcp-server/tool-registry-baseline.json` и сверяются с реальным реестром.
 
-## Транспортные протоколы
+Сервер — это бинарный файл `mcp-server`, запущенный с командой `serve`. Он не держит подключения к базе данных и не имеет ключа подписи: каждый вызов он передаёт в Sylvode API.
 
-| Протокол | Сценарий использования | Эндпоинт |
-|---------|----------------------|---------|
-| **HTTP** | Веб-интеграции, плагины OpenClaw | `POST /mcp/rpc` |
-| **stdio** | Claude Desktop, Codex, локальный CLI | stdin/stdout JSON-RPC |
-| **SSE** | Потоковые клиенты, интерфейсы реального времени | `GET /sse` + `POST /messages` |
+## Транспорты
 
-::: tip Мультипротокол
-В режиме HTTP все три протокола доступны на одном порту: `/mcp/rpc` (HTTP), `/sse` + `/messages` (SSE) и `/health` (проверка работоспособности).
-:::
+| Транспорт | Команда | Эндпоинты |
+|-----------|---------|-----------|
+| **HTTP** | `mcp-server serve --transport http` | `POST /mcp/rpc`, `GET /sse`, `POST /messages`, `GET /health` |
+| **stdio** | `mcp-server serve --transport stdio` | JSON-RPC через stdin/stdout |
+| **SSE** | `mcp-server serve --transport sse` | `GET /sse`, `POST /messages`, `GET /health` -- без `/mcp/rpc` |
+
+Транспорт и адрес прослушивания берутся из `mcp.transport` (по умолчанию `stdio`) и `mcp.bind_addr` (по умолчанию `127.0.0.1:8090`) в файле конфигурации либо из `--transport` и `--bind-addr`, которые переопределяют файл. Только транспорт HTTP обслуживает все эндпоинты на одном порту. Входящий в комплект compose-стек запускает `serve --transport http --bind-addr 0.0.0.0:8090` и публикует порт `8090`.
+
+## Аутентификация {#authentication}
+
+**HTTP- или SSE-запрос выполняется от имени своего вызывающего.** `/mcp/rpc`, `/sse` и `/messages` требуют `Authorization: Bearer <opr_ bot token>` и на всё остальное отвечают `401`; открыт только `/health`, поэтому проверки работоспособности продолжают работать. Сервер передаёт предъявленный в запросе токен в API без изменений, а API его аутентифицирует, поэтому каждый вызов выполняется именованным ботом, и журнал аудита фиксирует этого бота. Общего входящего секрета нет, как нет и настройки, ослабляющей это правило.
+
+У транспорта stdio и у CLI нет заголовка для каждого запроса, поэтому они действуют от имени `mcp.bot_token` из файла конфигурации.
+
+Токен бота принадлежит одному рабочему пространству, имеет префикс `opr_` и несёт права: `read` (безопасные HTTP-методы), `write` (добавляет небезопасные методы) и `admin` (также считается администратором рабочего пространства). Кроме того, он привязан к одной транспортной поверхности, и на любой другой API его отклоняет: используйте `mcp_stdio` для stdio-клиента, `mcp_http` или `mcp_sse` для клиента общего HTTP- или SSE-сервера. Токены, созданные в веб-интерфейсе, используют поверхность `rest`, поэтому создавайте токены MCP через `POST /api/v1/workspaces/{workspace_id}/bots` с `transport_surface`; см. [Токены ботов](../workspace/members#bot-tokens). Исходный токен показывается один раз, при создании.
 
 ## Конфигурация
 
-### Переменные окружения
+Сервер читает раздел `[mcp]` файла конфигурации Sylvode и не использует переменные окружения:
 
-| Переменная | Обязательная | Описание | Пример |
-|-----------|-------------|----------|--------|
-| `OPENPR_API_URL` | Да | Базовый URL API-сервера | `http://localhost:3000` |
-| `OPENPR_BOT_TOKEN` | Да | Токен бота с префиксом `opr_` | `opr_abc123...` |
-| `OPENPR_WORKSPACE_ID` | Да | UUID рабочего пространства по умолчанию | `e5166fd1-...` |
+```toml
+[mcp]
+api_url = "http://localhost:8081"     # default; use http://api:8080 inside the compose network
+bot_token = "opr_your_token_here"     # required for stdio; unused by http and sse
+workspace_id = "your-workspace-uuid"  # required
+transport = "stdio"                   # stdio | http | sse
+bind_addr = "127.0.0.1:8090"          # http and sse only
+```
+
+Описание всего файла см. в [Справочнике конфигурации](../configuration/). `--api-url`, `--bot-token`, `--workspace-id`, `--transport` и `--bind-addr` переопределяют файл; храните токен в файле, потому что значение в `argv` могут прочитать другие локальные процессы.
 
 ### Claude Desktop / Cursor / Codex (stdio)
-
-Добавьте в конфигурацию вашего MCP-клиента:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+    }
+  }
+}
+```
+
+Блока `env` нет. Используйте абсолютный путь в `--config`: путь по умолчанию `config/sylvode.toml` отсчитывается от того рабочего каталога, в котором MCP-клиент запускает процесс.
+
+### HTTP-клиенты
+
+Один общий сервер обслуживает множество вызывающих, и каждый клиент отправляет **собственный** токен бота:
+
+```json
+{
+  "mcpServers": {
+    "sylvode": {
+      "type": "http",
+      "url": "http://localhost:8090/mcp/rpc",
+      "headers": { "Authorization": "Bearer opr_your_own_workspace_bot_token" }
     }
   }
 }
@@ -52,31 +76,42 @@ Sylvode включает встроенный **MCP-сервер (Model Context 
 ### Режим HTTP
 
 ```bash
-# Запустить MCP-сервер
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+# Start the MCP server
+./target/release/mcp-server serve --config config/sylvode.toml --transport http --bind-addr 127.0.0.1:8090
 
-# Проверить
+# Health check (no token needed)
+curl http://localhost:8090/health
+
+# List the tools
 curl -X POST http://localhost:8090/mcp/rpc \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+Передача `params.project_id` в `tools/list` возвращает набор инструментов, отфильтрованный по возможностям этого проекта.
 
 ### Режим SSE
 
 ```bash
-# 1. Подключиться к SSE-потоку (возвращает эндпоинт сессии)
-curl -N -H "Accept: text/event-stream" http://localhost:8090/sse
+# 1. Open the stream; the first event names the session endpoint
+curl -N -H "Accept: text/event-stream" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
+  http://localhost:8090/sse
 # -> event: endpoint
 # -> data: /messages?session_id=<uuid>
 
-# 2. POST-запрос к возвращённому эндпоинту
+# 2. POST a request to that endpoint
 curl -X POST "http://localhost:8090/messages?session_id=<uuid>" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"projects.list","arguments":{}}}'
-# -> Ответ приходит через SSE-поток как event: message
+# -> the response arrives on the stream as event: message
 ```
 
 ### Docker Compose
+
+Входящий в комплект `docker-compose.yml` определяет сервис так:
 
 ```yaml
 mcp-server:
@@ -85,138 +120,106 @@ mcp-server:
     dockerfile: Dockerfile.prebuilt
     args:
       APP_BIN: mcp-server
-  environment:
-    - OPENPR_API_URL=http://api:8080
-    - OPENPR_BOT_TOKEN=opr_your_token
-    - OPENPR_WORKSPACE_ID=your-workspace-uuid
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
-  command: ["./mcp-server", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
 ```
 
-## Справочник инструментов (34 инструмента)
+Его файл конфигурации содержит только `[logging]` и `[mcp]`, без URL базы данных и без ключа подписи.
 
-### Проекты (5)
+## Инструменты (140)
 
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `projects.list` | — | Список всех проектов в рабочем пространстве |
-| `projects.get` | `project_id` | Получить детали проекта с количеством задач |
-| `projects.create` | `key`, `name` | Создать проект |
-| `projects.update` | `project_id` | Обновить название/описание |
-| `projects.delete` | `project_id` | Удалить проект |
+Количество инструментов реестра по доменам:
 
-### Рабочие элементы / Задачи (11)
+| Домен | Количество | Примеры инструментов |
+|-------|-----------:|----------------------|
+| Flow: объекты, коллекции (Collections), записи, совместная работа, доставки, флаг функции | 38 | `objects.create`, `objects.reference`, `collections.query`, `records.create`, `collab.status`, `flow.feature_get` |
+| Универсальные формы (формы, записи, представления, права доступа, версии схемы, вложения) | 33 | `forms.create`, `forms.update_schema`, `form_records.create`, `form_attachments.list` |
+| Рабочие элементы | 11 | `work_items.create`, `work_items.get_by_identifier`, `work_items.search` |
+| Сценарные инструменты | 9 | `code.change_proposal.create`, `documents.review_risk`, `approval.request` |
+| Проекты | 5 | `projects.list`, `projects.create` |
+| Метки | 5 | `labels.create`, `labels.list_by_project` |
+| Плагины | 5 | `plugins.install`, `plugins.invoke`, `plugin_invocations.list` |
+| Предложения и результаты проверок | 5 | `proposals.create`, `check_results.create` |
+| Типы и ресурсы проектов | 6 | `project_types.get`, `project_resources.create` |
+| Импорт устаревших страниц | 4 | `legacy_pages.inventory`, `legacy_pages.import_preview` |
+| Спринты | 4 | `sprints.create`, `sprints.update` |
+| Комментарии | 3 | `comments.create`, `comments.list`, `comments.delete` |
+| Контекст | 3 | `context.get_project`, `context.get_agent_policy` |
+| Шаблоны сценариев | 3 | `scenario_templates.list`, `scenario_templates.install` |
+| Отдельные инструменты | 6 | `events.tail`, `files.upload`, `members.list`, `search.all`, `release.readiness.get`, `bot_operation_logs.list` |
 
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `work_items.list` | `project_id` | Список задач в проекте |
-| `work_items.get` | `work_item_id` | Получить задачу по UUID |
-| `work_items.get_by_identifier` | `identifier` | Получить по человекочитаемому ID (например, `API-42`) |
-| `work_items.create` | `project_id`, `title` | Создать задачу с опциональными state, priority, description, assignee_id, due_at, attachments |
-| `work_items.update` | `work_item_id` | Обновить любое поле |
-| `work_items.delete` | `work_item_id` | Удалить задачу |
-| `work_items.search` | `query` | Полнотекстовый поиск по всем проектам |
-| `work_items.add_label` | `work_item_id`, `label_id` | Добавить одну метку |
-| `work_items.add_labels` | `work_item_id`, `label_ids` | Добавить несколько меток |
-| `work_items.remove_label` | `work_item_id`, `label_id` | Удалить метку |
-| `work_items.list_labels` | `work_item_id` | Список меток задачи |
+Полный список с точными схемами параметров генерируется из кода; не полагайтесь на его переписанную копию. Получите его с помощью бинарного файла `list-tools` (работающий API не нужен) или вызовом `tools/list`:
 
-### Комментарии (3)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `comments.create` | `work_item_id`, `content` | Создать комментарий с опциональными вложениями |
-| `comments.list` | `work_item_id` | Список комментариев к задаче |
-| `comments.delete` | `comment_id` | Удалить комментарий |
-
-### Файлы (1)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `files.upload` | `filename`, `content_base64` | Загрузить файл (base64), возвращает URL и имя файла |
-
-### Метки (5)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `labels.list` | — | Список всех меток рабочего пространства |
-| `labels.list_by_project` | `project_id` | Список меток для проекта |
-| `labels.create` | `name`, `color` | Создать метку (color: hex, например, `#2563eb`) |
-| `labels.update` | `label_id` | Обновить название/цвет/описание |
-| `labels.delete` | `label_id` | Удалить метку |
-
-### Спринты (4)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `sprints.list` | `project_id` | Список спринтов в проекте |
-| `sprints.create` | `project_id`, `name` | Создать спринт с опциональными start_date, end_date |
-| `sprints.update` | `sprint_id` | Обновить название/даты/статус |
-| `sprints.delete` | `sprint_id` | Удалить спринт |
-
-### Предложения (3)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `proposals.list` | `project_id` | Список предложений с опциональным фильтром статуса |
-| `proposals.get` | `proposal_id` | Получить детали предложения |
-| `proposals.create` | `project_id`, `title`, `description` | Создать предложение по управлению |
-
-### Участники и поиск (2)
-
-| Инструмент | Обязательные параметры | Описание |
-|----------|---------------------|----------|
-| `members.list` | — | Список участников рабочего пространства и их ролей |
-| `search.all` | `query` | Глобальный поиск по проектам, задачам, комментариям |
-
-## Формат ответа
-
-Все ответы MCP-инструментов следуют этой структуре:
-
-### Успех
-
-```json
-{
-  "code": 0,
-  "message": "success",
-  "data": { ... }
-}
+```bash
+cargo run --bin list-tools
 ```
 
-### Ошибка
+### Часто используемые инструменты
 
-```json
-{
-  "code": 400,
-  "message": "error description"
-}
-```
+| Инструмент | Обязательные параметры | Описание |
+|------------|------------------------|----------|
+| `projects.list` | -- | Список проектов рабочего пространства бота |
+| `projects.create` | `key`, `name` | Создать проект; ключ может содержать только заглавные буквы и цифры |
+| `work_items.list` | `project_id` | Список рабочих элементов с необязательными фильтрами, с пагинацией |
+| `work_items.get` | `work_item_id` | Получить рабочий элемент |
+| `work_items.get_by_identifier` | `identifier` | Получить рабочий элемент по идентификатору, например `API-42` |
+| `work_items.create` | `project_id`, `title` | Создать рабочий элемент; необязательно `state`, `priority`, `description`, `assignee_id`, `sprint_id`, `due_at`, `attachments` |
+| `work_items.update` | `work_item_id` | Обновить рабочий элемент |
+| `work_items.search` | `query` | Поиск рабочих элементов во всех проектах, доступных вызывающему |
+| `comments.create` | `work_item_id`, `content` | Создать комментарий; `@mentions` в содержимом разрешаются |
+| `labels.create` | `name` | Создать метку рабочего пространства; `color` необязателен |
+| `sprints.create` | `project_id`, `name` | Создать спринт |
+| `proposals.create` | `title`, `content`, `project_id` | Создать предложение управления в статусе черновика |
+| `files.upload` | `filename`, `content_base64` | Загрузить файл (не более 50 MB) и вернуть его URL |
+| `members.list` | -- | Список участников рабочего пространства и их ролей |
+| `search.all` | `query` | Поиск по проектам, рабочим элементам и комментариям |
 
-## Аутентификация токенами ботов
+Плагины не добавляют записи в `tools/list`; логика плагинов доступна через `plugins.invoke`.
 
-MCP-сервер аутентифицируется через **токены ботов** (префикс `opr_`). Создавайте токены ботов в **Workspace Settings** > **Bot Tokens**.
+## Ресурсы
 
-Каждый токен бота:
-- Имеет отображаемое имя (отображается в лентах активности)
-- Ограничен одним рабочим пространством
-- Создаёт сущность пользователя `bot_mcp` для целостности журнала аудита
-- Поддерживает все операции чтения/записи, доступные участникам рабочего пространства
+`resources/list` возвращает четыре статических ресурса:
 
-## Интеграция агентов
+- `sylvode://skills/openpr-mcp`
+- `sylvode://guides/agents`
+- `sylvode://guides/workflows`
+- `sylvode://scenario-templates`
 
-Для кодирующих агентов Sylvode предоставляет:
+`resources/templates/list` возвращает 22 шаблона ресурсов, включая ресурсы проектов, форм, записей, шаблонов сценариев и задач, а также ресурсы Flow `sylvode://objects/{object_id}`, его историю и схему, записи коллекций и навигатор рабочего пространства.
 
-- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) — Паттерны рабочего процесса и примеры инструментов для агентов.
-- **Skill Package** (`skills/openpr-mcp/SKILL.md`) — Управляемый skill с шаблонами рабочих процессов и скриптами.
+`resources/read` также принимает устаревшую форму `openpr://` любого URI. Он возвращает то же тело с `_meta.canonical_uri`, равным URI `sylvode://`, а при чтении через `openpr://` — также `_meta.deprecation = {"replaced_by": "<sylvode:// URI>", "earliest_removal": "2.0"}`. Эндпоинты списков возвращают только URI `sylvode://`.
 
-Рекомендуемый рабочий процесс агента:
-1. Загрузите `AGENTS.md` для семантики инструментов.
-2. Используйте `tools/list` для перечисления доступных инструментов во время выполнения.
-3. Следуйте паттернам рабочего процесса: поиск -> создание -> метка -> комментарий.
+## Заголовки атрибуции
+
+Когда MCP-сервер или CLI обращается к API, он отправляет `X-Sylvode-MCP-Tool` и `X-Sylvode-MCP-Surface`, а также устаревшие `X-OpenPR-MCP-Tool` и `X-OpenPR-MCP-Surface` с теми же значениями. API принимает любой из наборов; если значения одного поля расходятся, запрос отклоняется с кодом конверта `401`.
+
+## Интеграция с агентами
+
+Для агентов программирования репозиторий предоставляет:
+
+- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- шаблоны рабочих процессов и примеры инструментов.
+- **Пакет навыка** (`skills/openpr-mcp/SKILL.md`) -- управляемый навык с шаблонами рабочих процессов, также доступный как ресурс `sylvode://skills/openpr-mcp`.
+
+Рекомендуемый порядок работы:
+
+1. Прочитайте `AGENTS.md` или ресурс навыка, чтобы понять семантику инструментов.
+2. Во время работы вызовите `tools/list`, чтобы получить актуальные инструменты и схемы.
+3. Следуйте шаблонам рабочих процессов: поиск, создание, назначение меток, комментирование.
 
 ## Следующие шаги
 
-- [Обзор API](../api/) — справочник REST API
-- [Участники и разрешения](../workspace/members) — управление токенами ботов
-- [Конфигурация](../configuration/) — все переменные окружения
+- [CLI](../cli/) -- Команды рабочего пространства `sylvode` и `tools call`
+- [Обзор API](../api/) -- REST API
+- [Участники и права доступа](../workspace/members) -- Токены ботов
+- [Конфигурация](../configuration/) -- Раздел `[mcp]`

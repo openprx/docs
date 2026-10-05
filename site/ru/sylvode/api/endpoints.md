@@ -1,217 +1,265 @@
 ---
-title: Справочник API-эндпоинтов
-description: "Полный справочник по всем REST API-эндпоинтам Sylvode, включая аутентификацию, проекты, задачи, управление, AI и административные операции."
+title: Справочник эндпоинтов API
+description: Справочник по основным эндпоинтам REST API Sylvode под /api/v1 -- аутентификация, рабочие пространства, участники, токены ботов, проекты, задачи, комментарии, метки, спринты, рабочие процессы, управление, AI, загрузка файлов, webhook, поиск и администрирование.
 ---
 
-# Справочник API-эндпоинтов
+# Справочник эндпоинтов API
 
-Эта страница предоставляет полный справочник по всем REST API-эндпоинтам Sylvode. Все эндпоинты требуют аутентификации, если не указано иное.
+На этой странице перечислены эндпоинты основных модулей. Все пути находятся под `/api/v1`, если не указано иное, и все требуют аутентификации, кроме отмеченных. У форм, Flow, плагинов, типов проектов и шаблонов сценариев есть и другие эндпоинты, которые здесь не перечислены; все маршруты регистрирует `apps/api/src/main.rs`.
+
+Параметры пути записываются как `{name}`.
 
 ## Аутентификация
 
-| Метод | Эндпоинт | Описание | Auth |
-|-------|---------|----------|------|
-| POST | `/api/auth/register` | Создать новый аккаунт | Нет |
-| POST | `/api/auth/login` | Войти и получить токены | Нет |
-| POST | `/api/auth/refresh` | Обновить токен доступа | Нет |
-| GET | `/api/auth/me` | Получить информацию о текущем пользователе | Да |
+| Метод | Эндпоинт | Описание | Аутентификация |
+|-------|----------|----------|----------------|
+| POST | `/api/v1/auth/register` | Создать учётную запись; открыт, только пока нет ни одного пользователя | Токен администратора после первой учётной записи |
+| POST | `/api/v1/auth/login` | Войти и получить токены | Нет |
+| POST | `/api/v1/auth/refresh` | Обновить пару токенов | Нет (токен обновления) |
+| POST | `/api/v1/auth/logout` | Выйти | -- |
+| GET | `/api/v1/auth/me` | Текущий пользователь | Да |
+| PUT | `/api/v1/auth/me/profile` | Обновить профиль | Да |
+| PUT | `/api/v1/auth/me/password` | Сменить пароль | Да |
+| GET, PUT | `/api/v1/auth/me/preferences` | Настройки уведомлений | Да |
 
 ## Рабочие пространства
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/workspaces` | Список рабочих пространств пользователя |
-| POST | `/api/workspaces` | Создать рабочее пространство |
-| GET | `/api/workspaces/:id` | Получить детали рабочего пространства |
-| PUT | `/api/workspaces/:id` | Обновить рабочее пространство |
-| DELETE | `/api/workspaces/:id` | Удалить рабочее пространство (только owner) |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces` | Список рабочих пространств пользователя |
+| POST | `/api/v1/workspaces` | Создать рабочее пространство (`slug`, `name`) |
+| GET | `/api/v1/workspaces/{id}` | Получить рабочее пространство |
+| PUT | `/api/v1/workspaces/{id}` | Обновить рабочее пространство |
+| DELETE | `/api/v1/workspaces/{id}` | Удалить рабочее пространство |
+| GET | `/api/v1/workspaces/{workspace_id}/activities` | Лента активности рабочего пространства |
 
 ## Участники рабочего пространства
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/workspaces/:id/members` | Список участников |
-| POST | `/api/workspaces/:id/members` | Добавить участника |
-| PUT | `/api/workspaces/:id/members/:user_id` | Обновить роль участника |
-| DELETE | `/api/workspaces/:id/members/:user_id` | Удалить участника |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces/{workspace_id}/members` | Список участников |
+| POST | `/api/v1/workspaces/{workspace_id}/members` | Добавить участника (`user_id`, `role`) |
+| PATCH | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Изменить роль участника |
+| DELETE | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Удалить участника |
+| GET | `/api/v1/workspaces/{workspace_id}/users` | Поиск пользователей для добавления |
 
 ## Токены ботов
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/workspaces/:id/bots` | Список токенов ботов |
-| POST | `/api/workspaces/:id/bots` | Создать токен бота |
-| DELETE | `/api/workspaces/:id/bots/:bot_id` | Удалить токен бота |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces/{workspace_id}/bots` | Список токенов ботов |
+| POST | `/api/v1/workspaces/{workspace_id}/bots` | Создать токен бота |
+| DELETE | `/api/v1/workspaces/{workspace_id}/bots/{bot_id}` | Отозвать токен бота |
+| GET | `/api/v1/workspaces/{workspace_id}/bot-operation-logs` | Записи операций ботов |
 
 ## Проекты
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/workspaces/:ws_id/projects` | Список проектов |
-| POST | `/api/workspaces/:ws_id/projects` | Создать проект |
-| GET | `/api/workspaces/:ws_id/projects/:id` | Получить проект с количеством задач |
-| PUT | `/api/workspaces/:ws_id/projects/:id` | Обновить проект |
-| DELETE | `/api/workspaces/:ws_id/projects/:id` | Удалить проект |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces/{workspace_id}/projects` | Список проектов |
+| POST | `/api/v1/workspaces/{workspace_id}/projects` | Создать проект |
+| GET | `/api/v1/projects/{id}` | Получить проект |
+| PUT | `/api/v1/projects/{id}` | Обновить проект |
+| DELETE | `/api/v1/projects/{id}` | Удалить проект |
+| GET | `/api/v1/projects/{project_id}/activities` | Лента активности проекта |
+| GET | `/api/v1/projects/{project_id}/board` | Данные kanban-доски |
+| GET | `/api/v1/export/project/{id}` | Экспортировать проект |
+| POST | `/api/v1/workspaces/{workspace_id}/import/project` | Импортировать проект |
 
 ## Задачи (рабочие элементы)
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/projects/:id/issues` | Список задач (пагинация, фильтры) |
-| POST | `/api/projects/:id/issues` | Создать задачу |
-| GET | `/api/issues/:id` | Получить задачу по UUID |
-| PATCH | `/api/issues/:id` | Обновить поля задачи |
-| DELETE | `/api/issues/:id` | Удалить задачу |
+|-------|----------|----------|
+| GET | `/api/v1/projects/{project_id}/issues` | Список задач (`page`, `per_page`, `state`, `assignee_id`, `priority`, `label_ids`, `sort_by`, `sort_order`) |
+| POST | `/api/v1/projects/{project_id}/issues` | Создать задачу |
+| GET | `/api/v1/issues/{id}` | Получить задачу по UUID |
+| GET | `/api/v1/issues/by-identifier/{identifier}` | Получить задачу по идентификатору, например `API-42` |
+| PUT | `/api/v1/issues/{id}` | Обновить задачу |
+| DELETE | `/api/v1/issues/{id}` | Удалить задачу |
+| GET | `/api/v1/issues/{issue_id}/activities` | Лента активности задачи |
+| GET | `/api/v1/my/issues` | Задачи текущего пользователя |
 
 ### Поля задачи (создание/обновление)
 
 ```json
 {
   "title": "string (required on create)",
-  "description": "string (markdown)",
-  "state": "backlog | todo | in_progress | done",
+  "description": "string",
+  "state": "a state key of the project's effective workflow",
   "priority": "low | medium | high | urgent",
   "assignee_id": "uuid",
   "sprint_id": "uuid",
-  "due_at": "ISO 8601 datetime"
+  "due_at": "date-time"
 }
 ```
-
-## Доска
-
-| Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/projects/:id/board` | Получить состояние kanban-доски |
 
 ## Комментарии
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/issues/:id/comments` | Список комментариев к задаче |
-| POST | `/api/issues/:id/comments` | Создать комментарий |
-| DELETE | `/api/comments/:id` | Удалить комментарий |
+|-------|----------|----------|
+| GET | `/api/v1/issues/{issue_id}/comments` | Список комментариев к задаче |
+| POST | `/api/v1/issues/{issue_id}/comments` | Создать комментарий (`content`, необязательно `mentions`) |
+| PUT | `/api/v1/comments/{id}` | Обновить комментарий |
+| DELETE | `/api/v1/comments/{id}` | Удалить комментарий |
 
 ## Метки
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/labels` | Список всех меток рабочего пространства |
-| POST | `/api/labels` | Создать метку |
-| PUT | `/api/labels/:id` | Обновить метку |
-| DELETE | `/api/labels/:id` | Удалить метку |
-| POST | `/api/issues/:id/labels` | Добавить метку к задаче |
-| DELETE | `/api/issues/:id/labels/:label_id` | Удалить метку из задачи |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces/{workspace_id}/labels` | Список меток рабочего пространства |
+| POST | `/api/v1/workspaces/{workspace_id}/labels` | Создать метку |
+| GET | `/api/v1/projects/{project_id}/labels` | Метки, доступные проекту |
+| PUT | `/api/v1/labels/{id}` | Обновить метку |
+| DELETE | `/api/v1/labels/{id}` | Удалить метку |
+| GET | `/api/v1/issues/{issue_id}/labels` | Список меток задачи |
+| POST | `/api/v1/issues/{issue_id}/labels/{label_id}` | Добавить метку к задаче |
+| POST | `/api/v1/issues/{issue_id}/labels/batch` | Добавить несколько меток (`label_ids`) |
+| DELETE | `/api/v1/issues/{issue_id}/labels/{label_id}` | Удалить метку из задачи |
 
 ## Спринты
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/projects/:id/sprints` | Список спринтов |
-| POST | `/api/projects/:id/sprints` | Создать спринт |
-| PUT | `/api/sprints/:id` | Обновить спринт |
-| DELETE | `/api/sprints/:id` | Удалить спринт |
+|-------|----------|----------|
+| GET | `/api/v1/projects/{project_id}/sprints` | Список спринтов |
+| POST | `/api/v1/projects/{project_id}/sprints` | Создать спринт |
+| PUT | `/api/v1/sprints/{id}` | Обновить спринт |
+| DELETE | `/api/v1/sprints/{id}` | Удалить спринт |
+
+## Рабочие процессы
+
+| Метод | Эндпоинт | Описание |
+|-------|----------|----------|
+| GET, POST | `/api/v1/workspaces/{workspace_id}/workflows` | Список или создание рабочих процессов |
+| GET, PUT, DELETE | `/api/v1/workflows/{workflow_id}` | Прочитать, обновить или удалить рабочий процесс |
+| GET, POST | `/api/v1/workflows/{workflow_id}/states` | Список или добавление состояний |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | Изменить порядок состояний |
+| PUT, DELETE | `/api/v1/workflow-states/{state_id}` | Обновить или удалить состояние |
+| PUT | `/api/v1/projects/{project_id}/workflow` | Назначить рабочий процесс проекту |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | Действующий рабочий процесс проекта |
 
 ## Предложения
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/proposals` | Список предложений |
-| POST | `/api/proposals` | Создать предложение |
-| GET | `/api/proposals/:id` | Получить детали предложения |
-| POST | `/api/proposals/:id/vote` | Отдать голос |
-| POST | `/api/proposals/:id/submit` | Отправить на голосование |
-| POST | `/api/proposals/:id/archive` | Архивировать предложение |
-
-## Управление
-
-| Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/governance/config` | Получить конфигурацию управления |
-| PUT | `/api/governance/config` | Обновить конфигурацию управления |
-| GET | `/api/governance/audit-logs` | Список журналов аудита управления |
-
-## Решения
-
-| Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/decisions` | Список решений |
-| GET | `/api/decisions/:id` | Получить детали решения |
-
-## Оценки доверия
-
-| Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/trust-scores` | Список оценок доверия |
-| GET | `/api/trust-scores/:user_id` | Получить оценку доверия пользователя |
-| GET | `/api/trust-scores/:user_id/history` | Получить историю оценки |
-| POST | `/api/trust-scores/:user_id/appeals` | Подать апелляцию |
+|-------|----------|----------|
+| GET | `/api/v1/proposals` | Список предложений (`status`, `proposal_type`, `domain`, `page`, `per_page`, `sort`) |
+| POST | `/api/v1/proposals` | Создать предложение |
+| GET, PATCH, DELETE | `/api/v1/proposals/{id}` | Прочитать, обновить или удалить предложение (обновление и удаление — только в `draft`) |
+| POST | `/api/v1/proposals/{id}/submit` | Подать черновик (автор) |
+| POST | `/api/v1/proposals/{id}/start-voting` | Запустить голосование (автор) |
+| POST | `/api/v1/proposals/{id}/archive` | Архивировать (автор или администратор) |
+| GET, POST | `/api/v1/proposals/{id}/votes` | Список голосов или подача голоса (`choice`, `reason`) |
+| DELETE | `/api/v1/proposals/{id}/votes/mine` | Отозвать свой голос |
+| GET, POST | `/api/v1/proposals/{id}/comments` | Список или добавление комментариев к предложению |
+| GET, POST | `/api/v1/proposals/{id}/issues` | Список или связывание задач |
+| DELETE | `/api/v1/proposals/{proposal_id}/issues/{issue_id}` | Отвязать задачу |
+| GET | `/api/v1/proposals/{id}/decision` | Решение по предложению |
+| GET | `/api/v1/proposals/{id}/timeline`, `/api/v1/proposals/{id}/chain` | Хронология и цепочка |
 
 ## Вето
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/veto` | Список событий вето |
-| POST | `/api/veto` | Создать вето |
-| POST | `/api/veto/:id/escalate` | Эскалировать вето |
+|-------|----------|----------|
+| GET, POST, DELETE | `/api/v1/proposals/{id}/veto` | Прочитать, наложить или отозвать вето |
+| POST | `/api/v1/proposals/{id}/veto/escalation` | Эскалировать вето (автор предложения) |
+| POST | `/api/v1/proposals/{id}/veto/escalation/vote` | Голосовать по эскалации (`overturn`) |
+| GET, POST, DELETE | `/api/v1/vetoers` | Список, предоставление или отзыв права вето |
 
-## AI-агенты
-
-| Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/projects/:id/ai-agents` | Список AI-агентов |
-| POST | `/api/projects/:id/ai-agents` | Зарегистрировать AI-агента |
-| GET | `/api/projects/:id/ai-agents/:agent_id` | Получить детали агента |
-| PUT | `/api/projects/:id/ai-agents/:agent_id` | Обновить агента |
-| DELETE | `/api/projects/:id/ai-agents/:agent_id` | Удалить агента |
-
-## AI-задачи
+## Управление и решения
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/projects/:id/ai-tasks` | Список AI-задач |
-| POST | `/api/projects/:id/ai-tasks` | Создать AI-задачу |
-| PUT | `/api/projects/:id/ai-tasks/:task_id` | Обновить статус задачи |
-| POST | `/api/projects/:id/ai-tasks/:task_id/callback` | Обратный вызов задачи |
+|-------|----------|----------|
+| GET, PUT | `/api/v1/governance/config` | Конфигурация управления для проекта (`project_id`) |
+| GET | `/api/v1/governance/audit-logs` | Журналы аудита управления |
+| GET | `/api/v1/decisions` | Список решений |
+| GET | `/api/v1/decisions/{id}` | Получить решение |
+| GET | `/api/v1/decisions/analytics` | Аналитика решений |
+| GET, POST, PATCH, DELETE | `/api/v1/proposals/{id}/impact-review` | Оценка влияния предложения |
+| GET | `/api/v1/impact-reviews` | Список оценок влияния |
+| GET, POST, PUT, DELETE | `/api/v1/proposal-templates`, `/api/v1/proposal-templates/{id}` | Шаблоны предложений |
+
+## Оценки доверия
+
+| Метод | Эндпоинт | Описание |
+|-------|----------|----------|
+| GET | `/api/v1/trust-scores` | Список оценок доверия |
+| GET | `/api/v1/trust-scores/{user_id}` | Оценки доверия пользователя |
+| GET | `/api/v1/trust-scores/{user_id}/history` | История оценок пользователя |
+| GET | `/api/v1/trust-scores/{user_id}/{domain}` | Оценка пользователя в одном домене |
+| GET, POST | `/api/v1/trust-scores/appeals` | Список или подача апелляций (`log_id`, `reason`) |
+| GET, PATCH, DELETE | `/api/v1/trust-scores/appeals/{id}` | Прочитать, рассмотреть или удалить апелляцию |
+
+## AI-участники и задачи
+
+| Метод | Эндпоинт | Описание |
+|-------|----------|----------|
+| GET, POST | `/api/v1/projects/{project_id}/ai-participants` | Список или регистрация AI-участников |
+| GET, PATCH, DELETE | `/api/v1/projects/{project_id}/ai-participants/{id}` | Прочитать, обновить или удалить AI-участника |
+| GET | `/api/v1/projects/{project_id}/ai-participants/{id}/stats` | Статистика AI-участника |
+| GET, POST | `/api/v1/projects/{project_id}/ai/tasks` | Список или создание AI-задач |
+| POST | `/api/v1/ai/callbacks/task/{task_id}/progress` | Сообщить о ходе выполнения задачи |
+| POST | `/api/v1/ai/callbacks/task/{task_id}/complete` | Завершить задачу |
+| POST | `/api/v1/ai/callbacks/task/{task_id}/fail` | Отметить задачу как неудавшуюся |
 
 ## Загрузка файлов
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| POST | `/api/v1/upload` | Загрузить файл (multipart/form-data) |
+|-------|----------|----------|
+| POST | `/api/v1/upload` | Загрузить файл (`multipart/form-data`, поле `file`, не более 50 MB) |
+| GET | `/api/v1/uploads/{file_name}` | Скачать загруженный файл |
 
-Поддерживаемые типы: изображения (PNG, JPG, GIF, WebP), документы (PDF, TXT), данные (JSON, CSV, XML), архивы (ZIP, GZ), логи.
+Допустимые расширения: `png`, `jpg`, `jpeg`, `gif`, `webp`, `mp4`, `webm`, `mov`, `avi`, `zip`, `gz`, `tar.gz`, `log`, `txt`, `pdf`, `json`, `csv`, `xml`.
 
-## Webhooks
+## Webhook
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/workspaces/:id/webhooks` | Список webhooks |
-| POST | `/api/workspaces/:id/webhooks` | Создать webhook |
-| PUT | `/api/workspaces/:id/webhooks/:wh_id` | Обновить webhook |
-| DELETE | `/api/workspaces/:id/webhooks/:wh_id` | Удалить webhook |
-| GET | `/api/workspaces/:id/webhooks/:wh_id/deliveries` | Журнал доставки |
+|-------|----------|----------|
+| GET | `/api/v1/workspaces/{workspace_id}/webhooks` | Список webhook |
+| POST | `/api/v1/workspaces/{workspace_id}/webhooks` | Создать webhook (`url`, `events`; необязательно `name`, `secret`, `active`, `bot_user_id`) |
+| GET | `/api/v1/workspaces/{workspace_id}/webhooks/{webhook_id}` | Получить webhook |
+| PATCH | `/api/v1/workspaces/{workspace_id}/webhooks/{webhook_id}` | Обновить webhook |
+| DELETE | `/api/v1/workspaces/{workspace_id}/webhooks/{webhook_id}` | Удалить webhook |
+| GET | `/api/v1/workspaces/{workspace_id}/webhooks/{webhook_id}/deliveries` | Записи доставок |
+| GET | `/api/v1/workspaces/{workspace_id}/webhooks/{webhook_id}/deliveries/{delivery_id}` | Одна запись доставки |
+
+`events` принимает ровно эти 14 имён: `issue.created`, `issue.updated`, `issue.assigned`, `issue.deleted`, `issue.state_changed`, `comment.created`, `comment.updated`, `comment.deleted`, `label.added`, `label.removed`, `sprint.started`, `sprint.completed`, `ai.task_completed`, `ai.task_failed`. См. [Webhook рабочего пространства](../workspace/#webhooks).
+
+## Уведомления
+
+| Метод | Эндпоинт | Описание |
+|-------|----------|----------|
+| GET | `/api/v1/notifications` | Список уведомлений |
+| GET | `/api/v1/notifications/unread-count` | Число непрочитанных |
+| PATCH или PUT | `/api/v1/notifications/{id}/read` | Отметить одно как прочитанное |
+| PATCH или PUT | `/api/v1/notifications/read-all` | Отметить все как прочитанные |
+| DELETE | `/api/v1/notifications/{id}` | Удалить уведомление |
 
 ## Поиск
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/search?q=<query>` | Полнотекстовый поиск по всем сущностям |
+|-------|----------|----------|
+| GET | `/api/v1/search?q=<query>` | Поиск по подстроке в задачах, проектах и комментариях (`type`, `limit`) |
 
 ## Администрирование
 
 | Метод | Эндпоинт | Описание |
-|-------|---------|----------|
-| GET | `/api/admin/users` | Список всех пользователей (только admin) |
-| PUT | `/api/admin/users/:id` | Обновить пользователя (только admin) |
+|-------|----------|----------|
+| GET, POST | `/api/v1/admin/users` | Список или создание пользователей (системный администратор) |
+| GET, PUT, DELETE | `/api/v1/admin/users/{id}` | Прочитать, обновить или удалить пользователя (системный администратор) |
+| PATCH | `/api/v1/admin/users/{id}/status` | Включить или отключить пользователя |
+| PUT | `/api/v1/admin/users/{id}/password` | Сбросить пароль пользователя |
+| GET | `/api/v1/admin/stats` | Системная статистика |
 
 ## Работоспособность
 
-| Метод | Эндпоинт | Описание | Auth |
-|-------|---------|----------|------|
-| GET | `/health` | Проверка работоспособности | Нет |
+Эти два пути находятся вне `/api/v1`.
+
+| Метод | Эндпоинт | Описание | Аутентификация |
+|-------|----------|----------|----------------|
+| GET | `/health` | Проверка активности (liveness) | Нет |
+| GET | `/ready` | Проверка готовности (readiness), включая ping базы данных | Нет |
 
 ## Следующие шаги
 
-- [Аутентификация](./authentication) — управление токенами и токены ботов
-- [Обзор API](./index) — формат ответа и соглашения
-- [MCP-сервер](../mcp-server/) — удобный для AI интерфейс
+- [Аутентификация](./authentication) -- Токены
+- [Обзор API](./index) -- Формат ответа и соглашения
+- [MCP-сервер](../mcp-server/) -- Удобный для AI интерфейс
