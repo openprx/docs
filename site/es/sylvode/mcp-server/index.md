@@ -1,49 +1,73 @@
 ---
 title: Servidor MCP
-description: "Sylvode incluye un servidor MCP integrado con 34 herramientas en transportes HTTP, stdio y SSE. Integra asistentes de IA como Claude, Codex y Cursor con tu gestión de proyectos."
+description: El servidor MCP de Sylvode expone 140 herramientas, 4 recursos estáticos y 22 plantillas de recursos sobre HTTP, stdio y SSE. Cada petición HTTP y SSE actúa como el propio bot del espacio de trabajo de quien llama.
 ---
 
 # Servidor MCP
 
-Sylvode incluye un **servidor MCP (Model Context Protocol)** integrado que expone 34 herramientas para que los asistentes de IA gestionen proyectos, incidencias, sprints, etiquetas, comentarios, propuestas y archivos. El servidor soporta tres protocolos de transporte simultáneamente.
+Sylvode incluye un **servidor MCP (Model Context Protocol)** integrado que permite a los asistentes de IA trabajar con proyectos, incidencias, sprints, etiquetas, comentarios, propuestas, formularios, plugins, objetos de Flow y más. Expone **140 herramientas**; el recuento y un hash de los nombres de herramientas ordenados están fijados en `apps/mcp-server/tool-registry-baseline.json` y se comprueban contra el registro en vivo.
 
-## Protocolos de Transporte
+El servidor es el binario `mcp-server` iniciado con `serve`. No mantiene conexión con la base de datos ni clave de firma: reenvía cada llamada a la API de Sylvode.
 
-| Protocolo | Caso de Uso | Endpoint |
-|-----------|------------|----------|
-| **HTTP** | Integraciones web, plugins OpenClaw | `POST /mcp/rpc` |
-| **stdio** | Claude Desktop, Codex, CLI local | stdin/stdout JSON-RPC |
-| **SSE** | Clientes de streaming, interfaces en tiempo real | `GET /sse` + `POST /messages` |
+## Transportes
 
-::: tip Multi-Protocolo
-En modo HTTP, los tres protocolos están disponibles en un único puerto: `/mcp/rpc` (HTTP), `/sse` + `/messages` (SSE), y `/health` (verificación de estado).
-:::
+| Transporte | Comando | Endpoints |
+|-----------|---------|-----------|
+| **HTTP** | `mcp-server serve --transport http` | `POST /mcp/rpc`, `GET /sse`, `POST /messages`, `GET /health` |
+| **stdio** | `mcp-server serve --transport stdio` | JSON-RPC en stdin/stdout |
+| **SSE** | `mcp-server serve --transport sse` | `GET /sse`, `POST /messages`, `GET /health` -- sin `/mcp/rpc` |
+
+El transporte y la dirección de escucha proceden de `mcp.transport` (por defecto `stdio`) y `mcp.bind_addr` (por defecto `127.0.0.1:8090`) en el archivo de configuración, o de `--transport` y `--bind-addr`, que sobrescriben el archivo. Solo el transporte HTTP sirve todos los endpoints en un único puerto. El stack de compose incluido ejecuta `serve --transport http --bind-addr 0.0.0.0:8090` y publica el puerto `8090`.
+
+## Autenticación {#authentication}
+
+**Una petición HTTP o SSE se realiza en nombre de quien la hace.** `/mcp/rpc`, `/sse` y `/messages` exigen `Authorization: Bearer <opr_ bot token>` y responden `401` a cualquier otra cosa; solo `/health` está abierto, para que las comprobaciones de salud sigan funcionando. El servidor reenvía sin cambios a la API el token que presentó la petición, y la API lo autentica, de modo que cada llamada la realiza un bot con nombre y el registro de auditoría anota ese bot. No hay un secreto de entrada compartido ni ningún ajuste que relaje esto.
+
+El transporte stdio y la CLI no tienen cabecera por petición, así que actúan como `mcp.bot_token` del archivo de configuración.
+
+Un token de bot pertenece a un espacio de trabajo, tiene el prefijo `opr_` y lleva permisos: `read` (métodos HTTP seguros), `write` (añade los métodos no seguros) y `admin` (además cuenta como administrador del espacio de trabajo). También está vinculado a una superficie de transporte, y la API lo rechaza en cualquier otra: usa `mcp_stdio` para un cliente stdio, y `mcp_http` o `mcp_sse` para un cliente de un servidor HTTP o SSE compartido. Los tokens creados en la interfaz web usan la superficie `rest`, así que crea los tokens MCP con `POST /api/v1/workspaces/{workspace_id}/bots` y un `transport_surface`; consulta [Tokens de Bot](../workspace/members#bot-tokens). El token sin procesar se muestra una sola vez, al crearlo.
 
 ## Configuración
 
-### Variables de Entorno
+El servidor lee la sección `[mcp]` de un archivo de configuración de Sylvode y ninguna variable de entorno:
 
-| Variable | Requerido | Descripción | Ejemplo |
-|----------|----------|-------------|---------|
-| `OPENPR_API_URL` | Sí | URL base del servidor de API | `http://localhost:3000` |
-| `OPENPR_BOT_TOKEN` | Sí | Token de bot con prefijo `opr_` | `opr_abc123...` |
-| `OPENPR_WORKSPACE_ID` | Sí | UUID del espacio de trabajo predeterminado | `e5166fd1-...` |
+```toml
+[mcp]
+api_url = "http://localhost:8081"     # default; use http://api:8080 inside the compose network
+bot_token = "opr_your_token_here"     # required for stdio; unused by http and sse
+workspace_id = "your-workspace-uuid"  # required
+transport = "stdio"                   # stdio | http | sse
+bind_addr = "127.0.0.1:8090"          # http and sse only
+```
+
+Consulta la [Referencia de Configuración](../configuration/) para el archivo completo. `--api-url`, `--bot-token`, `--workspace-id`, `--transport` y `--bind-addr` sobrescriben el archivo; guarda el token en el archivo, porque otros procesos locales pueden leer un valor pasado en `argv`.
 
 ### Claude Desktop / Cursor / Codex (stdio)
-
-Añade a la configuración de tu cliente MCP:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+    }
+  }
+}
+```
+
+No hay bloque `env`. Usa una ruta `--config` absoluta: el valor predeterminado `config/sylvode.toml` es relativo al directorio de trabajo en el que el cliente MCP inicie el proceso.
+
+### Clientes HTTP
+
+Un único servidor compartido atiende a muchos clientes, y cada cliente envía **su propio** token de bot:
+
+```json
+{
+  "mcpServers": {
+    "sylvode": {
+      "type": "http",
+      "url": "http://localhost:8090/mcp/rpc",
+      "headers": { "Authorization": "Bearer opr_your_own_workspace_bot_token" }
     }
   }
 }
@@ -53,30 +77,41 @@ Añade a la configuración de tu cliente MCP:
 
 ```bash
 # Start the MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+./target/release/mcp-server serve --config config/sylvode.toml --transport http --bind-addr 127.0.0.1:8090
 
-# Verify
+# Health check (no token needed)
+curl http://localhost:8090/health
+
+# List the tools
 curl -X POST http://localhost:8090/mcp/rpc \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+Pasar `params.project_id` a `tools/list` devuelve el conjunto de herramientas filtrado según las capacidades de ese proyecto.
 
 ### Modo SSE
 
 ```bash
-# 1. Connect SSE stream (returns session endpoint)
-curl -N -H "Accept: text/event-stream" http://localhost:8090/sse
+# 1. Open the stream; the first event names the session endpoint
+curl -N -H "Accept: text/event-stream" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
+  http://localhost:8090/sse
 # -> event: endpoint
 # -> data: /messages?session_id=<uuid>
 
-# 2. POST request to the returned endpoint
+# 2. POST a request to that endpoint
 curl -X POST "http://localhost:8090/messages?session_id=<uuid>" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"projects.list","arguments":{}}}'
-# -> Response arrives via SSE stream as event: message
+# -> the response arrives on the stream as event: message
 ```
 
 ### Docker Compose
+
+El `docker-compose.yml` incluido define el servicio así:
 
 ```yaml
 mcp-server:
@@ -85,138 +120,106 @@ mcp-server:
     dockerfile: Dockerfile.prebuilt
     args:
       APP_BIN: mcp-server
-  environment:
-    - OPENPR_API_URL=http://api:8080
-    - OPENPR_BOT_TOKEN=opr_your_token
-    - OPENPR_WORKSPACE_ID=your-workspace-uuid
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
-  command: ["./mcp-server", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
 ```
 
-## Referencia de Herramientas (34 Herramientas)
+Su archivo de configuración solo contiene `[logging]` y `[mcp]`, sin URL de base de datos ni clave de firma.
 
-### Proyectos (5)
+## Herramientas (140)
 
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `projects.list` | -- | Listar todos los proyectos en el espacio de trabajo |
-| `projects.get` | `project_id` | Obtener detalles del proyecto con conteo de incidencias |
-| `projects.create` | `key`, `name` | Crear un proyecto |
-| `projects.update` | `project_id` | Actualizar nombre/descripción |
-| `projects.delete` | `project_id` | Eliminar un proyecto |
+Recuentos del registro por dominio:
 
-### Elementos de Trabajo / Incidencias (11)
+| Dominio | Cantidad | Herramientas de ejemplo |
+|--------|------:|---------------|
+| Flow: objetos, Collections, registros, colaboración, entregas, feature flag | 38 | `objects.create`, `objects.reference`, `collections.query`, `records.create`, `collab.status`, `flow.feature_get` |
+| Formularios universales (formularios, registros, vistas, permisos, versiones de esquema, adjuntos) | 33 | `forms.create`, `forms.update_schema`, `form_records.create`, `form_attachments.list` |
+| Elementos de trabajo | 11 | `work_items.create`, `work_items.get_by_identifier`, `work_items.search` |
+| Herramientas de escenario | 9 | `code.change_proposal.create`, `documents.review_risk`, `approval.request` |
+| Proyectos | 5 | `projects.list`, `projects.create` |
+| Etiquetas | 5 | `labels.create`, `labels.list_by_project` |
+| Plugins | 5 | `plugins.install`, `plugins.invoke`, `plugin_invocations.list` |
+| Propuestas y resultados de comprobaciones | 5 | `proposals.create`, `check_results.create` |
+| Tipos de proyecto y recursos | 6 | `project_types.get`, `project_resources.create` |
+| Importación de páginas heredadas | 4 | `legacy_pages.inventory`, `legacy_pages.import_preview` |
+| Sprints | 4 | `sprints.create`, `sprints.update` |
+| Comentarios | 3 | `comments.create`, `comments.list`, `comments.delete` |
+| Contexto | 3 | `context.get_project`, `context.get_agent_policy` |
+| Plantillas de escenario | 3 | `scenario_templates.list`, `scenario_templates.install` |
+| Herramientas sueltas | 6 | `events.tail`, `files.upload`, `members.list`, `search.all`, `release.readiness.get`, `bot_operation_logs.list` |
 
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `work_items.list` | `project_id` | Listar incidencias en un proyecto |
-| `work_items.get` | `work_item_id` | Obtener incidencia por UUID |
-| `work_items.get_by_identifier` | `identifier` | Obtener por ID legible (p. ej., `API-42`) |
-| `work_items.create` | `project_id`, `title` | Crear incidencia con estado, prioridad, descripción, assignee_id, due_at, adjuntos opcionales |
-| `work_items.update` | `work_item_id` | Actualizar cualquier campo |
-| `work_items.delete` | `work_item_id` | Eliminar una incidencia |
-| `work_items.search` | `query` | Búsqueda de texto completo en todos los proyectos |
-| `work_items.add_label` | `work_item_id`, `label_id` | Añadir una etiqueta |
-| `work_items.add_labels` | `work_item_id`, `label_ids` | Añadir múltiples etiquetas |
-| `work_items.remove_label` | `work_item_id`, `label_id` | Eliminar una etiqueta |
-| `work_items.list_labels` | `work_item_id` | Listar etiquetas de una incidencia |
+La lista completa con los esquemas exactos de parámetros se genera a partir del código; no confíes en una transcripción. Obtenla con el binario `list-tools` (no necesita una API en ejecución) o con una llamada a `tools/list`:
 
-### Comentarios (3)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `comments.create` | `work_item_id`, `content` | Crear comentario con adjuntos opcionales |
-| `comments.list` | `work_item_id` | Listar comentarios de una incidencia |
-| `comments.delete` | `comment_id` | Eliminar un comentario |
-
-### Archivos (1)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `files.upload` | `filename`, `content_base64` | Subir archivo (base64), devuelve URL y nombre de archivo |
-
-### Etiquetas (5)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `labels.list` | -- | Listar todas las etiquetas del espacio de trabajo |
-| `labels.list_by_project` | `project_id` | Listar etiquetas de un proyecto |
-| `labels.create` | `name`, `color` | Crear etiqueta (color: hex, p. ej., `#2563eb`) |
-| `labels.update` | `label_id` | Actualizar nombre/color/descripción |
-| `labels.delete` | `label_id` | Eliminar una etiqueta |
-
-### Sprints (4)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `sprints.list` | `project_id` | Listar sprints en un proyecto |
-| `sprints.create` | `project_id`, `name` | Crear sprint con start_date, end_date opcionales |
-| `sprints.update` | `sprint_id` | Actualizar nombre/fechas/estado |
-| `sprints.delete` | `sprint_id` | Eliminar un sprint |
-
-### Propuestas (3)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `proposals.list` | `project_id` | Listar propuestas con filtro de estado opcional |
-| `proposals.get` | `proposal_id` | Obtener detalles de la propuesta |
-| `proposals.create` | `project_id`, `title`, `description` | Crear una propuesta de gobernanza |
-
-### Miembros y Búsqueda (2)
-
-| Herramienta | Params Requeridos | Descripción |
-|-------------|-----------------|-------------|
-| `members.list` | -- | Listar miembros del espacio de trabajo y roles |
-| `search.all` | `query` | Búsqueda global en proyectos, incidencias, comentarios |
-
-## Formato de Respuesta
-
-Todas las respuestas de herramientas MCP siguen esta estructura:
-
-### Éxito
-
-```json
-{
-  "code": 0,
-  "message": "success",
-  "data": { ... }
-}
+```bash
+cargo run --bin list-tools
 ```
 
-### Error
+### Herramientas de uso frecuente
 
-```json
-{
-  "code": 400,
-  "message": "error description"
-}
-```
+| Herramienta | Parámetros obligatorios | Descripción |
+|------|---------------------|-------------|
+| `projects.list` | -- | Listar los proyectos del espacio de trabajo del bot |
+| `projects.create` | `key`, `name` | Crear un proyecto; la clave solo puede contener letras mayúsculas y dígitos |
+| `work_items.list` | `project_id` | Listar elementos de trabajo con filtros opcionales, paginados |
+| `work_items.get` | `work_item_id` | Obtener un elemento de trabajo |
+| `work_items.get_by_identifier` | `identifier` | Obtener un elemento de trabajo por identificador, por ejemplo `API-42` |
+| `work_items.create` | `project_id`, `title` | Crear un elemento de trabajo; opcionales `state`, `priority`, `description`, `assignee_id`, `sprint_id`, `due_at`, `attachments` |
+| `work_items.update` | `work_item_id` | Actualizar un elemento de trabajo |
+| `work_items.search` | `query` | Buscar elementos de trabajo en los proyectos a los que tiene acceso quien llama |
+| `comments.create` | `work_item_id`, `content` | Crear un comentario; se resuelven las `@mentions` del contenido |
+| `labels.create` | `name` | Crear una etiqueta del espacio de trabajo; `color` es opcional |
+| `sprints.create` | `project_id`, `name` | Crear un sprint |
+| `proposals.create` | `title`, `content`, `project_id` | Crear una propuesta de gobernanza en estado de borrador |
+| `files.upload` | `filename`, `content_base64` | Subir un archivo (como máximo 50 MB) y devolver su URL |
+| `members.list` | -- | Listar los miembros del espacio de trabajo y sus roles |
+| `search.all` | `query` | Buscar proyectos, elementos de trabajo y comentarios |
 
-## Autenticación con Token de Bot
+Los plugins no añaden entradas a `tools/list`; a la lógica de los plugins se accede mediante `plugins.invoke`.
 
-El servidor MCP se autentica a través de **tokens de bot** (prefijo `opr_`). Crea tokens de bot en **Configuración del Espacio de Trabajo** > **Tokens de Bot**.
+## Recursos
 
-Cada token de bot:
-- Tiene un nombre para mostrar (que aparece en los feeds de actividad)
-- Tiene ámbito en un espacio de trabajo
-- Crea una entidad de usuario `bot_mcp` para la integridad del registro de auditoría
-- Soporta todas las operaciones de lectura/escritura disponibles para los miembros del espacio de trabajo
+`resources/list` devuelve cuatro recursos estáticos:
+
+- `sylvode://skills/openpr-mcp`
+- `sylvode://guides/agents`
+- `sylvode://guides/workflows`
+- `sylvode://scenario-templates`
+
+`resources/templates/list` devuelve 22 plantillas de recursos, entre ellas recursos de proyecto, formulario, registro, plantilla de escenario e incidencia, y los recursos de Flow `sylvode://objects/{object_id}`, su historial y su esquema, los registros de Collection y el navegador del espacio de trabajo.
+
+`resources/read` también acepta la forma heredada `openpr://` de cada URI. Devuelve el mismo cuerpo con `_meta.canonical_uri` establecido a la URI `sylvode://` y, para una lectura `openpr://`, `_meta.deprecation = {"replaced_by": "<sylvode:// URI>", "earliest_removal": "2.0"}`. Los endpoints de listado devuelven solo URI `sylvode://`.
+
+## Cabeceras de Atribución
+
+Cuando el servidor MCP o la CLI llaman a la API, envían `X-Sylvode-MCP-Tool` y `X-Sylvode-MCP-Surface`, además de las heredadas `X-OpenPR-MCP-Tool` y `X-OpenPR-MCP-Surface` con los mismos valores. La API acepta cualquiera de los dos conjuntos; si los valores de un mismo campo no coinciden, la petición se rechaza con el código de envoltorio `401`.
 
 ## Integración con Agentes
 
-Para agentes de codificación, Sylvode proporciona:
+Para los agentes de programación, el repositorio proporciona:
 
-- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- Patrones de flujo de trabajo y ejemplos de herramientas para agentes.
-- **Paquete de Habilidades** (`skills/openpr-mcp/SKILL.md`) -- Habilidad gobernada con plantillas de flujo de trabajo y scripts.
+- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- patrones de flujo de trabajo y ejemplos de herramientas.
+- **Paquete de skill** (`skills/openpr-mcp/SKILL.md`) -- una skill gobernada con plantillas de flujo de trabajo, que también se sirve como el recurso `sylvode://skills/openpr-mcp`.
 
-Flujo de trabajo recomendado para agentes:
-1. Carga `AGENTS.md` para la semántica de las herramientas.
-2. Usa `tools/list` para enumerar las herramientas disponibles en tiempo de ejecución.
-3. Sigue los patrones de flujo de trabajo: buscar -> crear -> etiquetar -> comentar.
+Flujo de trabajo recomendado:
+
+1. Lee `AGENTS.md` o el recurso de la skill para conocer la semántica de las herramientas.
+2. Llama a `tools/list` en tiempo de ejecución para obtener las herramientas y esquemas actuales.
+3. Sigue los patrones de flujo de trabajo: buscar, crear, etiquetar, comentar.
 
 ## Próximos Pasos
 
-- [Descripción General de la API](../api/) -- Referencia de la API REST
-- [Miembros y Permisos](../workspace/members) -- Gestión de tokens de bot
-- [Configuración](../configuration/) -- Todas las variables de entorno
+- [CLI](../cli/) -- Comandos del espacio de trabajo de `sylvode` y `tools call`
+- [Descripción General de la API](../api/) -- API REST
+- [Miembros y Permisos](../workspace/members) -- Tokens de bot
+- [Configuración](../configuration/) -- La sección `[mcp]`

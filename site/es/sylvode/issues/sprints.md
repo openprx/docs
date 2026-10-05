@@ -1,25 +1,18 @@
 ---
 title: Gestión de Sprints
-description: Planifica y realiza el seguimiento del trabajo en iteraciones con tiempo limitado usando los sprints de Sylvode. Crea sprints, asigna incidencias y monitoriza el progreso.
+description: Planifica y haz el seguimiento del trabajo en iteraciones de duración fija con los sprints de Sylvode. Crea sprints, asigna incidencias y haz avanzar los sprints por sus estados.
 ---
 
 # Gestión de Sprints
 
-Los sprints son iteraciones con tiempo limitado para organizar y rastrear el trabajo. Cada sprint pertenece a un proyecto y tiene una fecha de inicio, fecha de fin y un conjunto de incidencias asignadas.
+Los sprints son iteraciones de duración fija para organizar el trabajo y hacer su seguimiento. Cada sprint pertenece a un proyecto y tiene un nombre, fechas opcionales y un estado. En la interfaz web, los sprints se gestionan en la vista **Cycles** del proyecto.
 
 ## Crear un Sprint
-
-### Mediante la Interfaz Web
-
-1. Navega a tu proyecto.
-2. Ve a la sección **Sprints**.
-3. Haz clic en **Nuevo Sprint**.
-4. Introduce el nombre del sprint, fecha de inicio y fecha de fin.
 
 ### Mediante la API
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/sprints \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -46,51 +39,64 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
 }
 ```
 
-## Campos del Sprint
+## Campos de un Sprint
 
-| Campo | Tipo | Requerido | Descripción |
-|-------|------|----------|-------------|
-| Nombre | string | Sí | Nombre del sprint (p. ej., "Sprint 1", "Semana 3 Q1") |
-| Fecha de Inicio | date | No | Fecha de inicio del sprint |
-| Fecha de Fin | date | No | Fecha de fin del sprint |
-| Estado | enum | Auto | Activo, completado o planificado |
+| Campo | Nombre en la API | Obligatorio | Descripción |
+|-------|----------|----------|-------------|
+| Nombre | `name` | Sí | Nombre del sprint (por ejemplo, "Sprint 1") |
+| Descripción | `description` | No | Objetivo o notas del sprint |
+| Fecha de inicio | `start_date` | No | Fecha de inicio del sprint |
+| Fecha de fin | `end_date` | No | Fecha de fin del sprint |
+| Estado | `status` | No | `planned` (predeterminado), `active`, `completed` o `cancelled` |
+
+El estado se establece de forma explícita al crear o actualizar un sprint. Cambiar el estado de un sprint a `active` emite el evento de webhook `sprint.started`, y cambiarlo a `completed` emite `sprint.completed`.
 
 ## Asignar Incidencias a Sprints
 
-Asigna incidencias a un sprint actualizando el `sprint_id` de la incidencia:
+Establece el `sprint_id` de la incidencia:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"sprint_id": "<sprint_uuid>"}'
 ```
 
-O mediante la interfaz web, arrastra incidencias a la sección del sprint o usa el panel de detalle de la incidencia.
+Las herramientas MCP `work_items.create` y `work_items.update` también aceptan `sprint_id`.
 
-## Flujo de Trabajo de Planificación de Sprint
+## Endpoints de Sprints
 
-Un flujo de trabajo típico de planificación de sprint:
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/projects/{project_id}/sprints` | Crea un sprint |
+| GET | `/api/v1/projects/{project_id}/sprints` | Lista los sprints del proyecto |
+| PUT | `/api/v1/sprints/{id}` | Actualiza un sprint, incluido su estado |
+| DELETE | `/api/v1/sprints/{id}` | Elimina un sprint |
 
-1. **Crea el sprint** con fechas de inicio y fin.
-2. **Revisa el backlog** -- identifica las incidencias a incluir.
-3. **Mueve incidencias** desde Backlog/Por Hacer al sprint.
-4. **Establece prioridades** y responsables para las incidencias del sprint.
-5. **Inicia el sprint** -- el equipo comienza el trabajo.
-6. **Sigue el progreso** en el tablero y la vista del sprint.
-7. **Completa el sprint** -- revisa los elementos completados/pendientes.
+## Flujo de Planificación de Sprints
+
+Un ciclo típico:
+
+1. **Crea el sprint** con fechas de inicio y fin; empieza en `planned`.
+2. **Revisa el backlog** y establece `sprint_id` en las incidencias que quieras incluir.
+3. **Fija prioridades y responsables** para las incidencias del sprint.
+4. **Inicia el sprint** cambiando su estado a `active`.
+5. **Sigue el progreso** en el tablero.
+6. **Completa el sprint** cambiando su estado a `completed`.
 
 ## Herramientas MCP
 
-| Herramienta | Params | Descripción |
-|-------------|--------|-------------|
-| `sprints.list` | `project_id` | Listar sprints en un proyecto |
-| `sprints.create` | `project_id`, `name` | Crear un sprint con fechas opcionales |
-| `sprints.update` | `sprint_id` | Actualizar nombre, fechas o estado |
-| `sprints.delete` | `sprint_id` | Eliminar un sprint |
+| Herramienta | Parámetros obligatorios | Descripción |
+|------|---------------------|-------------|
+| `sprints.list` | `project_id` | Lista los sprints de un proyecto |
+| `sprints.create` | `project_id`, `name` | Crea un sprint; `description`, `start_date`, `end_date` y `status` opcionales |
+| `sprints.update` | `sprint_id` | Actualiza el nombre, las fechas o el estado |
+| `sprints.delete` | `sprint_id` | Elimina un sprint |
+
+La CLI ofrece `sylvode sprints list --project <PROJECT>`.
 
 ## Próximos Pasos
 
-- [Estados del Flujo de Trabajo](./workflow) -- Entender las transiciones de estado de las incidencias
-- [Etiquetas](./labels) -- Categorizar las incidencias del sprint
-- [Descripción General de Incidencias](./index) -- Referencia completa de campos de incidencias
+- [Estados del Flujo de Trabajo](./workflow) -- Estados de las incidencias
+- [Etiquetas](./labels) -- Clasifica las incidencias
+- [Descripción General de las Incidencias](./index) -- Campos de una incidencia

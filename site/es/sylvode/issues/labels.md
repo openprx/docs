@@ -1,27 +1,18 @@
 ---
 title: Etiquetas
-description: Organiza y categoriza incidencias con etiquetas codificadas por colores en Sylvode. Las etiquetas pueden ser de ámbito global en el espacio de trabajo o de ámbito de proyecto.
+description: Organiza y clasifica incidencias con etiquetas de colores en Sylvode. Las etiquetas pertenecen a un espacio de trabajo y se pueden usar en las incidencias de todos sus proyectos.
 ---
 
 # Etiquetas
 
-Las etiquetas proporcionan una forma flexible de categorizar y filtrar incidencias. Cada etiqueta tiene un nombre, color y descripción opcional.
+Las etiquetas sirven para clasificar y filtrar incidencias. Cada etiqueta tiene un nombre, un color y una descripción opcional. Las etiquetas pertenecen a un **espacio de trabajo**: todos los proyectos del espacio de trabajo pueden usarlas, y al listar las etiquetas de un proyecto se obtienen las de su espacio de trabajo.
 
 ## Crear Etiquetas
-
-### Mediante la Interfaz Web
-
-1. Navega a la configuración de tu proyecto o espacio de trabajo.
-2. Ve a **Etiquetas**.
-3. Haz clic en **Nueva Etiqueta**.
-4. Introduce un nombre (p. ej., "bug", "feature", "documentation").
-5. Elige un color (formato hexadecimal, p. ej., `#ef4444` para rojo).
-6. Haz clic en **Crear**.
 
 ### Mediante la API
 
 ```bash
-curl -X POST http://localhost:8080/api/labels \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/labels \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -30,6 +21,8 @@ curl -X POST http://localhost:8080/api/labels \
     "description": "Something is not working"
   }'
 ```
+
+`name` es obligatorio; `color` y `description` son opcionales.
 
 ### Mediante MCP
 
@@ -46,66 +39,82 @@ curl -X POST http://localhost:8080/api/labels \
 }
 ```
 
-## Esquemas de Etiquetas Comunes
+## Esquemas de Etiquetas de Ejemplo
 
-Aquí se muestran algunas organizaciones de etiquetas populares:
+Son solo sugerencias; Sylvode no crea ninguna etiqueta por ti.
 
 ### Por Tipo
 
 | Etiqueta | Color | Descripción |
-|---------|-------|-------------|
+|-------|-------|-------------|
 | `bug` | `#ef4444` (rojo) | Algo está roto |
 | `feature` | `#3b82f6` (azul) | Solicitud de nueva funcionalidad |
-| `enhancement` | `#8b5cf6` (morado) | Mejora a funcionalidad existente |
-| `documentation` | `#06b6d4` (cian) | Actualizaciones de documentación |
+| `enhancement` | `#8b5cf6` (morado) | Mejora de una funcionalidad existente |
+| `documentation` | `#06b6d4` (cian) | Actualizaciones de la documentación |
 | `refactor` | `#f59e0b` (ámbar) | Refactorización de código |
 
 ### Por Prioridad
 
 | Etiqueta | Color | Descripción |
-|---------|-------|-------------|
+|-------|-------|-------------|
 | `P0-critical` | `#dc2626` (rojo) | Producción caída |
-| `P1-high` | `#ea580c` (naranja) | Funcionalidad principal rota |
+| `P1-high` | `#ea580c` (naranja) | Una funcionalidad importante está rota |
 | `P2-medium` | `#eab308` (amarillo) | Problema no crítico |
-| `P3-low` | `#22c55e` (verde) | Sería bueno tener |
+| `P3-low` | `#22c55e` (verde) | Estaría bien tenerlo |
 
 ## Añadir Etiquetas a Incidencias
-
-### Mediante la Interfaz Web
-
-Abre una incidencia y haz clic en el campo **Etiquetas** para añadir o eliminar etiquetas.
 
 ### Mediante la API
 
 ```bash
-# Add a label to an issue
-curl -X POST http://localhost:8080/api/issues/<issue_id>/labels \
+# Add one label to an issue
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/<label_id> \
+  -H "Authorization: Bearer <token>"
+
+# Add several labels at once
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/batch \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"label_id": "<label_uuid>"}'
+  -d '{"label_ids": ["<label_uuid>", "<label_uuid>"]}'
 ```
 
 ### Mediante MCP
 
-| Herramienta | Params | Descripción |
-|-------------|--------|-------------|
-| `work_items.add_label` | `work_item_id`, `label_id` | Añadir una etiqueta |
-| `work_items.add_labels` | `work_item_id`, `label_ids` | Añadir múltiples etiquetas |
-| `work_items.remove_label` | `work_item_id`, `label_id` | Eliminar una etiqueta |
-| `work_items.list_labels` | `work_item_id` | Listar etiquetas de una incidencia |
+| Herramienta | Parámetros obligatorios | Descripción |
+|------|---------------------|-------------|
+| `work_items.add_label` | `work_item_id`, `label_id` | Añade una etiqueta |
+| `work_items.add_labels` | `work_item_id`, `label_ids` | Añade varias etiquetas |
+| `work_items.remove_label` | `work_item_id`, `label_id` | Quita una etiqueta |
+| `work_items.list_labels` | `work_item_id` | Lista las etiquetas de una incidencia |
 
-## Herramientas MCP para Gestión de Etiquetas
+## Endpoints de Etiquetas
 
-| Herramienta | Params | Descripción |
-|-------------|--------|-------------|
-| `labels.list` | -- | Listar todas las etiquetas del espacio de trabajo |
-| `labels.list_by_project` | `project_id` | Listar etiquetas de un proyecto |
-| `labels.create` | `name`, `color` | Crear una etiqueta |
-| `labels.update` | `label_id` | Actualizar nombre, color o descripción |
-| `labels.delete` | `label_id` | Eliminar una etiqueta |
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/labels` | Crea una etiqueta |
+| GET | `/api/v1/workspaces/{workspace_id}/labels` | Lista las etiquetas del espacio de trabajo |
+| GET | `/api/v1/projects/{project_id}/labels` | Lista las etiquetas disponibles para un proyecto |
+| PUT | `/api/v1/labels/{id}` | Actualiza una etiqueta |
+| DELETE | `/api/v1/labels/{id}` | Elimina una etiqueta |
+| GET | `/api/v1/issues/{issue_id}/labels` | Lista las etiquetas de una incidencia |
+| POST | `/api/v1/issues/{issue_id}/labels/{label_id}` | Añade una etiqueta a una incidencia |
+| POST | `/api/v1/issues/{issue_id}/labels/batch` | Añade varias etiquetas (`label_ids`) |
+| DELETE | `/api/v1/issues/{issue_id}/labels/{label_id}` | Quita una etiqueta de una incidencia |
+
+## Herramientas MCP de Gestión de Etiquetas
+
+| Herramienta | Parámetros obligatorios | Descripción |
+|------|---------------------|-------------|
+| `labels.list` | -- | Lista las etiquetas del espacio de trabajo |
+| `labels.list_by_project` | `project_id` | Lista las etiquetas disponibles para un proyecto |
+| `labels.create` | `name` | Crea una etiqueta; `color` es opcional |
+| `labels.update` | `label_id` | Actualiza el nombre, el color o la descripción |
+| `labels.delete` | `label_id` | Elimina una etiqueta |
+
+La CLI ofrece `sylvode labels list [--project <PROJECT>]`.
 
 ## Próximos Pasos
 
-- [Descripción General de Incidencias](./index) -- Referencia completa de campos de incidencias
-- [Estados del Flujo de Trabajo](./workflow) -- Gestión del ciclo de vida de incidencias
-- [Planificación de Sprints](./sprints) -- Organizar incidencias etiquetadas en sprints
+- [Descripción General de las Incidencias](./index) -- Campos de una incidencia
+- [Estados del Flujo de Trabajo](./workflow) -- Ciclo de vida de las incidencias
+- [Planificación de Sprints](./sprints) -- Organiza en sprints las incidencias etiquetadas

@@ -1,74 +1,77 @@
 ---
 title: Gestión de Proyectos
-description: Los proyectos organizan incidencias, sprints y etiquetas dentro de un espacio de trabajo. Aprende cómo crear y gestionar proyectos en Sylvode.
+description: Los proyectos organizan incidencias, sprints, formularios y gobernanza dentro de un espacio de trabajo. Aprende a crear y gestionar proyectos en Sylvode.
 ---
 
 # Gestión de Proyectos
 
-Un **proyecto** vive dentro de un espacio de trabajo y sirve como contenedor para incidencias, sprints, etiquetas y propuestas de gobernanza. Cada proyecto tiene una **clave** única (p. ej., `API`, `FRONT`, `OPS`) que prefixa los identificadores de incidencias.
+Un **proyecto** vive dentro de un espacio de trabajo y contiene incidencias, sprints, formularios, recursos y propuestas de gobernanza. Cada proyecto tiene una **clave** (por ejemplo, `API`, `FRONT`, `OPS2`) que sirve de prefijo a los identificadores de sus incidencias.
 
 ## Crear un Proyecto
 
-Navega a tu espacio de trabajo y haz clic en **Nuevo Proyecto**:
+En tu espacio de trabajo, abre **Projects** y crea un proyecto:
 
-| Campo | Requerido | Descripción | Ejemplo |
+| Campo | Obligatorio | Descripción | Ejemplo |
 |-------|----------|-------------|---------|
-| Nombre | Sí | Nombre para mostrar | "API Backend" |
-| Clave | Sí | Prefijo de 2-5 caracteres para incidencias | "API" |
-| Descripción | No | Resumen del proyecto | "API REST y lógica de negocio" |
+| Nombre | Sí | Nombre visible | "Backend API" |
+| Clave | Sí | Solo letras mayúsculas y dígitos | "API" |
+| Tipo de proyecto | No | Tipo de escenario, como `code_project` | `code_project` |
+| Descripción | No | Resumen del proyecto | "REST API and business logic" |
 
-La clave debe ser única dentro del espacio de trabajo y determina los identificadores de incidencias: `API-1`, `API-2`, etc.
+Los identificadores de incidencias combinan la clave con un número de secuencia propio del proyecto: `API-1`, `API-2`, etc.
 
-## Panel del Proyecto
+Un proyecto también se puede crear a partir de una plantilla de escenario (`scenario_template_key`), que instala su flujo de trabajo, sus formularios y sus recursos; `GET /api/v1/scenario-templates` las lista.
 
-Cada proyecto proporciona:
+## Vistas del Proyecto
 
-- **Tablero** -- Vista kanban con columnas de arrastrar y soltar (Backlog, Por Hacer, En Progreso, Hecho).
-- **Incidencias** -- Vista de lista con filtrado, ordenación y búsqueda de texto completo.
-- **Sprints** -- Planificación de sprints y gestión de ciclos. Ver [Sprints](../issues/sprints).
-- **Etiquetas** -- Etiquetas con ámbito de proyecto para categorización. Ver [Etiquetas](../issues/labels).
-- **Configuración** -- Nombre, clave, descripción y configuración de miembros del proyecto.
+La interfaz web ofrece estas vistas por proyecto:
 
-## Conteo de Incidencias
+- **Issues** -- vista de lista con filtros y búsqueda.
+- **Board** -- vista kanban con una columna por estado del flujo de trabajo.
+- **Cycles** -- planificación de sprints. Consulta [Sprints](../issues/sprints).
+- **Forms** -- formularios de negocio universales y sus registros.
 
-El resumen del proyecto muestra el conteo de incidencias por estado:
-
-| Estado | Descripción |
-|--------|-------------|
-| Backlog | Ideas y trabajo futuro |
-| Por Hacer | Planificado para el ciclo actual |
-| En Progreso | Siendo trabajado activamente |
-| Hecho | Trabajo completado |
-
-## Referencia de API
+## Referencia de la API
 
 ```bash
 # List projects in a workspace
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 
 # Create a project
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/projects \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/projects \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"name": "Backend API", "key": "API"}'
 
-# Get project with issue counts
+# Get a project
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects/<project_id>
+  http://localhost:8081/api/v1/projects/<project_id>
 ```
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/projects` | Crea un proyecto (`key`, `name`; `description`, `type_key`, `type_settings` y `scenario_template_key` opcionales) |
+| GET | `/api/v1/workspaces/{workspace_id}/projects` | Lista los proyectos |
+| GET | `/api/v1/projects/{id}` | Obtiene un proyecto |
+| PUT | `/api/v1/projects/{id}` | Actualiza un proyecto |
+| DELETE | `/api/v1/projects/{id}` | Elimina un proyecto |
+| GET | `/api/v1/export/project/{id}` | Exporta un proyecto |
+| POST | `/api/v1/workspaces/{workspace_id}/import/project` | Importa un proyecto |
 
 ## Herramientas MCP
 
-| Herramienta | Params | Descripción |
-|-------------|--------|-------------|
-| `projects.list` | -- | Listar todos los proyectos en el espacio de trabajo |
-| `projects.get` | `project_id` | Obtener detalles del proyecto con conteo de incidencias |
-| `projects.create` | `key`, `name` | Crear un nuevo proyecto |
-| `projects.update` | `project_id` | Actualizar nombre o descripción |
-| `projects.delete` | `project_id` | Eliminar un proyecto |
+| Herramienta | Parámetros obligatorios | Descripción |
+|------|---------------------|-------------|
+| `projects.list` | -- | Lista los proyectos del espacio de trabajo del bot |
+| `projects.get` | `project_id` | Obtiene los detalles de un proyecto |
+| `projects.create` | `key`, `name` | Crea un proyecto |
+| `projects.update` | `project_id` | Actualiza el nombre, la clave, la descripción o el tipo |
+| `projects.delete` | `project_id` | Elimina un proyecto |
+
+La CLI `sylvode` ofrece `projects list`, `projects get <ID>` y `projects create --key <KEY> --name <NAME>`; consulta [CLI](../cli/).
 
 ## Próximos Pasos
 
-- [Incidencias](../issues/) -- Crear y gestionar incidencias dentro de proyectos
-- [Miembros](./members) -- Gestionar el acceso al proyecto a través de roles del espacio de trabajo
+- [Incidencias](../issues/) -- Crear y gestionar incidencias en los proyectos
+- [Miembros](./members) -- Roles del espacio de trabajo

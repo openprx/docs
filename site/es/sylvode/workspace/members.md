@@ -1,100 +1,108 @@
 ---
 title: Miembros y Permisos
-description: "Gestiona miembros del espacio de trabajo, roles y tokens de bot en Sylvode. Control de acceso basado en roles con niveles de propietario, administrador y miembro."
+description: Gestiona los miembros, los roles y los tokens de bot del espacio de trabajo en Sylvode. Roles de espacio de trabajo owner, admin y member; tokens de bot con permisos read, write y admin vinculados a un único transporte.
 ---
 
 # Miembros y Permisos
 
-Sylvode utiliza control de acceso basado en roles (RBAC) con ámbito de espacio de trabajo. Cada miembro del espacio de trabajo tiene un rol que determina sus permisos.
+Sylvode tiene dos niveles de roles:
 
-## Roles
+- **Roles del sistema** en la cuenta de usuario: `admin` o `user`. La primera cuenta creada pasa a ser `admin`; los administradores del sistema gestionan las cuentas de usuario en **Admin → Users**.
+- **Roles del espacio de trabajo** en cada membresía: `owner`, `admin` o `member`.
 
-| Rol | Descripción | Permisos |
-|-----|-------------|---------|
-| **Propietario** | Creador del espacio de trabajo o propietario promovido | Acceso completo: eliminar espacio de trabajo, gestionar todas las configuraciones, promover/degradar miembros |
-| **Administrador** | Administrador del espacio de trabajo | Gestionar proyectos, miembros (excepto propietarios), configuraciones, configuración de gobernanza |
-| **Miembro** | Miembro regular del equipo | Crear y gestionar incidencias, comentarios, etiquetas; participar en gobernanza |
+## Roles del Espacio de Trabajo
 
-## Invitar Miembros
+| Rol | Cómo se asigna | Qué puede hacer |
+|------|--------------------|----------------|
+| **owner** | El usuario que creó el espacio de trabajo | Todo lo que puede hacer un admin, además de asignar o cambiar roles `admin`. El rol del owner no se puede cambiar y el owner no se puede quitar. |
+| **admin** | Se elige al añadir o editar un miembro | Añadir y quitar miembros, cambiar roles `member`, crear y revocar tokens de bot, actualizar la configuración del espacio de trabajo. Un admin no puede asignar el rol `admin` ni modificar a otro admin. |
+| **member** | Se elige al añadir o editar un miembro | Trabajar en los proyectos del espacio de trabajo. Los miembros no pueden añadir ni quitar miembros. |
 
-Navega a **Configuración del Espacio de Trabajo** > **Miembros** > **Invitar**:
+## Añadir Miembros
 
-1. Introduce la dirección de correo electrónico del usuario.
-2. Selecciona un rol (Propietario, Administrador o Miembro).
-3. Haz clic en **Invitar**.
-
-El usuario invitado debe tener una cuenta Sylvode. Si no tiene una, necesita registrarse primero.
+Los miembros son cuentas de usuario existentes; la interfaz web no tiene invitaciones por correo electrónico. Abre **Workspace → Members**, busca un usuario por nombre o correo electrónico, elige `admin` o `member` y añádelo. Un usuario que aún no tiene cuenta debe crearlo primero un administrador del sistema en **Admin → Users**.
 
 ## Gestionar Miembros
 
-Desde la lista de miembros, puedes:
-
-- **Cambiar rol** -- Promover o degradar miembros (los administradores no pueden cambiar roles de propietario).
-- **Eliminar** -- Eliminar un miembro del espacio de trabajo.
+Desde la lista de miembros puedes cambiar el rol de un miembro entre `admin` y `member` (según las reglas anteriores) y quitar a un miembro.
 
 ## Tipos de Usuario
 
-Sylvode soporta dos tipos de entidad:
+Las cuentas de usuario tienen un tipo de entidad:
 
-| Tipo | Descripción | Creado Por |
-|------|-------------|-----------|
-| `human` | Usuarios humanos regulares | Registro de usuario |
-| `bot` | Cuentas de bot/IA | Creación de token de bot |
+| Tipo | Descripción | Creado por |
+|------|-------------|------------|
+| `human` | Una persona que inicia sesión con correo electrónico y contraseña | El primer registro o un administrador del sistema |
+| `bot` | La identidad detrás de un token de bot | La creación de un token de bot |
 
-Los usuarios bot se crean automáticamente cuando se genera un token de bot. Aparecen en feeds de actividad y registros de auditoría con su nombre para mostrar.
+Al crear un token de bot también se crea un usuario bot con el nombre visible del token. Aparece en los feeds de actividad y en los registros de auditoría, y los usuarios bot no pueden iniciar sesión con contraseña.
 
-## Tokens de Bot
+## Tokens de Bot {#bot-tokens}
 
-Los tokens de bot permiten que los asistentes de IA y herramientas externas se autentiquen con el servidor MCP y la API. Cada token:
+Los tokens de bot permiten que los asistentes de IA, el servidor MCP, la CLI `sylvode` y otras herramientas llamen a la API. Cada token:
 
-- Tiene el prefijo `opr_`.
-- Tiene ámbito en un espacio de trabajo.
-- Crea una entidad de usuario `bot_mcp` correspondiente.
-- Soporta todas las operaciones de lectura/escritura disponibles para los miembros del espacio de trabajo.
+- tiene el prefijo `opr_` y solo se muestra una vez, al crearlo;
+- pertenece a un único espacio de trabajo;
+- lleva **permisos**: `read` (métodos HTTP seguros), `write` (añade los métodos no seguros) o `admin` (además cuenta como administrador del espacio de trabajo); cada uno incluye los anteriores, y el valor predeterminado es `read`;
+- está vinculado a una única **superficie de transporte**: `rest` (la predeterminada), `mcp_http`, `mcp_sse`, `mcp_stdio`, `cli` o `cli_tools_call`. La API rechaza un token que se presenta a través de un transporte distinto de aquel para el que se creó;
+- puede tener una fecha de caducidad.
+
+Solo los owners y admins del espacio de trabajo pueden crear o revocar tokens de bot.
 
 ### Crear un Token de Bot
 
-Navega a **Configuración del Espacio de Trabajo** > **Tokens de Bot** > **Crear**:
+En la interfaz web, **Workspace → Members** crea tokens con un nombre visible y permisos. Estos tokens usan la superficie predeterminada `rest`, así que sirven para llamar directamente a la API REST.
 
-1. Introduce un nombre para mostrar (p. ej., "Asistente Claude").
-2. Haz clic en **Crear**.
-3. Copia el token inmediatamente -- no se mostrará de nuevo.
+Para el servidor MCP o la CLI, crea el token mediante la API y elige la superficie con la que se va a usar -- `mcp_stdio` para un cliente MCP por stdio, `mcp_http` o `mcp_sse` para un cliente de un servidor MCP compartido, `cli` para la CLI `sylvode`:
+
+```bash
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token of a workspace owner or admin>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+```
+
+La respuesta contiene el `token` en bruto una sola vez. Cópialo de inmediato.
 
 ### Usar Tokens de Bot
 
-Los tokens de bot se usan en la configuración del servidor MCP:
+Un token para el transporte MCP stdio o para la CLI va en la sección `[mcp]` del archivo de configuración:
 
-```bash
-# Environment variable
-OPENPR_BOT_TOKEN=opr_your_token_here
+```toml
+[mcp]
+bot_token = "opr_your_token_here"
+workspace_id = "your-workspace-uuid"
 ```
 
-O en solicitudes de API:
+Un cliente de un servidor MCP compartido por HTTP o SSE envía su propio token en `Authorization: Bearer opr_...`. Un token `rest` se usa directamente contra la API:
 
 ```bash
 curl -H "Authorization: Bearer opr_your_token_here" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
-## Referencia de API
+## Referencia de la API
 
-```bash
-# List workspace members
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/members
-
-# List bot tokens
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/bots
-```
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/api/v1/workspaces/{workspace_id}/members` | Lista los miembros |
+| POST | `/api/v1/workspaces/{workspace_id}/members` | Añade un miembro (`user_id`, `role`) |
+| PATCH | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Cambia el rol de un miembro (`role`) |
+| DELETE | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Quita un miembro |
+| GET | `/api/v1/workspaces/{workspace_id}/users` | Busca usuarios para añadir (`search`, `limit`) |
+| GET | `/api/v1/workspaces/{workspace_id}/bots` | Lista los tokens de bot |
+| POST | `/api/v1/workspaces/{workspace_id}/bots` | Crea un token de bot (`name`; `permissions`, `transport_surface` y `expires_at` opcionales) |
+| DELETE | `/api/v1/workspaces/{workspace_id}/bots/{bot_id}` | Revoca un token de bot |
+| GET | `/api/v1/workspaces/{workspace_id}/bot-operation-logs` | Lista los registros de operaciones de bots, solo de metadatos |
 
 ## Herramientas MCP
 
 | Herramienta | Descripción |
-|-------------|-------------|
-| `members.list` | Listar todos los miembros del espacio de trabajo y sus roles |
+|------|-------------|
+| `members.list` | Lista los miembros del espacio de trabajo y sus roles |
+| `bot_operation_logs.list` | Lista los registros de operaciones de bots, solo de metadatos |
 
 ## Próximos Pasos
 
-- [Gestión de Espacios de Trabajo](./index) -- Configuración del espacio de trabajo
-- [Servidor MCP](../mcp-server/) -- Configurar asistentes de IA con tokens de bot
+- [Gestión del Espacio de Trabajo](./index) -- Configuración del espacio de trabajo
+- [Servidor MCP](../mcp-server/) -- Usar tokens de bot con asistentes de IA

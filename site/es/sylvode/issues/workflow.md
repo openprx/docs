@@ -1,158 +1,152 @@
 ---
 title: Estados del Flujo de Trabajo
-description: "Las incidencias de Sylvode siguen un flujo de trabajo personalizable. Aprende sobre los estados predeterminados, flujos de trabajo personalizados, el sistema de resolución de 3 niveles y la integración con el tablero kanban."
+description: Las incidencias de Sylvode siguen un flujo de trabajo. Conoce los estados integrados, los flujos de trabajo personalizados, cómo se resuelve el flujo de trabajo efectivo y el tablero kanban.
 ---
 
 # Estados del Flujo de Trabajo
 
-Cada incidencia en Sylvode tiene un **estado** que representa su posición en el flujo de trabajo. Las columnas del tablero kanban se mapean directamente a estos estados.
+Cada incidencia de Sylvode tiene un **estado** que representa su posición en un flujo de trabajo. El tablero kanban muestra una columna por estado.
 
-Sylvode viene con cuatro estados predeterminados, pero soporta **estados de flujo de trabajo completamente personalizados** a través de un sistema de resolución de 3 niveles. Puedes definir diferentes flujos de trabajo por proyecto, por espacio de trabajo, o depender de los valores predeterminados del sistema.
+Sylvode incluye un flujo de trabajo del sistema integrado con cuatro estados y admite flujos de trabajo personalizados. El flujo de trabajo que se aplica a un proyecto -- su **flujo de trabajo efectivo** -- se resuelve a partir del proyecto, después del espacio de trabajo y, por último, del valor predeterminado del sistema.
 
-## Estados Predeterminados
+## Estados Integrados
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["Por Hacer"]
-    TD --> IP["En Progreso"]
-    IP --> DN["Hecho"]
-
-    IP -.->|"bloqueado"| TD
-    DN -.->|"reabierto"| IP
-    BL -.->|"priorizado"| IP
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> DN["Done"]
 ```
 
-| Estado | Valor | Descripción |
-|--------|-------|-------------|
-| **Backlog** | `backlog` | Ideas, trabajo futuro y elementos no planificados. Aún no programados. |
-| **Por Hacer** | `todo` | Planificado y priorizado. Listo para ser tomado. |
-| **En Progreso** | `in_progress` | Siendo trabajado activamente por un responsable. |
-| **Hecho** | `done` | Completado y verificado. |
+| Estado | Clave | Categoría | Inicial | Final |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `active` | sí | no |
+| Todo | `todo` | `active` | no | no |
+| In Progress | `in_progress` | `active` | no | no |
+| Done | `done` | `done` | no | sí |
 
-Estos son los estados integrados con los que comienza cada nuevo espacio de trabajo. Puedes personalizarlos o añadir estados adicionales como se describe en [Flujos de Trabajo Personalizados](#flujos-de-trabajo-personalizados) a continuación.
+El flujo de trabajo predeterminado del sistema no se puede modificar. Para cambiar los estados, crea un flujo de trabajo personalizado. Su categoría `done` la establece la migración que lo crea; los estados que tú crees eligen entre las categorías indicadas en [Flujos de Trabajo Personalizados](#custom-workflows).
 
-## Transiciones de Estado
+## Cambios de Estado
 
-Sylvode permite transiciones de estado flexibles. No hay restricciones forzadas -- cualquier estado puede transicionar a cualquier otro estado. Los patrones comunes incluyen:
+La API solo comprueba que el nuevo estado pertenezca al flujo de trabajo efectivo del proyecto; no restringe qué estado puede seguir a cuál. Cualquier estado se puede establecer desde cualquier otro.
 
-| Transición | Desencadenante | Ejemplo |
-|-----------|----------------|---------|
-| Backlog -> Por Hacer | Planificación de sprint, priorización | Incidencia incluida en el próximo sprint |
-| Por Hacer -> En Progreso | El desarrollador toma el trabajo | El responsable comienza la implementación |
-| En Progreso -> Hecho | Trabajo completado | Pull request fusionado |
-| En Progreso -> Por Hacer | Trabajo bloqueado o pausado | Esperando dependencia externa |
-| Hecho -> En Progreso | Incidencia reabierta | Regresión de error descubierta |
-| Backlog -> En Progreso | Hotfix urgente | Problema crítico de producción |
+Si se envía un estado que no forma parte del flujo de trabajo efectivo, la solicitud se rechaza con un envoltorio de error cuyo `code` es `400` y cuyo mensaje enumera los estados permitidos (`state must be one of: ...`).
 
-## Flujos de Trabajo Personalizados
+## Flujos de Trabajo Personalizados {#custom-workflows}
 
-Sylvode soporta estados de flujo de trabajo personalizados a través de un sistema de **resolución de 3 niveles**. Cuando la API valida un estado para un elemento de trabajo, resuelve el flujo de trabajo efectivo verificando tres niveles en orden:
+El flujo de trabajo efectivo de un proyecto se resuelve en este orden:
 
 ```
-Flujo de trabajo del proyecto  >  Flujo de trabajo del espacio de trabajo  >  Valores predeterminados del sistema
+Project workflow  >  Workspace workflow  >  System default
 ```
 
-Si un proyecto define su propio flujo de trabajo, ese tiene precedencia. En caso contrario, se usa el flujo de trabajo a nivel de espacio de trabajo. Si no existe ninguno, se aplican los cuatro estados predeterminados del sistema.
+Los flujos de trabajo se crean por espacio de trabajo y se asignan a proyectos; la API REST no tiene ningún endpoint que asigne un flujo de trabajo a todo un espacio de trabajo. Los flujos de trabajo personalizados se guardan en las tablas `workflows` y `workflow_states` (migración `0024_workflow_config.sql`).
 
-### Esquema de Base de Datos
-
-Los flujos de trabajo personalizados se almacenan en dos tablas (introducidas en la migración `0024_workflow_config.sql`):
-
-- **`workflows`** -- Define un flujo de trabajo nombrado adjunto a un proyecto o espacio de trabajo.
-- **`workflow_states`** -- Los estados individuales dentro de un flujo de trabajo.
-
-Cada estado tiene las siguientes propiedades:
+Cada estado tiene estas propiedades:
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `key` | string | Identificador legible por máquina (p. ej., `in_review`) |
-| `display_name` | string | Nombre legible (p. ej., "En Revisión") |
-| `category` | string | Categoría de agrupación para el estado |
-| `position` | integer | Orden de visualización en el tablero kanban |
-| `color` | string | Código de color hexadecimal para la insignia del estado |
-| `is_initial` | boolean | Si este es el estado predeterminado para nuevas incidencias |
+| `key` | string | Identificador legible por máquina (por ejemplo, `in_review`), único dentro del flujo de trabajo |
+| `display_name` | string | Nombre legible (por ejemplo, "In Review") |
+| `category` | string | `unstarted`, `active`, `completed` o `cancelled` (por defecto `active`) |
+| `position` | integer | Orden de visualización, único dentro del flujo de trabajo |
+| `color` | string | Color de la insignia del estado |
+| `is_initial` | boolean | Si es el estado predeterminado de las incidencias nuevas |
 | `is_terminal` | boolean | Si este estado representa la finalización |
 
-### Crear un Flujo de Trabajo Personalizado mediante API
+### Crear un Flujo de Trabajo Personalizado mediante la API
 
-**Paso 1 -- Crear un flujo de trabajo para un proyecto:**
+**Paso 1 -- Crea un flujo de trabajo en el espacio de trabajo:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/workflows \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "name": "Engineering Flow",
-    "project_id": "<project_uuid>"
+    "description": "Adds review and QA states"
   }'
 ```
 
-**Paso 2 -- Añadir estados al flujo de trabajo:**
+**Paso 2 -- Añade estados al flujo de trabajo:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows/<workflow_id>/states \
+curl -X POST http://localhost:8081/api/v1/workflows/<workflow_id>/states \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "key": "in_review",
     "display_name": "In Review",
     "category": "active",
-    "position": 3,
+    "position": 4,
     "color": "#f59e0b",
     "is_initial": false,
     "is_terminal": false
   }'
 ```
 
-### Ejemplo: Flujo de Trabajo de Ingeniería de 6 Estados
+**Paso 3 -- Asigna el flujo de trabajo a un proyecto:**
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/projects/<project_id>/workflow \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"workflow_id": "<workflow_id>"}'
+```
+
+Enviar `"workflow_id": null` elimina el flujo de trabajo propio del proyecto, de modo que vuelve a aplicarse el del espacio de trabajo o el del sistema.
+
+### Endpoints de Flujos de Trabajo
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/workflows` | Crea un flujo de trabajo (`name`, `description` opcional) |
+| GET | `/api/v1/workspaces/{workspace_id}/workflows` | Lista los flujos de trabajo |
+| GET / PUT / DELETE | `/api/v1/workflows/{workflow_id}` | Lee, actualiza o elimina un flujo de trabajo |
+| GET / POST | `/api/v1/workflows/{workflow_id}/states` | Lista o añade estados |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | Reordena los estados (`state_ids`) |
+| PUT / DELETE | `/api/v1/workflow-states/{state_id}` | Actualiza o elimina un estado |
+| PUT | `/api/v1/projects/{project_id}/workflow` | Asigna un flujo de trabajo a un proyecto (`workflow_id`) |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | Lee el flujo de trabajo efectivo del proyecto |
+
+La interfaz web gestiona los flujos de trabajo en **Workspace → Workflows**.
+
+### Ejemplo: Flujo de Trabajo de Ingeniería con 6 Estados
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["Por Hacer"]
-    TD --> IP["En Progreso"]
-    IP --> IR["En Revisión"]
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> IR["In Review"]
     IR --> QA["QA"]
-    QA --> DN["Hecho"]
-
-    IR -.->|"cambios solicitados"| IP
-    QA -.->|"fallido"| IP
+    QA --> DN["Done"]
 ```
 
-| Estado | Clave | Categoría | Inicial | Terminal |
-|--------|-------|-----------|---------|----------|
-| Backlog | `backlog` | backlog | sí | no |
-| Por Hacer | `todo` | planned | no | no |
-| En Progreso | `in_progress` | active | no | no |
-| En Revisión | `in_review` | active | no | no |
-| QA | `qa` | active | no | no |
-| Hecho | `done` | completed | no | sí |
-
-### Validación Dinámica
-
-Cuando se actualiza el estado de un elemento de trabajo, la API valida el nuevo estado contra el **flujo de trabajo efectivo** para ese proyecto. Si estableces una clave de estado que no existe en el flujo de trabajo resuelto, la API devuelve un error `422 Unprocessable Entity`. Los estados no están codificados fijos -- se buscan dinámicamente en el momento de la solicitud.
+| Estado | Clave | Categoría | Inicial | Final |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `unstarted` | sí | no |
+| Todo | `todo` | `unstarted` | no | no |
+| In Progress | `in_progress` | `active` | no | no |
+| In Review | `in_review` | `active` | no | no |
+| QA | `qa` | `active` | no | no |
+| Done | `done` | `completed` | no | sí |
 
 ## Tablero Kanban
 
-La vista de tablero muestra las incidencias como tarjetas en columnas correspondientes a los estados del flujo de trabajo. Arrastra y suelta una tarjeta entre columnas para cambiar su estado. Cuando los flujos de trabajo personalizados están activos, el tablero refleja automáticamente los estados personalizados y su orden configurado.
+La vista **Board** del proyecto muestra las incidencias como tarjetas en una columna por cada estado del flujo de trabajo efectivo, en el orden de los estados. `GET /api/v1/projects/{project_id}/board` devuelve los datos del tablero.
 
-Cada tarjeta muestra:
-- Identificador de incidencia (p. ej., `API-42`)
-- Título
-- Indicador de prioridad
-- Avatar del responsable
-- Insignias de etiquetas
-
-## Actualizar Estado mediante API
+## Actualizar el Estado mediante la API
 
 ```bash
-# Move issue to "in_progress"
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+# Move an issue to "in_progress"
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"state": "in_progress"}'
 ```
 
-## Actualizar Estado mediante MCP
+## Actualizar el Estado mediante MCP
 
 ```json
 {
@@ -169,21 +163,15 @@ curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
 
 ## Niveles de Prioridad
 
-Además de los estados, cada incidencia puede tener un nivel de prioridad:
-
-| Prioridad | Valor | Descripción |
-|-----------|-------|-------------|
-| Baja | `low` | Agradable tener, sin presión de tiempo |
-| Media | `medium` | Prioridad estándar, trabajo planificado |
-| Alta | `high` | Importante, debería abordarse pronto |
-| Urgente | `urgent` | Crítico, necesita atención inmediata |
-
-## Seguimiento de Actividad
-
-Cada cambio de estado se registra en el feed de actividad de la incidencia con el actor, marca de tiempo y valores antiguos/nuevos. Esto proporciona un registro de auditoría completo.
+| Prioridad | Valor |
+|----------|-------|
+| Baja | `low` |
+| Media | `medium` (predeterminada) |
+| Alta | `high` |
+| Urgente | `urgent` |
 
 ## Próximos Pasos
 
-- [Planificación de Sprints](./sprints) -- Organizar incidencias en iteraciones con tiempo limitado
-- [Etiquetas](./labels) -- Añadir categorización a las incidencias
-- [Descripción General de Incidencias](./index) -- Referencia completa de campos de incidencias
+- [Planificación de Sprints](./sprints) -- Organiza las incidencias en sprints
+- [Etiquetas](./labels) -- Clasifica las incidencias
+- [Descripción General de las Incidencias](./index) -- Campos de una incidencia

@@ -1,105 +1,120 @@
 ---
 title: Votación y Decisiones
-description: "El sistema de votación de Sylvode soporta votación ponderada, quórum configurable, umbrales de aprobación y registros de decisiones inmutables."
+description: El sistema de votación de Sylvode usa reglas de votación por propuesta, pesos de voto basados en la puntuación de confianza, registros de decisiones resueltos por el worker y veto con escalación.
 ---
 
 # Votación y Decisiones
 
-El sistema de votación en Sylvode determina el resultado de las propuestas de gobernanza. Soporta votación ponderada, requisitos de quórum configurables y umbrales de aprobación. Cada voto y decisión se registra con un registro de auditoría inmutable.
+La votación decide el resultado de una propuesta de gobernanza. Cada propuesta indica su **regla de votación**; los votos se ponderan según las puntuaciones de confianza de los votantes; y cuando termina la ventana de votación, el worker resuelve la votación y registra una **decisión**.
 
 ## Proceso de Votación
 
-1. Una propuesta entra en el estado de **Votación**.
-2. Los miembros elegibles del espacio de trabajo emiten sus votos (aprobar, rechazar o abstenerse).
-3. Cuando termina el período de votación o se alcanza el quórum, se cuentan los votos.
-4. El resultado se determina por el umbral de aprobación configurado.
-5. Se crea un **registro de decisión** con el resultado.
+1. La propuesta pasa a `voting`, ya sea cuando su autor inicia la votación o cuando el worker la mueve tras la ventana de discusión (consulta [Propuestas](./proposals#cycle-templates)).
+2. Los participantes emiten votos: `yes`, `no` o `abstain`, con un motivo opcional. Un voto se puede retirar mientras la votación está abierta.
+3. Cuando ha pasado la ventana de votación, el worker cuenta los votos, aplica la regla de votación y marca la propuesta como `approved` o `rejected`.
+4. Se crea un registro de decisión con el resultado.
 
-## Configuración de Votación
-
-Las configuraciones de gobernanza se establecen por espacio de trabajo:
-
-| Configuración | Descripción | Ejemplo |
-|--------------|-------------|---------|
-| Quórum | Porcentaje mínimo de votantes elegibles que deben participar | 50% |
-| Umbral de Aprobación | Porcentaje de votos afirmativos requerido para aprobar | 66% |
-| Período de Votación | Duración que la ventana de votación permanece abierta | 7 días |
-| Votación Ponderada | Si las puntuaciones de confianza afectan el peso del voto | Sí/No |
-
-Configura esto en **Configuración del Espacio de Trabajo** > **Gobernanza** > **Configuración**, o a través de la API:
+Los votos emitidos después de que haya pasado la ventana de votación se rechazan, incluso antes de que el worker haya resuelto la propuesta.
 
 ```bash
-curl -X PUT http://localhost:8080/api/governance/config \
+# Cast a vote
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/votes \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{
-    "quorum_percentage": 50,
-    "approval_threshold": 66,
-    "voting_period_days": 7,
-    "weighted_voting": true
-  }'
+  -d '{"choice": "yes", "reason": "Improves type safety"}'
+
+# Withdraw your vote
+curl -X DELETE http://localhost:8081/api/v1/proposals/<proposal_id>/votes/mine \
+  -H "Authorization: Bearer <token>"
 ```
 
-## Votación Ponderada
+## Reglas de Votación
 
-Cuando se habilita la votación ponderada, el voto de cada miembro se multiplica por su puntuación de confianza. Los miembros con puntuaciones de confianza más altas tienen más influencia en el resultado. Ver [Puntuaciones de Confianza](./trust-scores) para detalles.
+| `voting_rule` | Se aprueba cuando |
+|---------------|---------------|
+| `simple_majority` (predeterminada) | El sí ponderado es mayor que el no ponderado |
+| `absolute_majority` | El sí ponderado es al menos el 67% de la suma ponderada de sí y no |
+| `consensus` | El sí ponderado es al menos el 80% de la suma ponderada de sí y no |
+
+Las abstenciones se cuentan, pero no se ponderan en el resultado. Una propuesta sin ningún voto a favor ni en contra se rechaza.
+
+## Votos Ponderados
+
+Cada voto cuenta con el peso de voto del votante, tomado de su puntuación de confianza en el proyecto (y los dominios) de la propuesta, entre 0.5 y 2.0. Consulta [Puntuaciones de Confianza](./trust-scores) para ver cómo se obtiene el peso.
+
+## Configuración de Gobernanza {#governance-configuration}
+
+La configuración de gobernanza se guarda **por proyecto** y se lee o escribe con `GET` / `PUT /api/v1/governance/config` (con `project_id`), o en la página **Governance → Config**:
+
+| Campo | Descripción |
+|-------|-------------|
+| `review_required` | Ajuste booleano de revisión, que también aparece en el contexto de gobernanza del proyecto |
+| `auto_review_days` | Días tras el fin de la votación en los que vence la revisión de impacto de una propuesta (`>= 0`; `30` cuando no existe configuración) |
+| `review_reminder_days` | Ajuste del recordatorio de revisión, en días (`>= 0`) |
+| `audit_report_cron` | Programación de los informes de auditoría |
+| `trust_update_mode` | Modo de actualización de la confianza, una cadena de 30 caracteres como máximo |
+| `config` | Ajustes JSON adicionales |
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/governance/config \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"project_id": "<project_uuid>", "review_required": true, "auto_review_days": 7}'
+```
+
+Los umbrales de votación no son ajustes de configuración: proceden del `voting_rule` y del `cycle_template` de cada propuesta.
 
 ## Registros de Decisiones
 
-Cada votación completada crea un **registro de decisión** -- una entrada inmutable del registro que contiene:
+Cuando el worker resuelve una votación, crea un **registro de decisión** que contiene:
 
-- La propuesta sobre la que se votó
-- Recuentos de votos (aprobar, rechazar, abstener)
-- El resultado final (aprobado o rechazado)
-- Marca de tiempo y votantes participantes
-- Dominio de decisión (si está categorizado)
+- la propuesta
+- el resultado (`approved` o `rejected`)
+- el porcentaje de aprobación
+- el número total de votos y los recuentos de sí, no y abstención
+- el momento de la decisión
 
-Los registros de decisiones no pueden ser modificados ni eliminados. Sirven como el historial autorizado de las decisiones del equipo.
-
-### Ver Decisiones
+No hay endpoints para editar ni eliminar un registro de decisión.
 
 ```bash
 # List decisions
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions
+  http://localhost:8081/api/v1/decisions
 
 # Get a specific decision
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions/<decision_id>
+  http://localhost:8081/api/v1/decisions/<decision_id>
+
+# The decision of one proposal
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/proposals/<proposal_id>/decision
 ```
 
-## Mecanismo de Veto
+## Veto y Escalación {#veto-and-escalation}
 
-Los vetadores designados (configurados por espacio de trabajo) pueden vetar propuestas aprobadas:
+Los vetadores se designan por proyecto y dominio de decisión (`POST /api/v1/vetoers` con `user_id`, `project_id`, `domain`).
 
-1. **Veto** -- Un vetador bloquea una propuesta aprobada con una razón declarada.
-2. **Escalación** -- El proponente puede escalar el veto a una votación más amplia.
-3. **Apelación** -- Cualquier miembro puede presentar una apelación contra un veto.
-
-El poder de veto está diseñado como un mecanismo de seguridad para decisiones de alto impacto. Configura los vetadores en **Configuración del Espacio de Trabajo** > **Gobernanza** > **Vetadores**.
+1. **Veto.** Un vetador de uno de los dominios de la propuesta veta una propuesta que está en `open` o `voting`, indicando un motivo (`POST /api/v1/proposals/{id}/veto`). La propuesta pasa a `vetoed`. El vetador puede retirar un veto activo (`DELETE`).
+2. **Escalación.** Solo el autor de la propuesta puede escalar un veto activo (`POST /api/v1/proposals/{id}/veto/escalation`).
+3. **Votación de escalación.** En las 48 horas siguientes a la escalación, los vetadores del dominio del veto votan para anularlo o mantenerlo (`POST /api/v1/proposals/{id}/veto/escalation/vote` con `{"overturn": true}` o `false`). Cuando al menos dos tercios de los vetadores de ese dominio han votado anularlo, el veto queda anulado y la propuesta vuelve a `voting` si su ventana de votación sigue abierta, o a `open` en caso contrario.
 
 ## Registros de Auditoría
 
-Todas las acciones de gobernanza se registran en el registro de auditoría:
-
-- Creación, envío y archivado de propuestas
-- Votos emitidos (quién, cuándo, qué)
-- Registros de decisiones
-- Eventos de veto y escalaciones
-- Cambios de configuración
+Las acciones de gobernanza, como los cambios en propuestas y en la configuración, se escriben en `governance_audit_logs` con el actor, la acción, el recurso y los valores anterior y nuevo:
 
 ```bash
-# View governance audit logs
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/governance/audit-logs
+  "http://localhost:8081/api/v1/governance/audit-logs?project_id=<project_uuid>"
 ```
+
+Filtros: `project_id`, `action`, `resource_type`, `actor_id`, `start_at`, `end_at`, además de `page` y `per_page`.
 
 ## Dominios de Decisión
 
-Las decisiones pueden categorizarse en dominios (p. ej., "Arquitectura", "Proceso", "Herramientas") para mejor organización y filtrado. Los dominios se configuran por espacio de trabajo.
+Los dominios de decisión clasifican las propuestas de cada proyecto (por ejemplo, "architecture" o "process"). Los vetadores y las puntuaciones de confianza se acotan a dominios. Los dominios se gestionan bajo `/api/v1/projects/{project_id}/domains`.
 
 ## Próximos Pasos
 
-- [Puntuaciones de Confianza](./trust-scores) -- Cómo las puntuaciones de confianza influyen en el peso de los votos
-- [Propuestas](./proposals) -- Crear propuestas que van a votación
-- [Descripción General de Gobernanza](./index) -- Referencia completa del módulo de gobernanza
+- [Puntuaciones de Confianza](./trust-scores) -- Cómo se obtienen los pesos de voto
+- [Propuestas](./proposals) -- El ciclo de vida de las propuestas
+- [Descripción General de la Gobernanza](./index) -- Todos los módulos de gobernanza
