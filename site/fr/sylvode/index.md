@@ -1,58 +1,58 @@
 ---
 title: Présentation de Sylvode
-description: "Sylvode est une plateforme de gestion de projet open-source avec gouvernance intégrée, intégration d'agents IA et support MCP. Construite avec Rust (Axum + SeaORM), SvelteKit et PostgreSQL."
+description: "Sylvode est une plateforme de gestion de projet open-source avec gouvernance intégrée, formulaires métier universels, plugins WASM, pages Flow collaboratives et un serveur MCP pour les agents IA. Construite avec Rust (Axum + SeaORM), SvelteKit et PostgreSQL."
 ---
 
 # Sylvode
 
 > Sylvode s'appelait auparavant OpenPR. Consultez [Migrer depuis OpenPR](./getting-started/migrating-from-openpr) pour les noms renommés et la période de compatibilité.
 
-**Sylvode** est une plateforme de gestion de projet open-source conçue pour les équipes qui ont besoin d'une gouvernance transparente, de workflows assistés par IA et d'un contrôle total sur leurs données de projet. Elle combine le suivi des problèmes, la planification de sprints, les tableaux kanban et un centre de gouvernance complet -- propositions, vote, scores de confiance, mécanismes de veto -- en une seule plateforme auto-hébergée.
+**Sylvode** est une plateforme de gestion de projet open-source et auto-hébergée, destinée aux équipes qui veulent une gouvernance transparente, des workflows assistés par IA et un contrôle total sur leurs données de projet. Elle combine le suivi des problèmes, les sprints, un tableau kanban et un centre de gouvernance -- propositions, vote, scores de confiance, veto et escalade -- avec un moteur de formulaires métier universel, des plugins WASM et Flow, un espace collaboratif de pages, de navigateurs et de Collections.
 
-Sylvode est construit avec **Rust** (Axum + SeaORM) pour le backend et **SvelteKit** pour le frontend, appuyé par **PostgreSQL**. Il expose une API REST et un serveur MCP intégré avec 34 outils sur trois protocoles de transport, ce qui en fait un fournisseur d'outils de première classe pour les assistants IA comme Claude, Codex et autres clients compatibles MCP.
+Le backend est écrit en **Rust** (Axum + SeaORM), le frontend en **SvelteKit**, et les données sont stockées dans **PostgreSQL**. Sylvode expose une API REST sous `/api/v1` et un serveur MCP intégré proposant 140 outils sur trois transports (HTTP, stdio, SSE), afin que des assistants IA comme Claude, Codex ou Cursor puissent y travailler directement.
 
 ## Pourquoi Sylvode ?
 
-La plupart des outils de gestion de projet sont soit des plateformes SaaS à source fermée avec une personnalisation limitée, soit des alternatives open-source qui manquent de fonctionnalités de gouvernance. Sylvode adopte une approche différente :
-
-- **Auto-hébergé et auditable.** Vos données de projet restent sur votre infrastructure. Chaque fonctionnalité, chaque décision enregistrée, chaque journal d'audit est sous votre contrôle.
-- **Gouvernance intégrée.** Les propositions, le vote, les scores de confiance, le pouvoir de veto et l'escalade ne sont pas des ajouts -- ils sont des modules fondamentaux avec un support API complet.
-- **Natif à l'IA.** Un serveur MCP intégré transforme Sylvode en fournisseur d'outils pour les agents IA. Les jetons bot, l'attribution de tâches IA et les rappels webhook permettent des workflows entièrement automatisés.
-- **Performance Rust.** Le backend gère des milliers de requêtes concurrentes avec une utilisation minimale des ressources. La recherche plein texte PostgreSQL permet des recherches instantanées sur toutes les entités.
+- **Auto-hébergé et auditable.** Vos données de projet restent sur votre infrastructure, et les actions de gouvernance sont consignées dans un journal d'audit.
+- **Gouvernance intégrée.** Propositions, règles de vote, enregistrements de décision, scores de confiance, vetos, escalades, recours et revues d'impact sont des modules fondamentaux dotés d'endpoints REST.
+- **Natif IA.** Les jetons bot d'espace de travail, les participants IA, la répartition de tâches IA et un serveur MCP permettent aux agents de lire et d'écrire les mêmes données que les humains, et chaque appel de bot est attribué au bot qui l'a effectué.
+- **Un seul fichier de configuration.** Les binaires `api`, `worker` et `mcp-server` lisent tous leurs paramètres depuis un fichier TOML, sans aucune variable d'environnement.
 
 ## Fonctionnalités clés
 
 | Catégorie | Fonctionnalités |
 |-----------|-----------------|
-| **Gestion de projet** | Espaces de travail, projets, problèmes, tableau kanban, sprints, étiquettes, commentaires, pièces jointes, fil d'activité, notifications, recherche plein texte |
-| **Centre de gouvernance** | Propositions, vote avec quorum, décisions, veto et escalade, scores de confiance avec historique et appels, modèles de propositions, évaluations d'impact, journaux d'audit |
-| **Intégration IA** | Jetons bot (préfixe `opr_`), enregistrement d'agents IA, attribution de tâches IA avec suivi de progression, révision IA sur les propositions, serveur MCP (34 outils, 3 transports), rappels webhook |
-| **Authentification** | JWT (jetons d'accès + rafraîchissement), authentification par jeton bot, accès basé sur les rôles (admin/utilisateur), permissions limitées à l'espace de travail (propriétaire/admin/membre) |
-| **Déploiement** | Docker Compose, Podman, proxy inverse Caddy/Nginx, PostgreSQL 15+ |
+| **Gestion de projet** | Espaces de travail, projets, problèmes (éléments de travail), tableau kanban, sprints, étiquettes, commentaires, envoi de fichiers, flux d'activité, notifications, recherche |
+| **Gouvernance** | Propositions, règles de vote, enregistrements de décision, veto et escalade, scores de confiance et recours, modèles de proposition, revues d'impact, journaux d'audit |
+| **Données métier** | Formulaires universels avec enregistrements, vues, permissions, import/export et pièces jointes ; types de projet et modèles de scénario ; plugins WASM |
+| **Flow** | Pages, navigateurs et Collections collaboratifs avec enregistrements, activés par espace de travail |
+| **Intégration IA** | Jetons bot d'espace de travail (préfixe `opr_`), participants IA, tâches IA, serveur MCP (140 outils, 3 transports), webhooks signés HMAC |
+| **Authentification** | Jetons d'accès et de rafraîchissement JWT, jetons bot, rôles système (`admin`, `user`), rôles d'espace de travail (`owner`, `admin`, `member`) |
+| **Déploiement** | Docker Compose ou Podman, PostgreSQL 16, n'importe quel reverse proxy devant le frontend |
 
 ## Architecture
 
 ```mermaid
 graph TB
     subgraph Client["Clients"]
-        BROWSER["Navigateur<br/>Frontend SvelteKit"]
-        AI["Assistants IA<br/>Claude / Codex / Cursor"]
-        CLI["CLI / Scripts<br/>curl / outils personnalisés"]
+        BROWSER["Browser"]
+        AI["AI assistants<br/>Claude / Codex / Cursor"]
+        CLI["sylvode CLI / scripts"]
     end
 
-    subgraph Frontend["Frontend (Port 3000)"]
-        SVELTE["SvelteKit + TailwindCSS<br/>shadcn-svelte"]
+    subgraph Frontend["frontend (published :3000)"]
+        SVELTE["SvelteKit SPA on nginx<br/>proxies /api to the API"]
     end
 
-    subgraph Backend["Services Backend"]
-        API["Serveur API (Port 8080)<br/>Rust · Axum · SeaORM"]
-        MCP["Serveur MCP (Port 8090)<br/>HTTP · stdio · SSE"]
-        WORKER["Worker<br/>Tâches en arrière-plan"]
+    subgraph Backend["Backend services"]
+        API["api (published :8081)<br/>Rust · Axum · SeaORM"]
+        MCP["mcp-server (published :8090)<br/>HTTP · stdio · SSE"]
+        WORKER["worker<br/>background pipelines"]
     end
 
-    subgraph Data["Couche de données"]
-        PG["PostgreSQL 16<br/>38 Tables · FTS"]
-        FS["Stockage de fichiers<br/>Répertoire uploads"]
+    subgraph Data["Data"]
+        PG["PostgreSQL 16"]
+        FS["Upload storage<br/>local directory or S3"]
     end
 
     BROWSER --> SVELTE
@@ -67,63 +67,66 @@ graph TB
     API --> FS
 ```
 
-## Pile technologique
+Les ports indiqués sont les ports hôte que le `docker-compose.yml` fourni publie par défaut sur `127.0.0.1`. La CLI `sylvode` s'adresse directement à l'API pour ses commandes Flow, et passe par la couche d'outils MCP pour ses commandes d'espace de travail.
+
+## Stack technique
 
 | Couche | Technologie |
 |--------|-------------|
-| **Backend** | Rust, Axum, SeaORM, PostgreSQL |
-| **Frontend** | SvelteKit, TailwindCSS, shadcn-svelte |
-| **MCP** | JSON-RPC 2.0 (HTTP + stdio + SSE) |
-| **Auth** | JWT (accès + rafraîchissement) + Jetons Bot (`opr_`) |
-| **Déploiement** | Docker Compose, Podman, Caddy, Nginx |
+| **Backend** | Rust (édition 2024), Axum, SeaORM, PostgreSQL 16 |
+| **Frontend** | SvelteKit 2, Svelte 5, Tailwind CSS 4, compilé avec Bun |
+| **MCP** | JSON-RPC 2.0 sur HTTP, stdio et SSE |
+| **Auth** | JWT (accès + rafraîchissement) et jetons bot d'espace de travail (`opr_`) |
+| **Déploiement** | Docker Compose ou Podman, nginx dans l'image frontend |
 
 ## Démarrage rapide
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-Les services démarrent sur :
-- **Frontend** : http://localhost:3000
-- **API** : http://localhost:8080
-- **Serveur MCP** : http://localhost:8090
+`scripts/start.sh` génère les fichiers de configuration au premier lancement, compile les binaires release et démarre la stack avec `docker compose`. Dès qu'il indique que tous les services répondent, ceux-ci sont publiés aux adresses suivantes :
 
-Le premier utilisateur enregistré devient automatiquement administrateur.
+- Frontend : `http://localhost:3000`
+- API : `http://localhost:8081`
+- Serveur MCP : `http://localhost:8090`
 
-Consultez le [Guide d'installation](./getting-started/installation) pour toutes les méthodes de déploiement, ou le [Démarrage rapide](./getting-started/quickstart) pour être opérationnel en 5 minutes.
+L'interface web n'a pas de page d'inscription. Créez le premier compte, qui devient administrateur système, via l'API comme indiqué dans le [Démarrage rapide](./getting-started/quickstart).
+
+Consultez le [Guide d'installation](./getting-started/installation) pour toutes les méthodes de déploiement.
 
 ## Sections de la documentation
 
 | Section | Description |
 |---------|-------------|
-| [Installation](./getting-started/installation) | Docker Compose, build depuis les sources et options de déploiement |
-| [Démarrage rapide](./getting-started/quickstart) | Démarrer Sylvode en 5 minutes |
+| [Installation](./getting-started/installation) | Docker Compose, Podman et compilation depuis les sources |
+| [Démarrage rapide](./getting-started/quickstart) | Premier administrateur, espace de travail, projet et problèmes |
 | [Migrer depuis OpenPR](./getting-started/migrating-from-openpr) | Noms renommés, période de compatibilité et étapes de mise à niveau |
-| [Gestion des espaces de travail](./workspace/) | Espaces de travail, projets et rôles des membres |
-| [Problèmes & Suivi](./issues/) | Problèmes, états de workflow, sprints et étiquettes |
+| [Gestion de l'espace de travail](./workspace/) | Espaces de travail, projets, membres et jetons bot |
+| [Problèmes & Suivi](./issues/) | Problèmes, états du workflow, sprints et étiquettes |
 | [Centre de gouvernance](./governance/) | Propositions, vote, décisions et scores de confiance |
-| [API REST](./api/) | Authentification, points de terminaison et formats de réponse |
-| [Serveur MCP](./mcp-server/) | Intégration IA avec 34 outils et 3 transports |
-| [Configuration](./configuration/) | Variables d'environnement et paramètres |
-| [Déploiement](./deployment/docker) | Guides de déploiement Docker et production |
+| [API REST](./api/) | Authentification, endpoints et format de réponse |
+| [Serveur MCP](./mcp-server/) | Transports, authentification, outils et ressources |
+| [CLI](./cli/) | L'outil en ligne de commande `sylvode` |
+| [Configuration](./configuration/) | Le fichier de configuration TOML |
+| [Déploiement](./deployment/docker) | Déploiement Docker et en production |
 | [Dépannage](./troubleshooting/) | Problèmes courants et solutions |
 
 ## Projets associés
 
 | Dépôt | Description |
 |-------|-------------|
-| [sylvode](https://github.com/openprx/sylvode) | Plateforme principale (ce projet) |
-| [openpr-webhook](https://github.com/openprx/openpr-webhook) | Récepteur webhook pour les intégrations externes |
-| [prx](https://github.com/openprx/prx) | Framework d'assistant IA avec MCP Sylvode intégré |
-| [prx-memory](https://github.com/openprx/prx-memory) | Mémoire MCP locale pour les agents de codage |
+| [openpr](https://github.com/openprx/openpr) | Plateforme principale de Sylvode (ce projet) |
+| [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/fr/sylvode-webhook/), un récepteur qui distribue les livraisons de webhooks Sylvode à des agents |
+| [prx](https://github.com/openprx/prx) | Framework d'assistant IA |
+| [prx-memory](https://github.com/openprx/prx-memory) | Mémoire MCP local-first pour les agents de développement |
 
-## Informations du projet
+## Informations sur le projet
 
 - **Licence :** MIT OR Apache-2.0
 - **Langage :** Rust (édition 2024)
-- **Dépôt :** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
-- **Rust minimum :** 1.75.0
-- **Frontend :** SvelteKit
+- **Dépôt :** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Toolchain Rust :** fixée à 1.97.1 par `rust-toolchain.toml`
+- **Frontend :** SvelteKit, compilé avec Bun

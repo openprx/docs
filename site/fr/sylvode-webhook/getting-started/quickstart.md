@@ -1,6 +1,6 @@
 # Démarrage rapide
 
-Ce guide vous accompagne dans la configuration de Sylvode Webhook avec un agent de transfert webhook simple, puis dans son test avec un événement simulé.
+Ce guide configure Sylvode Webhook avec un unique agent de transfert webhook, le teste avec des livraisons simulées, puis fait pointer un webhook Sylvode vers lui.
 
 ## Étape 1 : Créer la configuration
 
@@ -8,7 +8,7 @@ Créez un fichier nommé `config.toml` :
 
 ```toml
 [server]
-listen = "0.0.0.0:9000"
+listen = "127.0.0.1:9090"
 
 [security]
 webhook_secrets = ["my-test-secret"]
@@ -24,9 +24,9 @@ url = "https://httpbin.org/post"
 
 Cette configuration :
 
-- Écoute sur le port 9000
-- Exige des signatures HMAC-SHA256 en utilisant le secret `my-test-secret`
-- Achemine les événements bot vers httpbin.org pour les tests
+- Écoute sur `127.0.0.1:9090` (utilisez `0.0.0.0:9090` lorsque Sylvode s'exécute sur un autre hôte ou dans un conteneur)
+- Exige une signature HMAC-SHA256 calculée avec le secret `my-test-secret` (`allow_unsigned` vaut `false` par défaut)
+- Transfère les tâches bot vers httpbin.org, qui répond `200 OK` à chaque `POST`
 
 ## Étape 2 : Démarrer le service
 
@@ -34,51 +34,70 @@ Cette configuration :
 ./target/release/sylvode-webhook config.toml
 ```
 
-Vous devriez voir :
+Vous devriez voir (les horodatages seront différents) :
 
 ```
-INFO openpr_webhook: Loaded 1 agent(s)
-INFO openpr_webhook: tunnel subsystem disabled (feature flag or safe mode)
-INFO openpr_webhook: openpr-webhook listening on 0.0.0.0:9000
+2026-10-05T14:43:30.862567Z  INFO sylvode_webhook::app: Loaded 1 agent(s)
+2026-10-05T14:43:30.863988Z  INFO sylvode_webhook::app: tunnel subsystem disabled (feature flag or safe mode)
+2026-10-05T14:43:30.866171Z  INFO sylvode_webhook::app: sylvode-webhook listening on 127.0.0.1:9090
 ```
 
 ## Étape 3 : Envoyer un événement de test
 
-Générez une signature HMAC-SHA256 pour un payload de test et envoyez-la :
+Signez un payload de test avec HMAC-SHA256 sur les octets exacts que vous envoyez, puis postez-le :
 
 ```bash
-# Le payload de test
+# The test payload
 PAYLOAD='{"event":"issue.updated","bot_context":{"is_bot_task":true,"bot_name":"echo-agent","bot_agent_type":"webhook"},"data":{"issue":{"id":"42","key":"PROJ-42","title":"Fix login bug"}},"actor":{"name":"alice"},"project":{"name":"backend"}}'
 
-# Calculer la signature HMAC-SHA256
-SIG=$(echo -n "$PAYLOAD" | openssl dgst -sha256 -hmac "my-test-secret" | awk '{print $2}')
+# Compute the HMAC-SHA256 signature (hex)
+SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "my-test-secret" | awk '{print $NF}')
 
-# Envoyer le webhook
-curl -X POST http://localhost:9000/webhook \
+# Send the webhook
+curl -X POST http://127.0.0.1:9090/webhook \
   -H "Content-Type: application/json" \
   -H "X-Webhook-Signature: sha256=$SIG" \
   -d "$PAYLOAD"
 ```
 
-Réponse attendue :
+Réponse (renvoyée sur une seule ligne ; mise en forme ici) :
 
 ```json
 {
-  "status": "dispatched",
   "agent": "echo-agent",
-  "result": "webhook: 200 OK"
+  "result": "webhook: 200 OK",
+  "route": {
+    "agent_type": "webhook",
+    "bot_id": null,
+    "bot_key": "echo-agent",
+    "bot_name": "echo-agent",
+    "event": "issue.updated",
+    "form_key": null,
+    "project_type": null,
+    "trigger_kind": null
+  },
+  "status": "dispatched"
 }
+```
+
+`result` est le résultat de l'agent : pour un agent `webhook`, `webhook: <HTTP status of the target>`, ou `webhook_error: ...` lorsque la requête n'a pas pu être envoyée. `route` indique les valeurs que le service a lues dans le payload pour choisir l'agent.
+
+Le service journalise :
+
+```
+INFO sylvode_webhook::handler: Received webhook event: issue.updated
+INFO sylvode_webhook::handler: Dispatching to agent: Echo Agent (webhook)
 ```
 
 ## Étape 4 : Tester le filtrage
 
-Les événements sans `bot_context.is_bot_task = true` sont silencieusement ignorés :
+Les événements qui ne sont pas des tâches bot sont acquittés puis ignorés :
 
 ```bash
 PAYLOAD='{"event":"issue.created","data":{"issue":{"id":"1"}}}'
-SIG=$(echo -n "$PAYLOAD" | openssl dgst -sha256 -hmac "my-test-secret" | awk '{print $2}')
+SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "my-test-secret" | awk '{print $NF}')
 
-curl -X POST http://localhost:9000/webhook \
+curl -X POST http://127.0.0.1:9090/webhook \
   -H "Content-Type: application/json" \
   -H "X-Webhook-Signature: sha256=$SIG" \
   -d "$PAYLOAD"
@@ -87,33 +106,49 @@ curl -X POST http://localhost:9000/webhook \
 Réponse :
 
 ```json
-{
-  "status": "ignored",
-  "reason": "not_bot_task"
-}
+{"reason":"not_bot_task","status":"ignored"}
 ```
 
 ## Étape 5 : Tester le rejet de signature
 
-Une signature invalide retourne HTTP 401 :
+Une signature invalide renvoie HTTP `401 Unauthorized` avec un corps vide :
 
 ```bash
-curl -X POST http://localhost:9000/webhook \
+curl -i -X POST http://127.0.0.1:9090/webhook \
   -H "Content-Type: application/json" \
   -H "X-Webhook-Signature: sha256=invalid" \
   -d '{"event":"test"}'
 ```
 
-Réponse : `401 Unauthorized`
+```
+HTTP/1.1 401 Unauthorized
+content-length: 0
+```
+
+Une requête sans en-tête de signature est refusée de la même manière, tout comme une requête dont les en-têtes de signature se contredisent.
+
+## Étape 6 : Faire pointer Sylvode vers le service
+
+Dans Sylvode, créez un webhook de workspace :
+
+- **URL** : `http://<your-host>:9090/webhook`
+- **Secret** : définissez-le explicitement sur l'une des valeurs de `webhook_secrets` (Sylvode génère un secret aléatoire lorsqu'aucun n'est fourni)
+- **Événements** : n'importe lesquels parmi `issue.created`, `issue.updated`, `issue.assigned`, `issue.deleted`, `issue.state_changed`, `comment.created`, `comment.updated`, `comment.deleted`, `label.added`, `label.removed`, `sprint.started`, `sprint.completed`, `ai.task_completed`, `ai.task_failed`
+- **Utilisateur bot** (`bot_user_id`) : l'utilisateur bot pour le compte duquel ce webhook agit
+
+L'API Sylvode signe chaque livraison avec `X-Webhook-Signature: sha256=<hex>` et envoie également `X-Webhook-Event`, `X-Webhook-Delivery` et `User-Agent: Sylvode-Webhook/1.0 (compatible; OpenPR-Webhook/1.0)`. Elle ne renseigne `bot_context` (avec `is_bot_task = true`, l'identifiant, le nom et le type d'agent de l'utilisateur bot, ainsi qu'un `trigger_reason`) que lorsque le ticket de l'événement est assigné à l'utilisateur bot du webhook ou, pour `comment.created`, lorsque le commentaire mentionne cet utilisateur bot. Toutes les autres livraisons arrivent avec `bot_context: null` et sont ignorées ici. Les livraisons ne sont pas retentées.
+
+L'API Sylvode refuse les URL de webhook qui pointent vers des adresses privées ou de bouclage, sauf si l'hôte figure dans son paramètre `[outbound] allowed_hosts`.
 
 ## Comprendre la correspondance d'agents
 
-Lorsqu'un événement webhook arrive avec `is_bot_task = true`, le service associe un agent selon cette logique :
+Pour une tâche bot, le service prend la **clé de bot** -- `bot_context.bot_name`, ou `bot_context.bot_id` en l'absence de nom -- et choisit le premier agent qui correspond, dans cet ordre :
 
-1. **Par nom** -- si `bot_context.bot_name` correspond à l'`id` ou au `name` d'un agent (insensible à la casse)
-2. **Par type en fallback** -- si aucune correspondance par nom, utilise le premier agent dont l'`agent_type` correspond à `bot_context.bot_agent_type`
+1. **Par identité** -- un agent dont l'`id` est exactement égal à la clé de bot, ou dont le `name` lui est égal sans tenir compte de la casse ASCII
+2. **Par type** -- le premier agent dont l'`agent_type` est égal à `bot_context.bot_agent_type`
+3. **Par route** -- le premier agent doté d'une table `[agents.route]` qui correspond à l'événement
 
-Si aucun agent ne correspond, la réponse inclut `"status": "no_agent"`.
+Un agent doté d'une table `[agents.route]` n'est retenu, à chacune de ces étapes, que si ses contraintes de routage correspondent. Si aucun agent ne correspond, la réponse est `{"status":"no_agent","bot_key":"...","route":{...}}`. Voir [Types d'agents](../agents/index.md#agent-matching-logic) pour les détails.
 
 ## Étapes suivantes
 

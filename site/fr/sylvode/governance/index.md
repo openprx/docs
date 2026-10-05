@@ -1,95 +1,104 @@
 ---
 title: Centre de gouvernance
-description: "Le centre de gouvernance de Sylvode fournit des propositions, vote, décisions, scores de confiance, mécanismes de veto et pistes d'audit pour une prise de décision d'équipe transparente."
+description: "Le centre de gouvernance de Sylvode fournit propositions, règles de vote, enregistrements de décisions, scores de confiance, veto et escalade, appels, évaluations d'impact et journaux d'audit pour une prise de décision d'équipe transparente."
 ---
 
 # Centre de gouvernance
 
-Le centre de gouvernance est un module central de Sylvode qui apporte une prise de décision transparente et structurée à la gestion de projet. Il fournit des propositions, le vote, les décisions, les scores de confiance, les mécanismes de veto et des pistes d'audit complètes.
+Le centre de gouvernance apporte une prise de décision structurée à la gestion de projet. Il fournit les propositions, le vote, les enregistrements de décisions, les scores de confiance, le veto et l'escalade, les appels, les évaluations d'impact et les journaux d'audit.
 
 ## Pourquoi la gouvernance ?
 
-Les outils de gestion de projet traditionnels se concentrent sur le suivi des tâches mais laissent la prise de décision non structurée. Le centre de gouvernance de Sylvode garantit que :
-
-- **Les décisions sont documentées.** Chaque proposition, vote et décision est enregistré avec des pistes d'audit complètes.
-- **Les processus sont transparents.** Les seuils de vote, les règles de quorum et les scores de confiance sont visibles pour tous les membres.
-- **Le pouvoir est distribué.** Les mécanismes de veto et les voies d'escalade empêchent les décisions unilatérales.
-- **L'historique est préservé.** Les décisions créent un journal immuable de ce qui a été décidé, par qui et pourquoi.
+- **Les décisions sont documentées.** Les propositions, les votes et les décisions sont conservés, et les actions de gouvernance sont inscrites dans un journal d'audit.
+- **Les règles sont explicites.** Chaque proposition indique sa règle de vote et son cycle de révision.
+- **Le pouvoir est distribué.** Les détenteurs du droit de veto peuvent bloquer une proposition, et l'auteur de la proposition peut faire escalader un veto vers un vote des détenteurs du droit de veto du domaine.
+- **La participation est pondérée par l'historique.** Les scores de confiance par projet et par domaine déterminent le poids du vote de chaque votant.
 
 ## Modules de gouvernance
 
 ```mermaid
 graph TB
-    GOV["Centre de gouvernance"]
-    GOV --> PROP["Propositions<br/>Créer · Réviser · Voter"]
-    GOV --> VOTE["Système de vote<br/>Pondéré · Quorum · Seuil"]
-    GOV --> DEC["Décisions<br/>Piste d'audit immuable"]
-    GOV --> VETO["Veto & Escalade<br/>Pouvoir de veto · Appels"]
-    GOV --> TRUST["Scores de confiance<br/>Score par utilisateur · Historique"]
-    GOV --> AUDIT["Journaux d'audit<br/>Toutes actions enregistrées"]
+    GOV["Governance Center"]
+    GOV --> PROP["Proposals<br/>Draft · Open · Voting"]
+    GOV --> VOTE["Voting<br/>Rules · Weighted tally"]
+    GOV --> DEC["Decision Records"]
+    GOV --> VETO["Veto & Escalation"]
+    GOV --> TRUST["Trust Scores<br/>Levels · History · Appeals"]
+    GOV --> AUDIT["Audit Logs"]
 
     PROP --> VOTE
     VOTE --> DEC
-    VETO --> DEC
+    VETO --> PROP
     TRUST --> VOTE
 ```
 
 | Module | Description |
 |--------|-------------|
-| [Propositions](./proposals) | Créer, réviser et voter sur les propositions |
-| [Vote & Décisions](./voting) | Vote pondéré avec règles de quorum et de seuil |
-| [Scores de confiance](./trust-scores) | Score de réputation par utilisateur avec historique |
-| Veto & Escalade | Pouvoir de veto avec vote d'escalade et appels |
-| Domaines de décision | Catégoriser les décisions par domaine |
-| Évaluations d'impact | Évaluer l'impact des propositions avec des métriques |
-| Journaux d'audit | Enregistrement complet de toutes les actions de gouvernance |
+| [Propositions](./proposals) | Créer, discuter, soumettre les propositions et voter |
+| [Vote et décisions](./voting) | Règles de vote, décomptes pondérés, enregistrements de décisions, veto et escalade |
+| [Scores de confiance](./trust-scores) | Scores par utilisateur, par projet et par domaine, niveaux, poids de vote et appels |
+| Domaines de décision | Domaines propres à chaque projet, auxquels sont rattachés les propositions, les détenteurs du droit de veto et les scores de confiance |
+| Évaluations d'impact | Évaluations post-décision avec des participants |
+| Journaux d'audit | Enregistrement des actions de gouvernance |
 
-## Schéma de base de données
+L'interface web propose les pages **Proposals**, **Governance** (avec **Config** et **Audit logs**), **Proposal templates**, **Impact reviews**, **Trust board** et **Decisions analytics**.
 
-Le module de gouvernance utilise 20 tables dédiées :
+## Tables de base de données
+
+Le module de gouvernance stocke ses données dans les tables suivantes :
 
 | Table | Objectif |
 |-------|---------|
 | `proposals` | Enregistrements de propositions |
 | `proposal_templates` | Modèles de propositions réutilisables |
 | `proposal_comments` | Discussions sur les propositions |
-| `proposal_issue_links` | Lier les propositions aux problèmes associés |
-| `votes` | Enregistrements de votes individuels |
-| `decisions` | Enregistrements de décisions finalisées |
-| `decision_domains` | Domaines de catégorisation des décisions |
-| `decision_audit_reports` | Rapports d'audit sur les décisions |
-| `governance_configs` | Paramètres de gouvernance de l'espace de travail |
-| `governance_audit_logs` | Tous les journaux d'actions de gouvernance |
-| `vetoers` | Utilisateurs avec pouvoir de veto |
-| `veto_events` | Enregistrements d'actions de veto |
-| `appeals` | Appels contre les décisions ou vetos |
-| `trust_scores` | Scores de confiance actuels par utilisateur |
-| `trust_score_logs` | Historique des changements de scores de confiance |
-| `impact_reviews` | Évaluations d'impact des propositions |
-| `impact_metrics` | Mesures d'impact quantitatives |
-| `review_participants` | Enregistrements d'attribution des révisions |
-| `feedback_loop_links` | Connexions de boucles de rétroaction |
+| `proposal_issue_links` | Liens entre propositions et problèmes |
+| `votes` | Votes individuels |
+| `decisions` | Enregistrements de décisions |
+| `decision_domains` | Domaines de décision |
+| `decision_audit_reports` | Rapports d'audit |
+| `governance_configs` | Paramètres de gouvernance par projet |
+| `governance_audit_logs` | Journal des actions de gouvernance |
+| `vetoers` | Utilisateurs disposant du droit de veto, par projet et par domaine |
+| `veto_events` | Vetos et escalades |
+| `appeals` | Appels contre des modifications de score de confiance |
+| `trust_scores` | Scores de confiance actuels |
+| `trust_score_logs` | Historique des modifications de scores de confiance |
+| `impact_reviews` | Évaluations d'impact |
+| `impact_metrics` | Métriques des évaluations d'impact |
+| `review_participants` | Participants aux évaluations d'impact |
+| `feedback_loop_links` | Liens de boucles de rétroaction |
 
 ## Points de terminaison API
 
-| Catégorie | Chemin de base | Opérations |
-|-----------|---------------|------------|
-| Propositions | `/api/proposals/*` | Créer, voter, soumettre, archiver |
-| Gouvernance | `/api/governance/*` | Configuration, journaux d'audit |
-| Décisions | `/api/decisions/*` | Enregistrements de décisions |
-| Scores de confiance | `/api/trust-scores/*` | Scores, historique, appels |
-| Veto | `/api/veto/*` | Veto, escalade, vote |
+Tous les chemins sont relatifs à `/api/v1` :
+
+| Catégorie | Chemins | Opérations |
+|----------|-------|------------|
+| Propositions | `/proposals`, `/proposals/{id}`, `/proposals/{id}/submit`, `/proposals/{id}/start-voting`, `/proposals/{id}/archive`, `/proposals/{id}/votes`, `/proposals/{id}/comments`, `/proposals/{id}/issues` | Créer, modifier, soumettre, voter, commenter, lier des problèmes, archiver |
+| Veto | `/proposals/{id}/veto`, `/proposals/{id}/veto/escalation`, `/proposals/{id}/veto/escalation/vote`, `/vetoers` | Opposer un veto, le retirer, escalader, voter sur l'escalade, gérer les détenteurs du droit de veto |
+| Décisions | `/decisions`, `/decisions/{id}`, `/proposals/{id}/decision`, `/decisions/analytics` | Enregistrements de décisions |
+| Gouvernance | `/governance/config`, `/governance/audit-logs` | Configuration par projet, journaux d'audit |
+| Scores de confiance | `/trust-scores`, `/trust-scores/{user_id}`, `/trust-scores/{user_id}/history`, `/trust-scores/appeals` | Scores, historique, appels |
+| Modèles | `/proposal-templates` | Modèles de propositions |
+| Évaluations d'impact | `/proposals/{id}/impact-review`, `/impact-reviews` | Évaluations d'impact et participants |
+| Domaines | `/projects/{project_id}/domains`, `/decision-domains` | Domaines de décision |
+
+Voir la [Référence des points de terminaison](../api/endpoints) pour la liste complète.
 
 ## Outils MCP
 
-| Outil | Paramètres | Description |
-|-------|-----------|-------------|
-| `proposals.list` | `project_id` | Lister les propositions avec filtre de statut optionnel |
+| Outil | Paramètres obligatoires | Description |
+|------|---------------------|-------------|
+| `proposals.list` | `project_id` | Lister les propositions ; filtres optionnels `status`, `proposal_type`, `domain` |
 | `proposals.get` | `proposal_id` | Obtenir les détails d'une proposition |
-| `proposals.create` | `project_id`, `title`, `description` | Créer une proposition de gouvernance |
+| `proposals.create` | `title`, `content`, `project_id` | Créer une proposition à l'état de brouillon |
+| `proposals.create_from_result` | `check_result_id` | Créer une proposition à partir d'un résultat de vérification |
+| `check_results.create` | `project_id`, `title`, `summary` | Enregistrer un résultat de vérification pour une action à haut risque |
+| `context.get_governance` | `project_id` | Contexte de gouvernance et de workflow d'un projet |
 
 ## Étapes suivantes
 
-- [Propositions](./proposals) -- Créer et gérer les propositions de gouvernance
-- [Vote & Décisions](./voting) -- Configurer les règles de vote et voir les décisions
-- [Scores de confiance](./trust-scores) -- Comprendre le mécanisme de scores de confiance
+- [Propositions](./proposals) -- Créer et gérer les propositions
+- [Vote et décisions](./voting) -- Règles de vote et décisions
+- [Scores de confiance](./trust-scores) -- Fonctionnement des scores de confiance

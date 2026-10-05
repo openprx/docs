@@ -1,25 +1,18 @@
 ---
 title: Gestion des sprints
-description: "Planifier et suivre le travail dans des itérations à durée fixe avec les sprints Sylvode. Créer des sprints, assigner des problèmes et surveiller la progression."
+description: "Planifiez et suivez le travail en itérations à durée fixe avec les sprints Sylvode. Créez des sprints, assignez-leur des problèmes et faites-les passer d'un statut à l'autre."
 ---
 
 # Gestion des sprints
 
-Les sprints sont des itérations à durée fixe pour organiser et suivre le travail. Chaque sprint appartient à un projet et a une date de début, une date de fin et un ensemble de problèmes assignés.
+Les sprints sont des itérations à durée fixe qui servent à organiser et à suivre le travail. Chaque sprint appartient à un projet et possède un nom, des dates facultatives et un statut. Dans l'interface web, les sprints se gèrent dans la vue **Cycles** du projet.
 
 ## Créer un sprint
-
-### Via l'interface web
-
-1. Naviguez vers votre projet.
-2. Allez dans la section **Sprints**.
-3. Cliquez sur **Nouveau sprint**.
-4. Entrez le nom du sprint, la date de début et la date de fin.
 
 ### Via l'API
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/sprints \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -48,49 +41,62 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
 
 ## Champs d'un sprint
 
-| Champ | Type | Requis | Description |
-|-------|------|--------|-------------|
-| Nom | string | Oui | Nom du sprint (ex. "Sprint 1", "Semaine 3 T1") |
-| Date de début | date | Non | Date de début du sprint |
-| Date de fin | date | Non | Date de fin du sprint |
-| Statut | enum | Auto | Actif, terminé ou planifié |
+| Champ | Nom dans l'API | Requis | Description |
+|-------|----------------|--------|-------------|
+| Nom | `name` | Oui | Nom du sprint (par exemple « Sprint 1 ») |
+| Description | `description` | Non | Objectif ou notes du sprint |
+| Date de début | `start_date` | Non | Date de début du sprint |
+| Date de fin | `end_date` | Non | Date de fin du sprint |
+| Statut | `status` | Non | `planned` (par défaut), `active`, `completed` ou `cancelled` |
+
+Le statut est défini explicitement lors de la création ou de la mise à jour d'un sprint. Passer le statut d'un sprint à `active` émet l'événement webhook `sprint.started`, et le passer à `completed` émet `sprint.completed`.
 
 ## Assigner des problèmes aux sprints
 
-Assignez des problèmes à un sprint en mettant à jour le `sprint_id` du problème :
+Définissez le `sprint_id` du problème :
 
 ```bash
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"sprint_id": "<sprint_uuid>"}'
 ```
 
-Ou via l'interface web, faites glisser les problèmes dans la section sprint ou utilisez le panneau de détail du problème.
+Les outils MCP `work_items.create` et `work_items.update` acceptent également `sprint_id`.
 
-## Flux de planification de sprint
+## Endpoints des sprints
 
-Un flux typique de planification de sprint :
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/v1/projects/{project_id}/sprints` | Créer un sprint |
+| GET | `/api/v1/projects/{project_id}/sprints` | Lister les sprints du projet |
+| PUT | `/api/v1/sprints/{id}` | Mettre à jour un sprint, y compris son statut |
+| DELETE | `/api/v1/sprints/{id}` | Supprimer un sprint |
 
-1. **Créer le sprint** avec les dates de début et de fin.
-2. **Examiner le backlog** -- identifier les problèmes à inclure.
-3. **Déplacer les problèmes** du Backlog/À faire vers le sprint.
-4. **Définir les priorités** et les responsables pour les problèmes du sprint.
-5. **Démarrer le sprint** -- l'équipe commence le travail.
-6. **Suivre la progression** sur le tableau et la vue du sprint.
-7. **Terminer le sprint** -- examiner les éléments terminés/restants.
+## Workflow de planification des sprints
+
+Un cycle typique :
+
+1. **Créez le sprint** avec ses dates de début et de fin ; il démarre à l'état `planned`.
+2. **Passez en revue le backlog** et définissez `sprint_id` sur les problèmes à inclure.
+3. **Fixez les priorités et les responsables** des problèmes du sprint.
+4. **Démarrez le sprint** en passant son statut à `active`.
+5. **Suivez l'avancement** sur le tableau.
+6. **Terminez le sprint** en passant son statut à `completed`.
 
 ## Outils MCP
 
-| Outil | Paramètres | Description |
-|-------|-----------|-------------|
-| `sprints.list` | `project_id` | Lister les sprints dans un projet |
-| `sprints.create` | `project_id`, `name` | Créer un sprint avec des dates optionnelles |
-| `sprints.update` | `sprint_id` | Mettre à jour le nom, les dates ou le statut |
+| Outil | Paramètres requis | Description |
+|-------|-------------------|-------------|
+| `sprints.list` | `project_id` | Lister les sprints d'un projet |
+| `sprints.create` | `project_id`, `name` | Créer un sprint ; `description`, `start_date`, `end_date`, `status` facultatifs |
+| `sprints.update` | `sprint_id` | Modifier le nom, les dates ou le statut |
 | `sprints.delete` | `sprint_id` | Supprimer un sprint |
+
+La CLI propose `sylvode sprints list --project <PROJECT>`.
 
 ## Étapes suivantes
 
-- [États du workflow](./workflow) -- Comprendre les transitions d'état des problèmes
-- [Étiquettes](./labels) -- Catégoriser les problèmes du sprint
-- [Vue d'ensemble des problèmes](./index) -- Référence complète des champs de problème
+- [États du workflow](./workflow) -- États des problèmes
+- [Étiquettes](./labels) -- Catégoriser les problèmes
+- [Vue d'ensemble des problèmes](./index) -- Champs d'un problème

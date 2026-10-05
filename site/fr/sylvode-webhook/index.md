@@ -1,60 +1,62 @@
 # Sylvode Webhook
 
-Sylvode Webhook est un service de dispatch d'événements webhook pour [Sylvode](https://github.com/openprx/sylvode). Il reçoit les événements webhook de la plateforme Sylvode, les filtre selon le contexte bot, et les achemine vers un ou plusieurs agents configurables pour traitement.
+Sylvode Webhook est un récepteur de webhooks et un répartiteur d'agents pour [Sylvode](https://github.com/openprx/openpr). Il reçoit les livraisons webhook d'un déploiement Sylvode, ne conserve que celles qui s'adressent à un bot, et achemine chacune d'elles vers un agent configuré qui la traite.
 
 > Sylvode Webhook a été renommé en même temps que Sylvode. Les anciens noms d'exécutable, d'image et d'en-tête de signature continuent de fonctionner pendant toute la série 1.x ; consultez le [guide de migration](/fr/sylvode/getting-started/migrating-from-openpr).
 
 ## Ce qu'il fait
 
-Lorsqu'un événement se produit dans Sylvode (par exemple, un ticket est créé ou mis à jour), la plateforme envoie une requête POST webhook à ce service. Sylvode Webhook effectue alors les opérations suivantes :
+Lorsqu'un événement se produit dans Sylvode (par exemple, un ticket est assigné à un utilisateur bot, ou un utilisateur bot est mentionné dans un commentaire), l'API Sylvode envoie un `POST` webhook signé à ce service. Sylvode Webhook effectue alors les opérations suivantes :
 
-1. **Vérifie la requête** via la validation de signature HMAC-SHA256
-2. **Filtre les événements** -- seuls les événements avec `bot_context.is_bot_task = true` sont traités
-3. **Achemine vers les agents** -- associe l'événement à un agent configuré par nom ou par type
-4. **Dispatch** -- exécute l'action de l'agent (envoyer un message, appeler un outil CLI, transférer vers un autre webhook, etc.)
+1. **Vérifie la requête** -- une signature HMAC-SHA256 calculée sur le corps brut, contrôlée par rapport aux secrets configurés
+2. **Filtre les événements** -- seules les tâches bot sont traitées : les payloads avec `bot_context.is_bot_task = true` et un `bot_name` ou un `bot_id`, ou les enveloppes de tâche IA du worker qui portent `task_id` et `ai_participant_id`. Tout le reste reçoit la réponse `{"status":"ignored","reason":"not_bot_task"}`
+3. **Sélectionne un agent** -- par `id` ou `name` d'agent, puis par type d'agent, éventuellement restreint par des règles `[agents.route]` propres à chaque agent
+4. **Dispatch** -- exécute l'action de l'agent (envoyer un message, lancer une commande, transférer le payload, démarrer un CLI de code IA) et renvoie le résultat dans la réponse HTTP
 
 ## Architecture générale
 
 ```
-Plateforme Sylvode
+Sylvode API
     |
-    | POST /webhook (signé HMAC-SHA256)
+    | POST /webhook (X-Webhook-Signature: sha256=<hex>)
     v
 +-------------------+
 | sylvode-webhook   |
 |                   |
-| Vérif. signature  |
-| Filtrage événem.  |
-| Matching agent    |
+| Signature verify  |
+| Bot-task filter   |
+| Agent selection   |
 +-------------------+
-    |           |           |
-    v           v           v
- openclaw    webhook     agent cli
- (Signal/    (transfert  (codex /
-  Telegram)  HTTP)       claude-code)
+    |          |          |          |          |
+    v          v          v          v          v
+ openclaw   openprx    webhook    custom     cli agent
+ (command)  (Signal    (HTTP      (command)  (codex /
+            API or     forward)              claude-code /
+            command)                         opencode)
 ```
 
 ## Fonctionnalités clés
 
-- **Vérification de signature HMAC-SHA256** sur les webhooks entrants avec support de rotation multi-secret
-- **Filtrage des tâches bot** -- ignore silencieusement les événements non destinés aux bots
-- **5 types d'agents/exécuteurs** -- openclaw, openprx, webhook, custom, cli
-- **Modèles de messages** avec variables de substitution pour un formatage flexible des notifications
-- **Transitions d'état** -- met à jour automatiquement l'état du ticket au démarrage, au succès ou à l'échec de la tâche
-- **Tunnel WSS** (Phase B) -- connexion WebSocket active vers un plan de contrôle pour le dispatch de tâches en mode push
-- **Automatisation en boucle fermée MCP** -- les agents IA lisent le contexte complet du ticket et écrivent les résultats via les outils MCP Sylvode
-- **Variables d'environnement par agent** -- injecter `OPENPR_BOT_TOKEN`, `OPENPR_API_URL`, etc. par agent
-- **Sécurité par défaut** -- les fonctionnalités dangereuses (tunnel, cli, callback) sont DÉSACTIVÉES par défaut, conditionnées par des flags de fonctionnalité et le mode sécurisé
+- **Vérification de signature HMAC-SHA256** sur les webhooks entrants ; plusieurs secrets peuvent être configurés pour la rotation
+- **Filtrage des tâches bot** -- les événements qui ne s'adressent pas à un bot sont acquittés puis ignorés
+- **5 types d'agents** -- `openclaw`, `openprx`, `webhook`, `custom`, `cli`
+- **Contraintes de routage** -- restreindre un agent à certains noms ou identifiants de bot, types d'agent bot, types de projet, types de déclencheur, événements ou clés de formulaire
+- **Modèles de messages** avec variables de substitution pour les agents basés sur des messages
+- **Callbacks d'état** -- les agents CLI peuvent signaler à Sylvode le démarrage et l'issue d'une tâche et définir l'état du ticket, via le serveur MCP Sylvode ou un simple point de terminaison HTTP
+- **Tunnel WSS** -- une connexion WebSocket sortante vers un plan de contrôle qui pousse des tâches vers l'agent CLI
+- **Automatisation en boucle fermée MCP** -- les agents de code IA lisent le ticket et écrivent les résultats via les outils MCP Sylvode
+- **Variables d'environnement par agent** pour les exécuteurs CLI (`[agents.cli.env_vars]`)
+- **Sécurité par défaut** -- les chemins tunnel, CLI et callback sont désactivés tant qu'ils ne sont pas activés par des flags de fonctionnalité, et `SYLVODE_WEBHOOK_SAFE_MODE` force la désactivation des trois
 
 ## Types d'agents pris en charge
 
-| Type | Objectif | Protocole |
+| Type | Objectif | Mécanisme |
 |------|---------|-----------|
-| `openclaw` | Envoyer des notifications via Signal/Telegram via le CLI OpenClaw | Commande shell |
-| `openprx` | Envoyer des messages via l'API Signal OpenPRX ou CLI | API HTTP / Shell |
-| `webhook` | Transférer l'intégralité du payload vers un point de terminaison HTTP | HTTP POST |
-| `custom` | Exécuter une commande shell arbitraire avec le message comme argument | Commande shell |
-| `cli` | Exécuter un agent de code IA (codex, claude-code, opencode) sur le ticket | Sous-processus |
+| `openclaw` | Envoyer des notifications via le CLI OpenClaw (par exemple Signal ou Telegram) | Sous-processus |
+| `openprx` | Envoyer des messages via un démon OpenPRX Signal API ou une commande CLI | API HTTP / sous-processus |
+| `webhook` | Transférer le payload de l'événement vers un point de terminaison HTTP, éventuellement signé | HTTP POST |
+| `custom` | Exécuter une commande avec le message rendu comme dernier argument | Sous-processus |
+| `cli` | Exécuter un agent de code IA (`codex`, `claude-code`, `opencode`) sur le ticket | Sous-processus, en arrière-plan |
 
 ## Liens rapides
 

@@ -1,99 +1,99 @@
 ---
 title: Scores de confiance
-description: "Le système de scores de confiance de Sylvode suit la réputation par utilisateur basée sur la participation, la qualité des décisions et les retours de l'équipe. Les scores de confiance influencent le poids du vote."
+description: "Les scores de confiance de Sylvode suivent l'historique de gouvernance de chaque participant, par projet et par domaine. Le score détermine un niveau de confiance et le poids de vote utilisé dans le vote pondéré."
 ---
 
 # Scores de confiance
 
-Les scores de confiance sont une métrique de réputation par utilisateur dans Sylvode qui suit la qualité de la participation et l'historique de la prise de décision. Quand le vote pondéré est activé, les scores de confiance influencent directement le pouvoir de vote.
+Les scores de confiance enregistrent l'historique de gouvernance de chaque participant. Un score est tenu par utilisateur, par projet et par domaine (`global` désignant le domaine couvrant tout le projet), pour les participants humains comme pour les participants IA. Le score détermine un **niveau de confiance** et le **poids de vote** utilisé lors du décompte des votes.
 
-## Fonctionnement des scores de confiance
+## Évolution des scores
 
-Chaque membre de l'espace de travail a un score de confiance qui reflète sa participation à la gouvernance :
+Les nouveaux scores démarrent à **100**. Les scores évoluent lors des événements suivants :
 
-| Facteur | Impact | Description |
-|---------|--------|-------------|
-| Qualité des propositions | Positif | Les propositions approuvées augmentent le score |
-| Participation au vote | Positif | Le vote régulier augmente le score |
-| Décisions alignées | Positif | Voter avec la majorité finale |
-| Propositions rejetées | Négatif | Les propositions rejetées diminuent le score |
-| Décisions vetées | Négatif | Avoir des propositions vetées |
-| Appels | Variable | Les appels réussis restaurent le score |
+| Événement | Effet |
+|-------|--------|
+| Une proposition est approuvée | L'auteur gagne 2 points |
+| Une proposition est rejetée | L'auteur perd 1 point |
+| Un appel est accepté | La modification contestée est annulée |
+| Une évaluation d'impact est terminée | Le score varie du delta de l'évaluation |
 
-## Plage des scores
+Un score ne descend jamais sous 0. Chaque modification est inscrite dans `trust_score_logs`.
 
-Les scores de confiance sont normalisés sur une plage numérique. Des scores plus élevés indiquent une participation à la gouvernance plus fiable :
+## Niveaux et poids de vote
 
-| Plage | Niveau | Poids du vote |
-|-------|--------|---------------|
-| 80-100 | Haute confiance | Poids x1.5 |
-| 50-79 | Normal | Poids x1.0 |
-| 20-49 | Faible confiance | Poids x0.75 |
-| 0-19 | Minimal | Poids x0.5 |
+| Score | Niveau |
+|-------|-------|
+| moins de 50 | `observer` |
+| de 50 à 99 | `advisor` |
+| de 100 à 199 | `voter` |
+| de 200 à 299 | `vetoer` |
+| 300 et plus | `autonomous` |
 
-::: tip Vote pondéré
-La pondération des scores de confiance ne s'applique que quand le **vote pondéré** est activé dans la configuration de gouvernance de l'espace de travail. Sinon, tous les votes ont le même poids.
-:::
+Le niveau n'est qu'une étiquette du score ; le droit de veto lui-même est accordé par projet et par domaine via `/api/v1/vetoers` (voir [Veto et escalade](./voting#veto-and-escalation)).
+
+Le poids de vote vaut `1 + (score - 100) / 200`, borné à l'intervalle 0.5 à 2.0. Un score de 100 donne un poids de 1.0, un score de 0 donne 0.5, et un score de 300 ou plus donne 2.0.
+
+Lors de la clôture d'un vote, le poids de chaque votant est déterminé à partir de son score de confiance dans le projet de la proposition, en utilisant les domaines de la proposition s'il y en a, et le score `global` sinon. Voir [Vote et décisions](./voting).
 
 ## Consulter les scores de confiance
 
 ### Via l'interface web
 
-Naviguez vers **Paramètres de l'espace de travail** > **Gouvernance** > **Scores de confiance** pour voir tous les scores des membres et leur historique.
+La page **Trust board** liste les scores, et la page de confiance de chaque utilisateur affiche son score et son historique.
 
 ### Via l'API
 
 ```bash
-# Obtenir les scores de confiance pour l'espace de travail
+# List trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores
+  http://localhost:8081/api/v1/trust-scores
 
-# Obtenir l'historique du score de confiance d'un utilisateur spécifique
+# One user's trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores/<user_id>/history
+  http://localhost:8081/api/v1/trust-scores/<user_id>
+
+# One user's score history
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/trust-scores/<user_id>/history
 ```
+
+`GET /api/v1/trust-scores/{user_id}/{domain}` renvoie le score dans un domaine donné.
 
 ## Historique des scores de confiance
 
-Chaque modification d'un score de confiance est enregistrée dans la table `trust_score_logs` avec :
-
-- L'utilisateur affecté
-- Les valeurs précédente et nouvelle du score
-- La raison du changement
-- L'horodatage
-- La proposition ou décision associée (le cas échéant)
-
-Cet historique fournit une transparence sur l'évolution des scores dans le temps.
+Chaque entrée de `trust_score_logs` enregistre l'utilisateur, l'ancien et le nouveau score, le motif et l'heure de la modification. Les appels font référence à ces entrées.
 
 ## Appels
 
-Si un membre estime que son score de confiance a été injustement affecté, il peut déposer un appel :
+Un participant qui estime qu'une modification de score est erronée peut faire appel :
 
-1. Naviguez vers son historique de score de confiance.
-2. Cliquez sur **Appel** sur un changement de score spécifique.
-3. Fournissez une raison pour l'appel.
-4. Les administrateurs de l'espace de travail examinent et décident de l'appel.
-
-Les appels réussis restaurent le changement de score. Les enregistrements d'appels sont préservés dans le journal d'audit.
+1. Retrouvez la modification dans l'historique du score ; chaque entrée possède un identifiant.
+2. Déposez un appel avec ce `log_id`, un motif et des éléments justificatifs facultatifs.
+3. Un évaluateur passe l'appel à `accepted` ou `rejected`, avec une note facultative. Un appel accepté annule la modification de score contestée.
 
 ```bash
-# Déposer un appel
-curl -X POST http://localhost:8080/api/trust-scores/<user_id>/appeals \
+# File an appeal
+curl -X POST http://localhost:8081/api/v1/trust-scores/appeals \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"reason": "Le score a diminué en raison d une proposition de test qui n était pas destinée à la production."}'
+  -d '{"log_id": 123, "reason": "The rejected proposal was a test entry."}'
+
+# Review an appeal
+curl -X PATCH http://localhost:8081/api/v1/trust-scores/appeals/<appeal_id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"status": "accepted", "review_note": "Confirmed."}'
 ```
+
+Les appels sont listés avec `GET /api/v1/trust-scores/appeals` (filtres `status` et `mine`) et sur la page **Appeals**.
 
 ## Évaluations d'impact
 
-Les scores de confiance sont l'une des entrées dans les **évaluations d'impact** -- des évaluations de la façon dont une proposition ou une décision affecte le projet. Les évaluations d'impact incluent :
-
-- Métriques quantitatives (effort estimé, niveau de risque, portée)
-- Évaluations qualitatives des participants à la révision
-- Données historiques de décisions similaires
+Une évaluation d'impact examine a posteriori une proposition tranchée. Elle devient exigible un nombre configurable de jours après la fin du vote (`auto_review_days` dans la [configuration de la gouvernance](./voting#governance-configuration)), comporte des participants et des métriques, et son achèvement peut modifier les scores de confiance. Les évaluations d'impact se gèrent sous `/api/v1/proposals/{id}/impact-review` et `/api/v1/impact-reviews`.
 
 ## Étapes suivantes
 
-- [Vote & Décisions](./voting) -- Comment les scores de confiance influencent les résultats des votes
-- [Propositions](./proposals) -- Créer des propositions qui affectent les scores de confiance
-- [Vue d'ensemble de la gouvernance](./index) -- Référence complète du module de gouvernance
+- [Vote et décisions](./voting) -- Comment les poids sont appliqués
+- [Propositions](./proposals) -- Le cycle de vie des propositions
+- [Vue d'ensemble de la gouvernance](./index) -- Tous les modules de gouvernance

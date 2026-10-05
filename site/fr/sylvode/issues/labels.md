@@ -1,35 +1,28 @@
 ---
 title: Étiquettes
-description: "Organiser et catégoriser les problèmes avec des étiquettes colorées dans Sylvode. Les étiquettes peuvent être à l'échelle de l'espace de travail ou limitées au projet."
+description: "Organisez et catégorisez les problèmes avec des étiquettes colorées dans Sylvode. Les étiquettes appartiennent à un espace de travail et peuvent être utilisées sur les problèmes de tous ses projets."
 ---
 
 # Étiquettes
 
-Les étiquettes fournissent un moyen flexible de catégoriser et filtrer les problèmes. Chaque étiquette a un nom, une couleur et une description optionnelle.
+Les étiquettes servent à catégoriser et à filtrer les problèmes. Chaque étiquette a un nom, une couleur et une description facultative. Les étiquettes appartiennent à un **espace de travail** : tous les projets de l'espace de travail peuvent les utiliser, et la liste des étiquettes d'un projet renvoie celles de son espace de travail.
 
 ## Créer des étiquettes
-
-### Via l'interface web
-
-1. Naviguez vers les paramètres de votre projet ou espace de travail.
-2. Allez dans **Étiquettes**.
-3. Cliquez sur **Nouvelle étiquette**.
-4. Entrez un nom (ex. "bug", "feature", "documentation").
-5. Choisissez une couleur (format hex, ex. `#ef4444` pour le rouge).
-6. Cliquez sur **Créer**.
 
 ### Via l'API
 
 ```bash
-curl -X POST http://localhost:8080/api/labels \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/labels \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "name": "bug",
     "color": "#ef4444",
-    "description": "Quelque chose ne fonctionne pas"
+    "description": "Something is not working"
   }'
 ```
+
+`name` est requis ; `color` et `description` sont facultatifs.
 
 ### Via MCP
 
@@ -46,9 +39,9 @@ curl -X POST http://localhost:8080/api/labels \
 }
 ```
 
-## Schémas d'étiquettes courants
+## Exemples de schémas d'étiquettes
 
-Voici quelques organisations d'étiquettes populaires :
+Il s'agit de suggestions ; Sylvode ne crée aucune étiquette à votre place.
 
 ### Par type
 
@@ -57,55 +50,71 @@ Voici quelques organisations d'étiquettes populaires :
 | `bug` | `#ef4444` (rouge) | Quelque chose est cassé |
 | `feature` | `#3b82f6` (bleu) | Demande de nouvelle fonctionnalité |
 | `enhancement` | `#8b5cf6` (violet) | Amélioration d'une fonctionnalité existante |
-| `documentation` | `#06b6d4` (cyan) | Mises à jour de documentation |
+| `documentation` | `#06b6d4` (cyan) | Mises à jour de la documentation |
 | `refactor` | `#f59e0b` (ambre) | Refactorisation du code |
 
 ### Par priorité
 
 | Étiquette | Couleur | Description |
 |-----------|---------|-------------|
-| `P0-critical` | `#dc2626` (rouge) | Production en panne |
-| `P1-high` | `#ea580c` (orange) | Fonctionnalité majeure défaillante |
+| `P0-critical` | `#dc2626` (rouge) | Production à l'arrêt |
+| `P1-high` | `#ea580c` (orange) | Fonctionnalité majeure cassée |
 | `P2-medium` | `#eab308` (jaune) | Problème non critique |
-| `P3-low` | `#22c55e` (vert) | Agréable à avoir |
+| `P3-low` | `#22c55e` (vert) | Souhaitable |
 
 ## Ajouter des étiquettes aux problèmes
-
-### Via l'interface web
-
-Ouvrez un problème et cliquez sur le champ **Étiquettes** pour ajouter ou supprimer des étiquettes.
 
 ### Via l'API
 
 ```bash
-# Ajouter une étiquette à un problème
-curl -X POST http://localhost:8080/api/issues/<issue_id>/labels \
+# Add one label to an issue
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/<label_id> \
+  -H "Authorization: Bearer <token>"
+
+# Add several labels at once
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/batch \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"label_id": "<label_uuid>"}'
+  -d '{"label_ids": ["<label_uuid>", "<label_uuid>"]}'
 ```
 
 ### Via MCP
 
-| Outil | Paramètres | Description |
-|-------|-----------|-------------|
+| Outil | Paramètres requis | Description |
+|-------|-------------------|-------------|
 | `work_items.add_label` | `work_item_id`, `label_id` | Ajouter une étiquette |
 | `work_items.add_labels` | `work_item_id`, `label_ids` | Ajouter plusieurs étiquettes |
-| `work_items.remove_label` | `work_item_id`, `label_id` | Supprimer une étiquette |
+| `work_items.remove_label` | `work_item_id`, `label_id` | Retirer une étiquette |
 | `work_items.list_labels` | `work_item_id` | Lister les étiquettes d'un problème |
+
+## Endpoints des étiquettes
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/labels` | Créer une étiquette |
+| GET | `/api/v1/workspaces/{workspace_id}/labels` | Lister les étiquettes de l'espace de travail |
+| GET | `/api/v1/projects/{project_id}/labels` | Lister les étiquettes disponibles pour un projet |
+| PUT | `/api/v1/labels/{id}` | Mettre à jour une étiquette |
+| DELETE | `/api/v1/labels/{id}` | Supprimer une étiquette |
+| GET | `/api/v1/issues/{issue_id}/labels` | Lister les étiquettes d'un problème |
+| POST | `/api/v1/issues/{issue_id}/labels/{label_id}` | Ajouter une étiquette à un problème |
+| POST | `/api/v1/issues/{issue_id}/labels/batch` | Ajouter plusieurs étiquettes (`label_ids`) |
+| DELETE | `/api/v1/issues/{issue_id}/labels/{label_id}` | Retirer une étiquette d'un problème |
 
 ## Outils MCP de gestion des étiquettes
 
-| Outil | Paramètres | Description |
-|-------|-----------|-------------|
-| `labels.list` | -- | Lister toutes les étiquettes de l'espace de travail |
-| `labels.list_by_project` | `project_id` | Lister les étiquettes d'un projet |
-| `labels.create` | `name`, `color` | Créer une étiquette |
-| `labels.update` | `label_id` | Mettre à jour le nom, la couleur ou la description |
+| Outil | Paramètres requis | Description |
+|-------|-------------------|-------------|
+| `labels.list` | -- | Lister les étiquettes de l'espace de travail |
+| `labels.list_by_project` | `project_id` | Lister les étiquettes disponibles pour un projet |
+| `labels.create` | `name` | Créer une étiquette ; `color` est facultatif |
+| `labels.update` | `label_id` | Modifier le nom, la couleur ou la description |
 | `labels.delete` | `label_id` | Supprimer une étiquette |
+
+La CLI propose `sylvode labels list [--project <PROJECT>]`.
 
 ## Étapes suivantes
 
-- [Vue d'ensemble des problèmes](./index) -- Référence complète des champs de problème
-- [États du workflow](./workflow) -- Gestion du cycle de vie des problèmes
-- [Planification de sprints](./sprints) -- Organiser les problèmes étiquetés en sprints
+- [Vue d'ensemble des problèmes](./index) -- Champs d'un problème
+- [États du workflow](./workflow) -- Cycle de vie d'un problème
+- [Planification des sprints](./sprints) -- Organiser les problèmes étiquetés en sprints

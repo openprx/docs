@@ -1,152 +1,146 @@
 ---
 title: États du workflow
-description: "Les problèmes Sylvode suivent un workflow personnalisable. Apprenez les états par défaut, les workflows personnalisés, le système de résolution à 3 niveaux et l'intégration du tableau kanban."
+description: "Les problèmes Sylvode suivent un workflow. Découvrez les états intégrés, les workflows personnalisés, la résolution du workflow effectif et le tableau kanban."
 ---
 
 # États du workflow
 
-Chaque problème dans Sylvode a un **état** qui représente sa position dans le workflow. Les colonnes du tableau kanban correspondent directement à ces états.
+Chaque problème dans Sylvode possède un **état** qui représente sa position dans un workflow. Le tableau kanban affiche une colonne par état.
 
-Sylvode est livré avec quatre états par défaut, mais prend en charge des **états de workflow entièrement personnalisés** via un système de résolution à 3 niveaux. Vous pouvez définir différents workflows par projet, par espace de travail, ou vous appuyer sur les valeurs par défaut du système.
+Sylvode est livré avec un workflow système intégré de quatre états et prend en charge les workflows personnalisés. Le workflow qui s'applique à un projet -- son **workflow effectif** -- est déterminé à partir du projet, puis de l'espace de travail, puis de la valeur par défaut du système.
 
-## États par défaut
+## États intégrés
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["À faire"]
-    TD --> IP["En cours"]
-    IP --> DN["Terminé"]
-
-    IP -.->|"bloqué"| TD
-    DN -.->|"rouvert"| IP
-    BL -.->|"priorisé"| IP
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> DN["Done"]
 ```
 
-| État | Valeur | Description |
-|------|--------|-------------|
-| **Backlog** | `backlog` | Idées, travaux futurs et éléments non planifiés. Pas encore planifiés. |
-| **À faire** | `todo` | Planifié et priorisé. Prêt à être pris en charge. |
-| **En cours** | `in_progress` | Activement traité par un responsable. |
-| **Terminé** | `done` | Complété et vérifié. |
+| État | Clé | Catégorie | Initial | Terminal |
+|------|-----|-----------|---------|----------|
+| Backlog | `backlog` | `active` | oui | non |
+| Todo | `todo` | `active` | non | non |
+| In Progress | `in_progress` | `active` | non | non |
+| Done | `done` | `done` | non | oui |
 
-Ce sont les états intégrés avec lesquels chaque nouvel espace de travail commence. Vous pouvez les personnaliser ou ajouter des états supplémentaires comme décrit dans [Workflows personnalisés](#workflows-personnalisés) ci-dessous.
+Le workflow système par défaut ne peut pas être modifié. Créez un workflow personnalisé pour changer les états. Sa catégorie `done` est définie par la migration qui le crée ; les états que vous créez choisissent parmi les catégories listées dans [Workflows personnalisés](#custom-workflows).
 
-## Transitions d'état
+## Changements d'état
 
-Sylvode permet des transitions d'état flexibles. Il n'y a pas de contraintes imposées -- n'importe quel état peut passer à n'importe quel autre état. Les patterns courants incluent :
+L'API vérifie uniquement que le nouvel état appartient au workflow effectif du projet ; elle ne restreint pas l'enchaînement des états. N'importe quel état peut être défini depuis n'importe quel autre.
 
-| Transition | Déclencheur | Exemple |
-|-----------|------------|---------|
-| Backlog -> À faire | Planification de sprint, priorisation | Problème intégré dans le prochain sprint |
-| À faire -> En cours | Le développeur prend le travail | Le responsable commence l'implémentation |
-| En cours -> Terminé | Travail complété | Pull request fusionné |
-| En cours -> À faire | Travail bloqué ou en pause | En attente d'une dépendance externe |
-| Terminé -> En cours | Problème rouvert | Régression de bug découverte |
-| Backlog -> En cours | Correctif urgent | Problème critique en production |
+Si l'on envoie un état qui ne fait pas partie du workflow effectif, la requête est rejetée avec une enveloppe d'erreur dont le `code` vaut `400` et dont le message liste les états autorisés (`state must be one of: ...`).
 
-## Workflows personnalisés
+## Workflows personnalisés {#custom-workflows}
 
-Sylvode prend en charge les états de workflow personnalisés via un système de **résolution à 3 niveaux**. Quand l'API valide un état pour un élément de travail, elle résout le workflow effectif en vérifiant trois niveaux dans l'ordre :
+Le workflow effectif d'un projet est déterminé dans cet ordre :
 
 ```
-Workflow du projet  >  Workflow de l'espace de travail  >  Valeurs par défaut du système
+Project workflow  >  Workspace workflow  >  System default
 ```
 
-Si un projet définit son propre workflow, cela a la priorité. Sinon, le workflow au niveau de l'espace de travail est utilisé. Si aucun n'existe, les quatre états par défaut du système s'appliquent.
+Les workflows sont créés par espace de travail et assignés à des projets ; l'API REST n'a aucun endpoint permettant d'assigner un workflow à tout un espace de travail. Les workflows personnalisés sont stockés dans les tables `workflows` et `workflow_states` (migration `0024_workflow_config.sql`).
 
-### Schéma de base de données
-
-Les workflows personnalisés sont stockés dans deux tables (introduites dans la migration `0024_workflow_config.sql`) :
-
-- **`workflows`** -- Définit un workflow nommé attaché à un projet ou un espace de travail.
-- **`workflow_states`** -- Les états individuels dans un workflow.
-
-Chaque état a les propriétés suivantes :
+Chaque état possède les propriétés suivantes :
 
 | Champ | Type | Description |
 |-------|------|-------------|
-| `key` | string | Identifiant lisible par la machine (ex. `in_review`) |
-| `display_name` | string | Nom lisible par l'humain (ex. "En révision") |
-| `category` | string | Catégorie de groupement pour l'état |
-| `position` | integer | Ordre d'affichage sur le tableau kanban |
-| `color` | string | Code couleur hex pour le badge d'état |
-| `is_initial` | boolean | Si c'est l'état par défaut pour les nouveaux problèmes |
-| `is_terminal` | boolean | Si cet état représente l'achèvement |
+| `key` | string | Identifiant lisible par machine (par exemple `in_review`), unique au sein du workflow |
+| `display_name` | string | Nom lisible (par exemple « In Review ») |
+| `category` | string | `unstarted`, `active`, `completed` ou `cancelled` (`active` par défaut) |
+| `position` | integer | Ordre d'affichage, unique au sein du workflow |
+| `color` | string | Couleur du badge de l'état |
+| `is_initial` | boolean | Indique s'il s'agit de l'état par défaut des nouveaux problèmes |
+| `is_terminal` | boolean | Indique si cet état représente l'achèvement |
 
 ### Créer un workflow personnalisé via l'API
 
-**Étape 1 -- Créer un workflow pour un projet :**
+**Étape 1 -- Créer un workflow dans l'espace de travail :**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/workflows \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
-    "name": "Flux ingénierie",
-    "project_id": "<project_uuid>"
+    "name": "Engineering Flow",
+    "description": "Adds review and QA states"
   }'
 ```
 
 **Étape 2 -- Ajouter des états au workflow :**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows/<workflow_id>/states \
+curl -X POST http://localhost:8081/api/v1/workflows/<workflow_id>/states \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "key": "in_review",
-    "display_name": "En révision",
+    "display_name": "In Review",
     "category": "active",
-    "position": 3,
+    "position": 4,
     "color": "#f59e0b",
     "is_initial": false,
     "is_terminal": false
   }'
 ```
 
-### Exemple : Workflow d'ingénierie à 6 états
+**Étape 3 -- Assigner le workflow à un projet :**
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/projects/<project_id>/workflow \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"workflow_id": "<workflow_id>"}'
+```
+
+Envoyer `"workflow_id": null` retire le workflow propre au projet, de sorte que le workflow de l'espace de travail ou du système s'applique à nouveau.
+
+### Endpoints des workflows
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/workflows` | Créer un workflow (`name`, `description` facultatif) |
+| GET | `/api/v1/workspaces/{workspace_id}/workflows` | Lister les workflows |
+| GET / PUT / DELETE | `/api/v1/workflows/{workflow_id}` | Lire, modifier ou supprimer un workflow |
+| GET / POST | `/api/v1/workflows/{workflow_id}/states` | Lister ou ajouter des états |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | Réordonner les états (`state_ids`) |
+| PUT / DELETE | `/api/v1/workflow-states/{state_id}` | Modifier ou supprimer un état |
+| PUT | `/api/v1/projects/{project_id}/workflow` | Assigner un workflow à un projet (`workflow_id`) |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | Lire le workflow effectif du projet |
+
+L'interface web gère les workflows sous **Workspace → Workflows**.
+
+### Exemple : workflow d'ingénierie à 6 états
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["À faire"]
-    TD --> IP["En cours"]
-    IP --> IR["En révision"]
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> IR["In Review"]
     IR --> QA["QA"]
-    QA --> DN["Terminé"]
-
-    IR -.->|"modifications demandées"| IP
-    QA -.->|"échec"| IP
+    QA --> DN["Done"]
 ```
 
 | État | Clé | Catégorie | Initial | Terminal |
 |------|-----|-----------|---------|----------|
-| Backlog | `backlog` | backlog | oui | non |
-| À faire | `todo` | planned | non | non |
-| En cours | `in_progress` | active | non | non |
-| En révision | `in_review` | active | non | non |
-| QA | `qa` | active | non | non |
-| Terminé | `done` | completed | non | oui |
-
-### Validation dynamique
-
-Quand l'état d'un élément de travail est mis à jour, l'API valide le nouvel état par rapport au **workflow effectif** pour ce projet. Si vous définissez une clé d'état qui n'existe pas dans le workflow résolu, l'API retourne une erreur `422 Unprocessable Entity`. Les états ne sont pas codés en dur -- ils sont recherchés dynamiquement au moment de la requête.
+| Backlog | `backlog` | `unstarted` | oui | non |
+| Todo | `todo` | `unstarted` | non | non |
+| In Progress | `in_progress` | `active` | non | non |
+| In Review | `in_review` | `active` | non | non |
+| QA | `qa` | `active` | non | non |
+| Done | `done` | `completed` | non | oui |
 
 ## Tableau kanban
 
-La vue tableau affiche les problèmes sous forme de cartes dans des colonnes correspondant aux états du workflow. Faites glisser une carte entre les colonnes pour changer son état. Quand des workflows personnalisés sont actifs, le tableau reflète automatiquement les états personnalisés et leur ordre configuré.
-
-Chaque carte affiche :
-- L'identifiant du problème (ex. `API-42`)
-- Le titre
-- L'indicateur de priorité
-- L'avatar du responsable
-- Les badges d'étiquettes
+La vue **Board** du projet affiche les problèmes sous forme de cartes, dans une colonne par état du workflow effectif, dans l'ordre des états. `GET /api/v1/projects/{project_id}/board` renvoie les données du tableau.
 
 ## Mettre à jour l'état via l'API
 
 ```bash
-# Déplacer le problème vers "in_progress"
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+# Move an issue to "in_progress"
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"state": "in_progress"}'
@@ -169,21 +163,15 @@ curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
 
 ## Niveaux de priorité
 
-En plus des états, chaque problème peut avoir un niveau de priorité :
-
-| Priorité | Valeur | Description |
-|----------|--------|-------------|
-| Faible | `low` | Agréable à avoir, pas de pression de temps |
-| Moyenne | `medium` | Priorité standard, travail planifié |
-| Haute | `high` | Important, devrait être traité bientôt |
-| Urgente | `urgent` | Critique, nécessite une attention immédiate |
-
-## Suivi des activités
-
-Chaque changement d'état est enregistré dans le fil d'activité du problème avec l'acteur, l'horodatage et les anciennes/nouvelles valeurs. Cela fournit une piste d'audit complète.
+| Priorité | Valeur |
+|----------|--------|
+| Basse | `low` |
+| Moyenne | `medium` (par défaut) |
+| Haute | `high` |
+| Urgente | `urgent` |
 
 ## Étapes suivantes
 
-- [Planification de sprints](./sprints) -- Organiser les problèmes en itérations à durée fixe
-- [Étiquettes](./labels) -- Ajouter une catégorisation aux problèmes
-- [Vue d'ensemble des problèmes](./index) -- Référence complète des champs de problème
+- [Planification des sprints](./sprints) -- Organiser les problèmes en sprints
+- [Étiquettes](./labels) -- Catégoriser les problèmes
+- [Vue d'ensemble des problèmes](./index) -- Champs d'un problème

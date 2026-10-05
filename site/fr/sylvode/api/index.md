@@ -1,23 +1,23 @@
 ---
 title: Vue d'ensemble de l'API REST
-description: "Sylvode expose une API REST complète pour gérer les espaces de travail, projets, problèmes, gouvernance et plus encore. Construite avec Rust et Axum."
+description: "Sylvode expose une API REST sous /api/v1 pour les espaces de travail, projets, problèmes, la gouvernance, les formulaires, Flow et plus encore. Enveloppe de réponse, codes d'erreur, pagination et vérifications de santé."
 ---
 
 # Vue d'ensemble de l'API REST
 
-Sylvode fournit une API RESTful construite avec **Rust** et **Axum** pour l'accès programmatique à toutes les fonctionnalités de la plateforme. L'API prend en charge les formats de requête/réponse JSON et l'authentification basée sur JWT.
+Sylvode fournit une API REST construite avec **Rust** et **Axum**. Toutes les routes se trouvent sous `/api/v1`, à l'exception de `/health` et `/ready`, qui ne sont pas versionnées. Les requêtes et les réponses sont en JSON, et les requêtes s'authentifient avec un jeton d'accès JWT ou un jeton bot d'espace de travail.
 
 ## URL de base
 
 ```
-http://localhost:8080/api
+http://localhost:8081/api/v1
 ```
 
-Dans les déploiements de production derrière un proxy inverse (Caddy/Nginx), l'API est généralement proxifiée via l'URL du frontend.
+`8081` est le port de l'API publié par la stack compose fournie, ainsi que le port d'écoute par défaut de l'API elle-même. Le nginx du frontend redirige `/api` vers l'API ; derrière le frontend, la même API est donc accessible à `http://localhost:3000/api/v1`. Les déploiements de production l'exposent généralement via l'URL du frontend.
 
 ## Format de réponse
 
-Toutes les réponses de l'API suivent une structure JSON cohérente :
+Les réponses utilisent une enveloppe JSON unique.
 
 ### Succès
 
@@ -34,11 +34,15 @@ Toutes les réponses de l'API suivent une structure JSON cohérente :
 ```json
 {
   "code": 400,
-  "message": "Description détaillée de l'erreur"
+  "message": "Detailed error description"
 }
 ```
 
-Codes d'erreur courants :
+::: warning Statut HTTP
+Les erreurs sont signalées dans l'enveloppe. Le statut HTTP d'une réponse de l'API est `200` aussi bien en cas de succès que d'erreur : vérifiez donc `code` plutôt que le statut HTTP.
+:::
+
+Codes d'erreur de l'enveloppe :
 
 | Code | Signification |
 |------|--------------|
@@ -46,65 +50,76 @@ Codes d'erreur courants :
 | 401 | Non autorisé (jeton manquant ou invalide) |
 | 403 | Interdit (permissions insuffisantes) |
 | 404 | Non trouvé |
-| 500 | Erreur interne du serveur |
+| 409 | Conflit (par exemple, une adresse e-mail déjà enregistrée) |
+| 500 | Erreur interne ou de base de données |
+
+Flow et les autres points de terminaison plus récents ajoutent à l'enveloppe d'erreur une chaîne stable `error_code` et, le cas échéant, un objet `details`.
 
 ## Catégories de l'API
 
-| Catégorie | Chemin de base | Description |
-|-----------|---------------|-------------|
-| [Authentification](./authentication) | `/api/auth/*` | Enregistrement, connexion, rafraîchissement de jeton |
-| Projets | `/api/workspaces/*/projects/*` | CRUD, membres, paramètres |
-| Problèmes | `/api/projects/*/issues/*` | CRUD, assigner, étiqueter, commenter |
-| Tableau | `/api/projects/*/board` | État du tableau kanban |
-| Sprints | `/api/projects/*/sprints/*` | CRUD et planification de sprints |
-| Étiquettes | `/api/labels/*` | CRUD des étiquettes |
-| Recherche | `/api/search` | Recherche plein texte |
-| Propositions | `/api/proposals/*` | Créer, voter, soumettre, archiver |
-| Gouvernance | `/api/governance/*` | Configuration, journaux d'audit |
-| Décisions | `/api/decisions/*` | Enregistrements de décisions |
-| Scores de confiance | `/api/trust-scores/*` | Scores, historique, appels |
-| Veto | `/api/veto/*` | Veto, escalade |
-| Agents IA | `/api/projects/*/ai-agents/*` | Gestion des agents |
-| Tâches IA | `/api/projects/*/ai-tasks/*` | Attribution de tâches |
-| Jetons Bot | `/api/workspaces/*/bots` | CRUD des jetons bot |
-| Téléchargement de fichiers | `/api/v1/upload` | Téléchargement de fichiers multipart |
-| Webhooks | `/api/workspaces/*/webhooks/*` | CRUD des webhooks |
-| Admin | `/api/admin/*` | Gestion système |
+Tous les chemins sont relatifs à `/api/v1` :
 
-Voir la [Référence des points de terminaison](./endpoints) pour la référence complète de l'API.
+| Catégorie | Chemins | Description |
+|-----------|---------|-------------|
+| [Authentification](./authentication) | `/auth/*` | Enregistrement, connexion, rafraîchissement, déconnexion, utilisateur actuel |
+| Admin | `/admin/*` | Gestion des utilisateurs et statistiques (administrateurs système) |
+| Espaces de travail et membres | `/workspaces`, `/workspaces/{id}/members`, `/workspaces/{id}/users` | Espaces de travail, membres, recherche d'utilisateurs |
+| Jetons bot | `/workspaces/{id}/bots`, `/workspaces/{id}/bot-operation-logs` | Gestion des jetons bot et journal des opérations |
+| Projets | `/workspaces/{id}/projects`, `/projects/{id}` | CRUD des projets, ressources, contexte, plugins |
+| Problèmes | `/projects/{id}/issues`, `/issues/{id}`, `/issues/by-identifier/{identifier}` | CRUD des problèmes, commentaires, étiquettes, activités |
+| Tableau | `/projects/{id}/board` | Données du tableau kanban |
+| Workflows | `/workspaces/{id}/workflows`, `/workflows/*`, `/workflow-states/*` | Workflows personnalisés |
+| Sprints | `/projects/{id}/sprints`, `/sprints/{id}` | CRUD des sprints |
+| Étiquettes | `/workspaces/{id}/labels`, `/labels/{id}` | CRUD des étiquettes |
+| Recherche | `/search` | Recherche par sous-chaîne dans les problèmes, projets et commentaires |
+| Gouvernance | `/proposals/*`, `/decisions/*`, `/governance/*`, `/trust-scores/*`, `/vetoers`, `/impact-reviews/*`, `/proposal-templates/*` | Centre de gouvernance |
+| IA | `/projects/{id}/ai-participants/*`, `/projects/{id}/ai/tasks`, `/ai/callbacks/*` | Participants IA, tâches et rappels |
+| Formulaires | `/forms/*`, `/form-records/*`, `/form-views/*`, `/form-attachments/*` | Formulaires universels |
+| Flow | `/workspaces/{id}/features/flow`, `/flow/*`, `/collab/*` | Objets Flow et collaboration |
+| Fichiers | `/upload`, `/uploads/*` | Téléversement et téléchargement de fichiers |
+| Webhooks | `/workspaces/{id}/webhooks/*` | CRUD des webhooks et historique des livraisons |
+| Notifications | `/notifications/*` | Notifications dans l'application |
+
+Consultez la [Référence des points de terminaison](./endpoints) pour les points de terminaison des modules principaux.
 
 ## Type de contenu
 
-Toutes les requêtes POST/PUT/PATCH doivent utiliser `Content-Type: application/json`, sauf les téléchargements de fichiers qui utilisent `multipart/form-data`.
+Les requêtes `POST`, `PUT` et `PATCH` envoient `Content-Type: application/json`, sauf les téléversements de fichiers, qui utilisent `multipart/form-data`.
 
 ## Pagination
 
-Les points de terminaison de liste prennent en charge la pagination :
+Les points de terminaison de liste paginés acceptent `page` et `per_page` :
 
 ```bash
-curl "http://localhost:8080/api/projects/<id>/issues?page=1&per_page=20" \
+curl "http://localhost:8081/api/v1/projects/<id>/issues?page=1&per_page=20" \
   -H "Authorization: Bearer <token>"
 ```
 
-## Recherche plein texte
+Pour les problèmes, `per_page` vaut 15 par défaut et est plafonné à 100.
 
-Le point de terminaison de recherche utilise la recherche plein texte PostgreSQL sur les problèmes, commentaires et propositions :
+## Recherche
+
+Le point de terminaison de recherche trouve les problèmes, projets et commentaires par correspondance de sous-chaîne insensible à la casse :
 
 ```bash
-curl "http://localhost:8080/api/search?q=authentication+bug" \
+curl "http://localhost:8081/api/v1/search?q=authentication" \
   -H "Authorization: Bearer <token>"
 ```
 
-## Vérification de santé
+## Vérifications de santé
 
-Le serveur API expose un point de terminaison de santé qui ne nécessite pas d'authentification :
+Deux points de terminaison ne nécessitent aucune authentification :
 
 ```bash
-curl http://localhost:8080/health
+# Liveness: {"code":0,"message":"success","data":{"status":"ok","service":"api"}}
+curl http://localhost:8081/health
+
+# Readiness: pings the database
+curl http://localhost:8081/ready
 ```
 
 ## Étapes suivantes
 
 - [Authentification](./authentication) -- Authentification JWT et jetons bot
-- [Référence des points de terminaison](./endpoints) -- Documentation complète des points de terminaison
-- [Serveur MCP](../mcp-server/) -- Interface conviviale pour l'IA avec 34 outils
+- [Référence des points de terminaison](./endpoints) -- Liste des points de terminaison
+- [Serveur MCP](../mcp-server/) -- Interface adaptée à l'IA avec 140 outils

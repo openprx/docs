@@ -1,105 +1,120 @@
 ---
 title: Vote & Décisions
-description: "Le système de vote de Sylvode prend en charge le vote pondéré, le quorum configurable, les seuils d'approbation et les enregistrements de décisions immuables."
+description: "Le système de vote de Sylvode repose sur des règles de vote propres à chaque proposition, des poids de vote issus des scores de confiance, des enregistrements de décision établis par le worker, ainsi que le veto et l'escalade."
 ---
 
 # Vote & Décisions
 
-Le système de vote dans Sylvode détermine le résultat des propositions de gouvernance. Il prend en charge le vote pondéré, les exigences de quorum configurables et les seuils d'approbation. Chaque vote et décision est enregistré avec une piste d'audit immuable.
+Le vote détermine l'issue d'une proposition de gouvernance. Chaque proposition indique sa **règle de vote** ; les votes sont pondérés par les scores de confiance des votants ; et à la fin de la fenêtre de vote, le worker clôt le scrutin et enregistre une **décision**.
 
 ## Processus de vote
 
-1. Une proposition entre dans l'état **Vote**.
-2. Les membres éligibles de l'espace de travail expriment leurs votes (approuver, rejeter ou s'abstenir).
-3. Quand la période de vote se termine ou que le quorum est atteint, les votes sont comptés.
-4. Le résultat est déterminé par le seuil d'approbation configuré.
-5. Un **enregistrement de décision** est créé avec le résultat.
+1. La proposition passe à l'état `voting`, soit lorsque son auteur lance le vote, soit lorsque le worker l'y fait passer après la fenêtre de discussion (voir [Propositions](./proposals#cycle-templates)).
+2. Les participants votent : `yes`, `no` ou `abstain`, avec une justification facultative. Un vote peut être retiré tant que le vote est ouvert.
+3. Une fois la fenêtre de vote écoulée, le worker décompte les votes, applique la règle de vote et fait passer la proposition à `approved` ou `rejected`.
+4. Un enregistrement de décision est créé avec le résultat.
 
-## Configuration du vote
-
-Les paramètres de gouvernance sont configurés par espace de travail :
-
-| Paramètre | Description | Exemple |
-|-----------|-------------|---------|
-| Quorum | Pourcentage minimum de votants éligibles qui doivent participer | 50% |
-| Seuil d'approbation | Pourcentage de votes oui requis pour approbation | 66% |
-| Période de vote | Durée pendant laquelle la fenêtre de vote reste ouverte | 7 jours |
-| Vote pondéré | Si les scores de confiance affectent le poids du vote | Activé/Désactivé |
-
-Configurez ces paramètres dans **Paramètres de l'espace de travail** > **Gouvernance** > **Configuration**, ou via l'API :
+Les votes exprimés après la fin de la fenêtre de vote sont refusés, même si le worker n'a pas encore clôturé la proposition.
 
 ```bash
-curl -X PUT http://localhost:8080/api/governance/config \
+# Cast a vote
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/votes \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{
-    "quorum_percentage": 50,
-    "approval_threshold": 66,
-    "voting_period_days": 7,
-    "weighted_voting": true
-  }'
+  -d '{"choice": "yes", "reason": "Improves type safety"}'
+
+# Withdraw your vote
+curl -X DELETE http://localhost:8081/api/v1/proposals/<proposal_id>/votes/mine \
+  -H "Authorization: Bearer <token>"
 ```
 
-## Vote pondéré
+## Règles de vote
 
-Quand le vote pondéré est activé, le vote de chaque membre est multiplié par son score de confiance. Les membres avec des scores de confiance plus élevés ont plus d'influence sur le résultat. Voir [Scores de confiance](./trust-scores) pour les détails.
+| `voting_rule` | Approuvée lorsque |
+|---------------|-------------------|
+| `simple_majority` (par défaut) | Le total pondéré des oui dépasse celui des non |
+| `absolute_majority` | Le total pondéré des oui atteint au moins 67 % du total pondéré des oui et des non |
+| `consensus` | Le total pondéré des oui atteint au moins 80 % du total pondéré des oui et des non |
 
-## Enregistrements de décisions
+Les abstentions sont comptabilisées mais n'entrent pas dans le calcul pondéré du résultat. Une proposition sans aucun vote oui ou non est rejetée.
 
-Chaque vote complété crée un **enregistrement de décision** -- une entrée de journal immuable contenant :
+## Votes pondérés
 
-- La proposition sur laquelle le vote a eu lieu
-- Les décomptes de votes (approuver, rejeter, s'abstenir)
-- Le résultat final (approuvé ou rejeté)
-- L'horodatage et les votants participants
-- Le domaine de décision (si catégorisé)
+Chaque vote compte avec le poids de vote du votant, tiré de son score de confiance dans le projet (et les domaines) de la proposition, compris entre 0.5 et 2.0. Voir [Scores de confiance](./trust-scores) pour savoir comment ce poids est calculé.
 
-Les enregistrements de décisions ne peuvent pas être modifiés ou supprimés. Ils servent d'historique faisant autorité des décisions de l'équipe.
+## Configuration de la gouvernance {#governance-configuration}
 
-### Consulter les décisions
+Les paramètres de gouvernance sont stockés **par projet** ; on les lit ou les écrit avec `GET` / `PUT /api/v1/governance/config` (avec `project_id`), ou sur la page **Governance → Config** :
+
+| Champ | Description |
+|-------|-------------|
+| `review_required` | Paramètre booléen de revue, également remonté dans le contexte de gouvernance du projet |
+| `auto_review_days` | Nombre de jours après la fin du vote au bout duquel la revue d'impact d'une proposition devient due (`>= 0` ; `30` en l'absence de configuration) |
+| `review_reminder_days` | Paramètre de rappel de revue, en jours (`>= 0`) |
+| `audit_report_cron` | Planification des rapports d'audit |
+| `trust_update_mode` | Mode de mise à jour de la confiance, une chaîne de 30 caractères au plus |
+| `config` | Paramètres JSON supplémentaires |
 
 ```bash
-# Lister les décisions
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions
-
-# Obtenir une décision spécifique
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions/<decision_id>
+curl -X PUT http://localhost:8081/api/v1/governance/config \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"project_id": "<project_uuid>", "review_required": true, "auto_review_days": 7}'
 ```
 
-## Mécanisme de veto
+Les seuils de vote ne sont pas des paramètres de configuration : ils proviennent du `voting_rule` et du `cycle_template` de chaque proposition.
 
-Les vetoers désignés (configurés par espace de travail) peuvent opposer leur veto à des propositions approuvées :
+## Enregistrements de décision
 
-1. **Veto** -- Un vetoer bloque une proposition approuvée avec une raison déclarée.
-2. **Escalade** -- Le proposant peut escalader le veto à un vote plus large.
-3. **Appel** -- N'importe quel membre peut déposer un appel contre un veto.
+Lorsque le worker clôt un vote, il crée un **enregistrement de décision** contenant :
 
-Le pouvoir de veto est conçu comme un mécanisme de sécurité pour les décisions à fort impact. Configurez les vetoers dans **Paramètres de l'espace de travail** > **Gouvernance** > **Vetoers**.
+- la proposition
+- le résultat (`approved` ou `rejected`)
+- le taux d'approbation
+- le nombre total de votes et les nombres de oui, de non et d'abstentions
+- la date de la décision
+
+Aucun endpoint ne permet de modifier ou de supprimer un enregistrement de décision.
+
+```bash
+# List decisions
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/decisions
+
+# Get a specific decision
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/decisions/<decision_id>
+
+# The decision of one proposal
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/proposals/<proposal_id>/decision
+```
+
+## Veto et escalade {#veto-and-escalation}
+
+Le droit de veto est accordé par projet et par domaine de décision (`POST /api/v1/vetoers` avec `user_id`, `project_id`, `domain`).
+
+1. **Veto.** Un détenteur du droit de veto sur l'un des domaines de la proposition oppose son veto à une proposition à l'état `open` ou `voting`, en le motivant (`POST /api/v1/proposals/{id}/veto`). La proposition passe à `vetoed`. Le détenteur peut retirer un veto actif (`DELETE`).
+2. **Escalade.** Seul l'auteur de la proposition peut faire escalader un veto actif (`POST /api/v1/proposals/{id}/veto/escalation`).
+3. **Vote d'escalade.** Dans les 48 heures suivant l'escalade, les détenteurs du droit de veto du domaine concerné votent pour annuler ou maintenir le veto (`POST /api/v1/proposals/{id}/veto/escalation/vote` avec `{"overturn": true}` ou `false`). Dès qu'au moins deux tiers des détenteurs du droit de veto de ce domaine ont voté l'annulation, le veto est levé et la proposition revient à `voting` si sa fenêtre de vote est encore ouverte, sinon à `open`.
 
 ## Journaux d'audit
 
-Toutes les actions de gouvernance sont enregistrées dans le journal d'audit :
-
-- Création, soumission et archivage de propositions
-- Votes exprimés (qui, quand, quoi)
-- Enregistrements de décisions
-- Événements de veto et escalades
-- Changements de configuration
+Les actions de gouvernance, comme les modifications de propositions et de configuration, sont écrites dans `governance_audit_logs` avec l'acteur, l'action, la ressource ainsi que les anciennes et nouvelles valeurs :
 
 ```bash
-# Consulter les journaux d'audit de gouvernance
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/governance/audit-logs
+  "http://localhost:8081/api/v1/governance/audit-logs?project_id=<project_uuid>"
 ```
+
+Filtres : `project_id`, `action`, `resource_type`, `actor_id`, `start_at`, `end_at`, plus `page` et `per_page`.
 
 ## Domaines de décision
 
-Les décisions peuvent être catégorisées en domaines (ex. "Architecture", "Processus", "Outillage") pour une meilleure organisation et filtrage. Les domaines sont configurés par espace de travail.
+Les domaines de décision classent les propositions par projet (par exemple « architecture » ou « processus »). Les droits de veto et les scores de confiance sont rattachés à des domaines. Les domaines se gèrent sous `/api/v1/projects/{project_id}/domains`.
 
 ## Étapes suivantes
 
-- [Scores de confiance](./trust-scores) -- Comment les scores de confiance influencent le poids des votes
-- [Propositions](./proposals) -- Créer des propositions qui vont au vote
-- [Vue d'ensemble de la gouvernance](./index) -- Référence complète du module de gouvernance
+- [Scores de confiance](./trust-scores) -- Comment les poids de vote sont calculés
+- [Propositions](./proposals) -- Le cycle de vie d'une proposition
+- [Vue d'ensemble de la gouvernance](./index) -- Tous les modules de gouvernance

@@ -1,137 +1,152 @@
 ---
 title: Démarrage rapide
-description: "Démarrer Sylvode et créer votre premier espace de travail, projet et problèmes en 5 minutes."
+description: Démarrer Sylvode, créer le premier administrateur, puis votre premier espace de travail, projet et problèmes.
 ---
 
 # Démarrage rapide
 
-Ce guide vous accompagne dans la configuration de Sylvode et la création de votre premier espace de travail, projet et problèmes. Il suppose que vous avez déjà effectué l'[installation](./installation).
+Ce guide vous accompagne dans le démarrage de Sylvode et la création de votre premier espace de travail, projet et problèmes. Il suppose que vous avez effectué l'[installation](./installation) avec Docker Compose, de sorte que l'API est publiée sur `http://localhost:8081` et l'interface web sur `http://localhost:3000`.
 
 ## Étape 1 : Démarrer Sylvode
 
-Si ce n'est pas déjà fait, démarrez les services :
+Depuis le répertoire du dépôt :
 
 ```bash
-cd sylvode
-docker-compose up -d
+bash scripts/start.sh
 ```
 
-Attendez que tous les services soient sains :
+Le script attend que l'API, le serveur MCP et le frontend répondent, puis affiche les URL des services et la sortie de `docker compose ps`. Vous pouvez revérifier les services à tout moment :
 
 ```bash
-docker-compose ps
+docker compose ps
 ```
 
-## Étape 2 : Enregistrer votre compte administrateur
+## Étape 2 : Créer le premier administrateur
 
-Ouvrez http://localhost:3000 dans votre navigateur. Cliquez sur **S'inscrire** et créez votre compte.
+L'interface web dispose d'une page de connexion mais pas de page d'inscription. Tant que la base de données ne contient aucun utilisateur, `POST /api/v1/auth/register` crée le premier compte sans authentification et lui attribue le rôle système `admin` :
 
-::: tip Le premier utilisateur est administrateur
-Le premier utilisateur enregistré reçoit automatiquement le rôle **administrateur**. Cet utilisateur peut gérer tous les espaces de travail, projets et paramètres système.
+```bash
+curl -X POST http://localhost:8081/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@example.com",
+    "name": "Admin",
+    "password": "a-long-password"
+  }'
+```
+
+`email`, `name` et `password` sont obligatoires, et le mot de passe doit comporter au moins 8 caractères.
+
+::: warning Seul le premier compte est ouvert
+Dès qu'un utilisateur existe, le même point de terminaison exige le jeton bearer d'un administrateur système et crée des comptes `user` ordinaires. Créez le premier compte avant que l'API ne soit accessible à qui que ce soit d'autre. Les administrateurs créent les comptes suivants dans l'interface web, sous **Admin → Users**.
 :::
 
-## Étape 3 : Créer un espace de travail
+Pour disposer plutôt d'une démo pré-remplie, `scripts/bootstrap-restaurant-demo.sh` crée un compte de démonstration, un espace de travail, un projet `restaurant_ordering_default` avec des enregistrements d'exemple, et un jeton bot d'espace de travail. Il refuse les URL d'API non locales sauf si `OPENPR_DEMO_ALLOW_REMOTE=1` est défini.
 
-Après connexion, créez votre premier espace de travail :
+## Étape 3 : Se connecter et créer un espace de travail
 
-1. Cliquez sur **Créer un espace de travail** sur le tableau de bord.
-2. Entrez un nom (ex. "Mon équipe") et un slug (ex. "mon-equipe").
-3. Cliquez sur **Créer**.
+Ouvrez `http://localhost:3000`, connectez-vous avec le compte de l'étape 2 et créez un espace de travail :
 
-Un espace de travail est le conteneur de niveau supérieur pour tous vos projets et membres.
+1. Ouvrez **Workspace** et choisissez de créer un espace de travail.
+2. Saisissez un nom. Le slug est généré à partir du nom et peut être modifié.
+3. Confirmez.
+
+Un espace de travail est le conteneur de niveau supérieur pour les projets, les membres, les étiquettes et les jetons bot. L'utilisateur qui le crée en devient le **propriétaire**.
 
 ## Étape 4 : Créer un projet
 
-Dans votre espace de travail :
+Dans l'espace de travail, créez un projet :
 
-1. Cliquez sur **Nouveau projet**.
-2. Entrez un nom (ex. "API Backend") et une clé de projet (ex. "API"). La clé est utilisée comme préfixe pour les identifiants de problèmes (ex. API-1, API-2).
-3. Cliquez sur **Créer**.
+1. Saisissez un nom et une clé de projet (par exemple `API`). La clé ne peut contenir que des lettres majuscules et des chiffres.
+2. Choisissez un type de projet.
+3. Confirmez.
+
+Les identifiants de problèmes combinent la clé du projet et un numéro de séquence propre au projet, par exemple `API-1`, `API-2`.
 
 ## Étape 5 : Créer des problèmes
 
-Naviguez vers votre projet et créez des problèmes :
-
-1. Cliquez sur **Nouveau problème**.
-2. Entrez un titre et une description.
-3. Définissez l'état (backlog, todo, in_progress ou done).
-4. Optionnellement, définissez la priorité (low, medium, high, urgent), le responsable et les étiquettes.
-5. Cliquez sur **Créer**.
-
-Les problèmes peuvent également être créés via l'API ou le serveur MCP :
+Ouvrez le projet et créez un problème avec un titre et, en option, une description, un état, une priorité, un responsable et une date d'échéance. Les problèmes peuvent aussi être créés via l'API REST :
 
 ```bash
-# Créer un problème via l'API REST
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your_token>" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
-    "title": "Configurer le pipeline CI",
+    "title": "Set up CI pipeline",
     "state": "todo",
     "priority": "high"
   }'
 ```
 
-## Étape 6 : Configurer le tableau kanban
+L'`access_token` est renvoyé par `POST /api/v1/auth/login` (voir [Authentification](../api/authentication)). Si `state` est omis, l'état par défaut du projet est utilisé ; si `priority` est omis, la priorité vaut `medium`.
 
-Naviguez vers la vue **Tableau** dans votre projet. Les problèmes sont organisés en colonnes par état :
+## Étape 6 : Utiliser le tableau kanban
 
-| Colonne | État | Description |
-|---------|------|-------------|
-| Backlog | `backlog` | Idées et travaux futurs |
-| À faire | `todo` | Planifié pour le cycle actuel |
-| En cours | `in_progress` | Activement en cours de traitement |
-| Terminé | `done` | Travail complété |
+Ouvrez la vue **Board** du projet. Les problèmes sont répartis en une colonne par état du workflow. Avec le workflow intégré, ce sont :
 
-Faites glisser les problèmes entre les colonnes pour mettre à jour leur état.
+| Colonne | État |
+|--------|-------|
+| Backlog | `backlog` |
+| Todo | `todo` |
+| In Progress | `in_progress` |
+| Done | `done` |
 
-## Étape 7 : Inviter des membres de l'équipe
+Les projets peuvent utiliser un workflow personnalisé à la place ; voir [États du workflow](../issues/workflow).
 
-Allez dans **Paramètres de l'espace de travail** > **Membres** :
+## Étape 7 : Ajouter des membres de l'équipe
 
-1. Cliquez sur **Inviter un membre**.
-2. Entrez l'adresse e-mail.
-3. Sélectionnez un rôle : **Propriétaire**, **Admin** ou **Membre**.
+Les membres sont des comptes utilisateur existants. Ouvrez **Workspace → Members**, recherchez un utilisateur, choisissez un rôle et ajoutez-le.
 
-| Rôle | Permissions |
-|------|------------|
-| Propriétaire | Accès complet, peut supprimer l'espace de travail |
-| Admin | Gérer les projets, membres, paramètres |
-| Membre | Créer et gérer les problèmes, commentaires |
+| Rôle | Mode d'attribution |
+|------|--------------|
+| `owner` | Le créateur de l'espace de travail. Le rôle du propriétaire ne peut pas être modifié. |
+| `admin` | Choisi lors de l'ajout ou de la modification d'un membre. Les admins gèrent les membres et les paramètres de l'espace de travail. |
+| `member` | Choisi lors de l'ajout ou de la modification d'un membre. |
 
-## Étape 8 : Connecter les assistants IA (Optionnel)
+Voir [Membres et permissions](../workspace/members) pour les règles exactes.
 
-Configurez le serveur MCP pour permettre aux assistants IA de gérer vos projets :
+## Étape 8 : Connecter un assistant IA (optionnel)
 
-1. Allez dans **Paramètres de l'espace de travail** > **Jetons Bot**.
-2. Créez un nouveau jeton bot. Il aura le préfixe `opr_`.
-3. Configurez votre assistant IA avec le jeton.
+1. Créez un jeton bot pour le transport MCP stdio. Un jeton bot est lié au transport par lequel il est utilisé, et les jetons créés dans l'interface web sont destinés à un usage REST direct ; créez donc celui-ci avec l'API, en tant que propriétaire ou admin de l'espace de travail :
 
-Exemple de configuration Claude Desktop :
+   ```bash
+   curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer <access_token>" \
+     -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+   ```
 
-```json
-{
-  "mcpServers": {
-    "sylvode": {
-      "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
-    }
-  }
-}
-```
+   La réponse contient le `token` brut une seule fois ; copiez-le.
+2. Placez le jeton et l'ID de l'espace de travail dans la section `[mcp]` d'un fichier de configuration Sylvode :
 
-L'assistant IA peut maintenant lister les projets, créer des problèmes, gérer les sprints et plus encore via 34 outils MCP.
+   ```toml
+   [mcp]
+   api_url = "http://localhost:8081"
+   bot_token = "opr_your_token_here"
+   workspace_id = "your-workspace-uuid"
+   ```
+
+3. Pointez votre client MCP vers le binaire `mcp-server` avec ce fichier. Pour Claude Desktop :
+
+   ```json
+   {
+     "mcpServers": {
+       "sylvode": {
+         "command": "/path/to/mcp-server",
+         "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+       }
+     }
+   }
+   ```
+
+Le binaire `mcp-server` ne lit aucune variable d'environnement, il n'y a donc pas de bloc `env` ; utilisez un chemin absolu, car c'est le client qui décide du répertoire de travail. L'assistant peut alors lister les projets, créer des problèmes, gérer les sprints et appeler les autres outils MCP. Voir [Serveur MCP](../mcp-server/) pour les transports HTTP et SSE.
 
 ## Et ensuite ?
 
-- [Gestion des espaces de travail](../workspace/) -- En savoir plus sur l'organisation des espaces de travail et les rôles des membres
-- [Problèmes & Workflow](../issues/) -- Approfondissement du suivi des problèmes et de la gestion des états
-- [Planification de sprints](../issues/sprints) -- Configurer les cycles de sprints
-- [Centre de gouvernance](../governance/) -- Activer les propositions, le vote et les scores de confiance
-- [Référence API](../api/) -- Intégrer avec des outils externes
-- [Serveur MCP](../mcp-server/) -- Référence complète des outils MCP pour les assistants IA
+- [Gestion des espaces de travail](../workspace/) -- Espaces de travail, projets et membres
+- [Problèmes et workflow](../issues/) -- Champs et états des problèmes
+- [Planification de sprints](../issues/sprints) -- Sprints
+- [Centre de gouvernance](../governance/) -- Propositions, vote et scores de confiance
+- [Référence API](../api/) -- API REST
+- [Serveur MCP](../mcp-server/) -- Transports et outils MCP
+- [CLI](../cli/) -- L'outil en ligne de commande `sylvode`

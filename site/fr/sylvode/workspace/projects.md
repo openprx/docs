@@ -1,74 +1,77 @@
 ---
 title: Gestion des projets
-description: "Les projets organisent les problèmes, sprints et étiquettes dans un espace de travail. Apprenez à créer et gérer des projets dans Sylvode."
+description: Les projets organisent les problèmes, sprints, formulaires et la gouvernance au sein d'un espace de travail. Apprenez à créer et gérer des projets dans Sylvode.
 ---
 
 # Gestion des projets
 
-Un **projet** existe dans un espace de travail et sert de conteneur pour les problèmes, sprints, étiquettes et propositions de gouvernance. Chaque projet a une **clé** unique (ex. `API`, `FRONT`, `OPS`) qui préfixe les identifiants de problèmes.
+Un **projet** se trouve dans un espace de travail et contient des problèmes, des sprints, des formulaires, des ressources et des propositions de gouvernance. Chaque projet a une **clé** (par exemple `API`, `FRONT`, `OPS2`) qui préfixe les identifiants de ses problèmes.
 
 ## Créer un projet
 
-Naviguez vers votre espace de travail et cliquez sur **Nouveau projet** :
+Dans votre espace de travail, ouvrez **Projects** et créez un projet :
 
 | Champ | Requis | Description | Exemple |
 |-------|--------|-------------|---------|
-| Nom | Oui | Nom d'affichage | "API Backend" |
-| Clé | Oui | Préfixe de 2-5 caractères pour les problèmes | "API" |
-| Description | Non | Résumé du projet | "API REST et logique métier" |
+| Nom | Oui | Nom d'affichage | « Backend API » |
+| Clé | Oui | Lettres majuscules et chiffres uniquement | « API » |
+| Type de projet | Non | Type de scénario, par exemple `code_project` | `code_project` |
+| Description | Non | Résumé du projet | « API REST et logique métier » |
 
-La clé doit être unique dans l'espace de travail et détermine les identifiants de problèmes : `API-1`, `API-2`, etc.
+Les identifiants de problèmes combinent la clé et un numéro de séquence propre au projet : `API-1`, `API-2`, etc.
 
-## Tableau de bord du projet
+Un projet peut aussi être créé à partir d'un modèle de scénario (`scenario_template_key`), qui installe son workflow, ses formulaires et ses ressources ; `GET /api/v1/scenario-templates` en donne la liste.
 
-Chaque projet fournit :
+## Vues du projet
 
-- **Tableau** -- Vue kanban avec colonnes glisser-déposer (Backlog, À faire, En cours, Terminé).
-- **Problèmes** -- Vue liste avec filtrage, tri et recherche plein texte.
-- **Sprints** -- Planification de sprints et gestion des cycles. Voir [Sprints](../issues/sprints).
-- **Étiquettes** -- Étiquettes limitées au projet pour la catégorisation. Voir [Étiquettes](../issues/labels).
-- **Paramètres** -- Nom du projet, clé, description et paramètres des membres.
+L'interface web propose ces vues pour chaque projet :
 
-## Comptage des problèmes
-
-La vue d'ensemble du projet affiche les comptages de problèmes par état :
-
-| État | Description |
-|------|-------------|
-| Backlog | Idées et travaux futurs |
-| À faire | Planifié pour le cycle actuel |
-| En cours | Activement en cours de traitement |
-| Terminé | Travail complété |
+- **Issues** -- vue en liste avec filtres et recherche.
+- **Board** -- vue kanban avec une colonne par état du workflow.
+- **Cycles** -- planification des sprints. Voir [Sprints](../issues/sprints).
+- **Forms** -- les formulaires métier universels et leurs enregistrements.
 
 ## Référence API
 
 ```bash
-# Lister les projets dans un espace de travail
+# List projects in a workspace
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 
-# Créer un projet
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/projects \
+# Create a project
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/projects \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"name": "API Backend", "key": "API"}'
+  -d '{"name": "Backend API", "key": "API"}'
 
-# Obtenir un projet avec les comptages de problèmes
+# Get a project
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects/<project_id>
+  http://localhost:8081/api/v1/projects/<project_id>
 ```
+
+| Méthode | Point de terminaison | Description |
+|---------|----------------------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/projects` | Créer un projet (`key`, `name` ; facultatifs : `description`, `type_key`, `type_settings`, `scenario_template_key`) |
+| GET | `/api/v1/workspaces/{workspace_id}/projects` | Lister les projets |
+| GET | `/api/v1/projects/{id}` | Obtenir un projet |
+| PUT | `/api/v1/projects/{id}` | Modifier un projet |
+| DELETE | `/api/v1/projects/{id}` | Supprimer un projet |
+| GET | `/api/v1/export/project/{id}` | Exporter un projet |
+| POST | `/api/v1/workspaces/{workspace_id}/import/project` | Importer un projet |
 
 ## Outils MCP
 
-| Outil | Paramètres | Description |
-|-------|-----------|-------------|
-| `projects.list` | -- | Lister tous les projets dans l'espace de travail |
-| `projects.get` | `project_id` | Obtenir les détails du projet avec les comptages de problèmes |
-| `projects.create` | `key`, `name` | Créer un nouveau projet |
-| `projects.update` | `project_id` | Mettre à jour le nom ou la description |
+| Outil | Paramètres requis | Description |
+|-------|-------------------|-------------|
+| `projects.list` | -- | Lister les projets de l'espace de travail du bot |
+| `projects.get` | `project_id` | Obtenir les détails d'un projet |
+| `projects.create` | `key`, `name` | Créer un projet |
+| `projects.update` | `project_id` | Modifier le nom, la clé, la description ou le type |
 | `projects.delete` | `project_id` | Supprimer un projet |
+
+La CLI `sylvode` propose `projects list`, `projects get <ID>` et `projects create --key <KEY> --name <NAME>` ; voir [CLI](../cli/).
 
 ## Étapes suivantes
 
 - [Problèmes](../issues/) -- Créer et gérer des problèmes dans les projets
-- [Membres](./members) -- Gérer l'accès aux projets via les rôles de l'espace de travail
+- [Membres](./members) -- Rôles de l'espace de travail
