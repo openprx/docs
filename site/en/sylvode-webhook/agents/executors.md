@@ -2,11 +2,13 @@
 
 This page documents all 5 executor types in detail, including their configuration fields, behavior, and examples.
 
+No executor goes through a shell: every command is started directly with its arguments, so `command` must name a single executable (a path, or a name found on the service's `PATH`) and cannot carry extra arguments or shell syntax.
+
 ## openclaw
 
-Sends notifications through messaging platforms (Signal, Telegram) via the OpenClaw CLI tool.
+Sends notifications through messaging platforms (for example Signal or Telegram) via the OpenClaw CLI.
 
-**How it works:** Constructs a shell command that invokes the OpenClaw binary with `--channel`, `--target`, and `--message` arguments.
+**How it works:** Runs `{command} --channel {channel} --target {target} --message {message}`, where `{message}` is the rendered [`message_template`](index.md#message-templates). The subprocess times out after `runtime.http_timeout_secs` or 60 seconds, whichever is larger.
 
 **Configuration:**
 
@@ -18,43 +20,45 @@ agent_type = "openclaw"
 message_template = "[{project}] {key}: {title}"
 
 [agents.openclaw]
-command = "/usr/local/bin/openclaw"   # Path to the OpenClaw binary
-channel = "signal"                     # Channel: "signal" or "telegram"
-target = "+1234567890"                 # Phone number, group ID, or channel name
+command = "/usr/local/bin/openclaw"   # The OpenClaw executable
+channel = "signal"                     # Passed as --channel
+target = "+1234567890"                 # Passed as --target
 ```
 
 **Fields:**
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `command` | Yes | Path to the OpenClaw CLI binary |
-| `channel` | Yes | Messaging channel (`signal`, `telegram`) |
-| `target` | Yes | Recipient identifier (phone number, group ID, etc.) |
+| `command` | Yes | The OpenClaw executable |
+| `channel` | Yes | Value of `--channel`, passed through unchanged |
+| `target` | Yes | Value of `--target` (phone number, group ID, etc.) |
+
+**Result:** `ok: <stdout>` on exit code 0, `error: <stderr>` on a non-zero exit code, `exec_error: <reason>` when the process could not be started or timed out.
 
 ---
 
 ## openprx
 
-Sends messages via the OpenPRX messaging infrastructure. Supports two modes: HTTP API (Signal daemon) or CLI command.
+Sends messages via the OpenPRX messaging infrastructure. Supports two modes: HTTP API (Signal daemon) or CLI command. When `signal_api` is set it is used and `command` is ignored.
 
-**Mode 1: Signal API (preferred)**
+**Mode 1: Signal API**
 
-Sends a JSON POST to a signal-cli REST API daemon:
+Sends a JSON POST to a Signal daemon HTTP API:
 
 ```toml
 [[agents]]
 id = "my-openprx"
 name = "OpenPRX Signal"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
-signal_api = "http://127.0.0.1:8686"  # signal-cli REST API base URL
-account = "+1234567890"                 # Sender phone number
+signal_api = "http://127.0.0.1:8686"  # Signal daemon HTTP API base URL
+account = "+1234567890"                 # Sender account, part of the URL path
 target = "+0987654321"                  # Recipient phone number or UUID
-channel = "signal"                      # Default: "signal"
 ```
 
-The HTTP request sent to the Signal API:
+The HTTP request sent to the Signal API (timeout `runtime.http_timeout_secs`):
 
 ```
 POST {signal_api}/api/v1/send/{account}
@@ -66,13 +70,15 @@ Content-Type: application/json
 }
 ```
 
+A trailing `/` on `signal_api` is removed; a missing `account` leaves that path segment empty.
+
 **Mode 2: CLI command**
 
-Falls back to executing a shell command if `signal_api` is not set:
+Used when `signal_api` is not set. Runs `{command} --channel {channel} --target {target} --message {message}`, with the same timeout rule as `openclaw`:
 
 ```toml
 [agents.openprx]
-command = "openprx message send"
+command = "/usr/local/bin/openprx-send"
 channel = "signal"
 target = "+0987654321"
 ```
@@ -82,29 +88,31 @@ target = "+0987654321"
 | Field | Required | Description |
 |-------|----------|-------------|
 | `signal_api` | No | Signal daemon HTTP API base URL |
-| `account` | No | Account phone number (used with `signal_api`) |
+| `account` | No | Sender account (used with `signal_api`) |
 | `target` | Yes | Recipient phone number or UUID |
-| `channel` | No | Channel name (default: `signal`) |
-| `command` | No | CLI command (fallback when `signal_api` is not set) |
+| `channel` | No | Value of `--channel` in CLI mode (default: `signal`) |
+| `command` | No | Executable used when `signal_api` is not set |
 
-At least one of `signal_api` or `command` must be provided.
+If neither `signal_api` nor `command` is set, the dispatch result is `openprx config needs either signal_api or command`.
+
+**Result:** `ok` on success; `error: <status> <body>` for a non-2xx API response, `error: <reason>` for a failed request or a non-zero exit code; `exec_error: <reason>` when the command could not be started or timed out.
 
 ---
 
 ## webhook
 
-Forwards the full webhook payload as-is to an HTTP endpoint. Useful for integrating with Slack, Discord, custom APIs, or chaining to another webhook service.
+Forwards the webhook payload to an HTTP endpoint. Useful for chaining to another webhook receiver or a custom API.
 
-**How it works:** Sends a JSON POST to the configured URL with the original payload. Optionally signs outbound requests with HMAC-SHA256.
+**How it works:** Sends a JSON `POST` to the configured URL with the parsed payload as the body (timeout `runtime.http_timeout_secs`). The body is re-serialized, so it carries the same JSON but not necessarily the same bytes as the delivery that came in (object keys come out in alphabetical order). `message_template` is not used. Requests are not retried.
 
 ```toml
 [[agents]]
-id = "slack-forward"
-name = "Slack Forwarder"
+id = "hook-forward"
+name = "Hook Forwarder"
 agent_type = "webhook"
 
 [agents.webhook]
-url = "https://hooks.slack.com/services/T.../B.../xxx"
+url = "https://hooks.example.com/sylvode"
 secret = "outbound-signing-secret"  # Optional: sign outbound requests
 ```
 
@@ -113,17 +121,19 @@ secret = "outbound-signing-secret"  # Optional: sign outbound requests
 | Field | Required | Description |
 |-------|----------|-------------|
 | `url` | Yes | Destination URL |
-| `secret` | No | HMAC-SHA256 secret for outbound signature (sent as `X-Webhook-Signature` header) |
+| `secret` | No | HMAC-SHA256 secret for the outbound signature |
 
-When `secret` is set, the outbound request includes an `X-Webhook-Signature: sha256=...` header computed over the JSON body, allowing the receiving end to verify authenticity.
+When `secret` is set, the request carries `X-Webhook-Signature: sha256=<hex>`, an HMAC-SHA256 over the exact body that is sent, so the receiver can verify it.
+
+**Result:** `webhook: <status>` with the target's HTTP status, for example `webhook: 200 OK` (any status, including `4xx` and `5xx`, is reported this way), or `webhook_error: <reason>` when the request could not be sent.
 
 ---
 
 ## custom
 
-Executes an arbitrary shell command, passing the formatted message as an argument. Useful for custom integrations, logging, or triggering external scripts.
+Runs a command with the rendered message as its last argument. Useful for custom integrations, logging, or triggering external scripts.
 
-**How it works:** Runs `sh -c '{command} "{message}"'` where `{message}` is the rendered template with special characters escaped.
+**How it works:** Runs `{command} {args...} {message}`, where `{message}` is the rendered [`message_template`](index.md#message-templates), passed as one argument without any shell quoting or escaping. Entries in `args` are passed literally; placeholders in them are not replaced. The timeout rule is the same as for `openclaw`.
 
 ```toml
 [[agents]]
@@ -134,42 +144,52 @@ message_template = "{event} | {key} | {title}"
 
 [agents.custom]
 command = "/usr/local/bin/log-event.sh"
-args = ["--format", "json"]  # Optional additional arguments
+args = ["--format", "text"]  # Optional arguments placed before the message
 ```
 
 **Fields:**
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `command` | Yes | Path to the executable or shell command |
-| `args` | No | Additional command-line arguments |
+| `command` | Yes | The executable to run |
+| `args` | No | Arguments placed before the message |
 
-**Security note:** The custom executor runs shell commands. Make sure the command path is trusted and not user-controllable.
+**Result:** the command's stdout, whatever its exit code; `custom_error: <reason>` when it could not be started or timed out.
+
+**Security note:** The command runs with the service's privileges and receives text taken from the payload as an argument. Make sure the executable is trusted and handles that input safely.
 
 ---
 
 ## cli
 
-Executes AI coding agents to process issues. This is the most powerful executor type, designed for automated code generation and issue resolution.
+Runs an AI coding agent on the issue. This is the most powerful executor type, designed for automated code changes and issue resolution.
 
-**Requires:** `features.cli_enabled = true` in configuration. Blocked when `OPENPR_WEBHOOK_SAFE_MODE=1`.
+**Requires:** `features.cli_enabled = true`. Blocked when `SYLVODE_WEBHOOK_SAFE_MODE` is on; then the result is `cli disabled by feature flag or safe mode`.
 
 **Supported executors (whitelist):**
 
-| Executor | Binary | Command Pattern |
-|----------|--------|-----------------|
-| `codex` | `codex` | `codex exec --full-auto "{prompt}"` |
-| `claude-code` | `claude` | `claude --print --permission-mode bypassPermissions [--mcp-config path] "{prompt}"` |
-| `opencode` | `opencode` | `opencode run "{prompt}"` |
+| Executor | Binary | Command |
+|----------|--------|---------|
+| `codex` | `codex` | `codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check <prompt>` |
+| `claude-code` | `claude` | `claude -p <prompt> --permission-mode bypassPermissions [--mcp-config <mcp_config_path>]` |
+| `opencode` | `opencode` | `opencode run <prompt>` |
 
-Any executor not in this whitelist is rejected.
+Any other executor is rejected with `executor not allowed: <name>`. The prompt is passed as a single argument. The process runs with stdin closed, in `workdir` (or the service's working directory), with `env_vars` added and `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` removed from its environment. These commands skip the agents' own approval prompts and sandboxes, so run the service under an account that may change `workdir`.
+
+**Execution:** For a delivery to `POST /webhook`, the agent is started in the background and the HTTP response returns at once with a result such as:
+
+```
+cli agent spawned in background run_id=run-1791211547677 issue_id=42 executor=codex
+```
+
+The run ends as `success` (exit code 0), `failed` (non-zero exit code, or the process could not be started) or `timeout` (still running after `timeout_secs`; the process is killed). The outcome is logged as `CLI agent completed` or `CLI agent failed` and, when enabled, reported through the callback. `runtime.cli_max_concurrency` limits only tasks that come through the [tunnel](../tunnel/index.md).
 
 **Configuration:**
 
 ```toml
 [features]
 cli_enabled = true
-callback_enabled = true  # Required for state transitions
+callback_enabled = true  # Required for callbacks and state transitions
 
 [[agents]]
 id = "my-coder"
@@ -180,144 +200,202 @@ agent_type = "cli"
 executor = "claude-code"               # One of: codex, claude-code, opencode
 workdir = "/opt/projects/backend"      # Working directory for the CLI tool
 timeout_secs = 900                     # Timeout in seconds (default: 900)
-max_output_chars = 12000               # Max chars to capture from stdout/stderr (default: 12000)
+max_output_chars = 12000               # Characters kept from the end of stdout/stderr (default: 12000)
 prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 
-# State transitions (requires callback_enabled)
-update_state_on_start = "in_progress"  # Set issue state when task starts
-update_state_on_success = "done"       # Set issue state on success
-update_state_on_fail = "todo"          # Set issue state on failure/timeout
+# State transitions (requires callback_enabled and callback_url)
+update_state_on_start = "in_progress"  # Set issue state when the task starts
+update_state_on_success = "done"       # Set issue state on success (see the lifecycle below)
+update_state_on_fail = "todo"          # Set issue state on failure or timeout
 
 # Callback configuration
-callback = "mcp"                       # Callback mode: "mcp" or "api"
+callback = "mcp"                       # Callback mode: "mcp" (default) or "api"
 callback_url = "http://127.0.0.1:8090/mcp/rpc"
-callback_token = "bearer-token"        # Optional Bearer token for callback
+callback_token = "opr_xxx"             # Sent as Authorization: Bearer <token>
 
-# MCP closed-loop (v0.3.0+)
-skip_callback_state = true             # Skip callback state updates (AI manages via MCP)
-# mcp_instructions = "..."            # Custom MCP tool instructions (overrides default)
+# MCP closed loop
+skip_callback_state = false            # true: callbacks never set the issue state
+# mcp_instructions = "..."            # Custom MCP instructions (overrides default)
 # mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config path
 
-# Per-agent environment variables
-[agents.cli.env_vars]
-OPENPR_API_URL = "http://localhost:3000"
-OPENPR_BOT_TOKEN = "opr_xxx"
-OPENPR_WORKSPACE_ID = "e5166fd1-..."
+# Extra environment variables for the executor subprocess
+# [agents.cli.env_vars]
+# HTTPS_PROXY = "http://proxy.internal:3128"
 ```
 
 **Fields:**
 
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
-| `executor` | Yes | -- | CLI tool name (`codex`, `claude-code`, `opencode`) |
-| `workdir` | No | -- | Working directory |
-| `timeout_secs` | No | 900 | Process timeout |
-| `max_output_chars` | No | 12000 | Output tail capture limit |
-| `prompt_template` | No | `Fix issue {issue_id}: {title}\nContext: {reason}` | Prompt sent to the CLI tool |
-| `update_state_on_start` | No | -- | Issue state on task start |
-| `update_state_on_success` | No | -- | Issue state on success |
-| `update_state_on_fail` | No | -- | Issue state on failure or timeout |
-| `callback` | No | `mcp` | Callback protocol (`mcp` or `api`) |
-| `callback_url` | No | -- | URL to send callbacks to |
-| `callback_token` | No | -- | Bearer token for callback auth |
-| `skip_callback_state` | No | `false` | Skip state updates in callbacks (when AI manages state via MCP) |
-| `mcp_instructions` | No | built-in | Custom MCP tool instructions appended to the prompt |
-| `mcp_config_path` | No | -- | Path to MCP config file (passed to claude-code via `--mcp-config`) |
-| `env_vars` | No | `{}` | Extra environment variables injected into the executor subprocess |
+| `executor` | Yes | -- | `codex`, `claude-code` or `opencode` |
+| `workdir` | No | service working directory | Working directory of the process |
+| `timeout_secs` | No | `900` | Process timeout in seconds |
+| `max_output_chars` | No | `12000` | Characters kept from the end of stdout and of stderr |
+| `prompt_template` | No | see below | Prompt passed to the CLI tool |
+| `update_state_on_start` | No | -- | Issue state sent with the start callback |
+| `update_state_on_success` | No | -- | Issue state sent with a success callback |
+| `update_state_on_fail` | No | -- | Issue state sent with a failure or timeout callback |
+| `callback` | No | `mcp` | Callback mode (`mcp` or `api`) |
+| `callback_url` | No | -- | Callback URL; no callback is sent without it |
+| `callback_token` | No | -- | Bearer token for the callback |
+| `skip_callback_state` | No | `false` | Never send a state with callbacks (the AI manages state via MCP) |
+| `mcp_instructions` | No | built-in | MCP instructions appended to the prompt |
+| `mcp_config_path` | No | -- | MCP config file passed to `claude-code` via `--mcp-config` |
+| `env_vars` | No | `{}` | Extra environment variables for the executor subprocess |
 
-**Prompt template placeholders (cli-specific):**
+**Prompt template placeholders:**
 
-| Placeholder | Source |
-|-------------|--------|
-| `{issue_id}` | `payload.data.issue.id` |
-| `{title}` | `payload.data.issue.title` |
-| `{reason}` | `payload.bot_context.trigger_reason` |
+| Placeholder | Source | If missing |
+|-------------|--------|------------|
+| `{issue_id}` | `data.issue.id`, then `payload.issue_id`, `issue_id`, or `reference_id` when `reference_type` is `work_item` | `unknown` |
+| `{title}` | `data.issue.title`, then `payload.issue_title`, `issue_title`, `title` | `untitled` |
+| `{reason}` | `bot_context.trigger_reason`, then `trigger_kind`, `payload.trigger`, `task_type` | `unknown` |
+| `{event}` | `event`, then the other event sources listed under [Message Templates](index.md#message-templates) | `unknown` |
+| `{project_id}` | `project_id` sources, then `project.id` | `<project_id>` |
+| `{form_id}`, `{form_key}`, `{record_id}` | form fields of the payload | `<form_id>`, `<form_key>`, `<record_id>` |
 
-**Callback payload (MCP mode):**
+Other message placeholders such as `{key}` or `{actor}` are not replaced in prompts. **Always set `prompt_template`:** when it is omitted, the built-in default in the current release is the literal text `Fix issue ISSUE_ID: TITLE` / `Context: REASON`, whose markers are not replaced.
 
-When `callback = "mcp"`, the service sends a JSON-RPC-style POST to `callback_url`:
+**Callbacks:**
+
+A callback is sent only when `features.callback_enabled = true` and `callback_url` is set; otherwise it is skipped silently. A failed callback is logged (`start callback failed: ...` or `final callback failed: ...`) and does not affect the run. Requests use `runtime.http_timeout_secs`.
+
+When `callback = "mcp"`, each callback is one or more JSON-RPC 2.0 `tools/call` requests posted to `callback_url` with `Authorization: Bearer <callback_token>`:
+
+- **Start:** `work_items.update` with `work_item_id` and `state` (only when a start state is set)
+- **Result:** `comments.create` with `work_item_id` and an execution report as `content`, then `work_items.update` when a state applies
+
+A start callback captured from a real run:
 
 ```json
-{
-  "method": "issue.comment",
-  "params": {
-    "issue_id": "42",
-    "run_id": "run-1711234567890",
-    "executor": "claude-code",
-    "status": "success",
-    "summary": "cli execution completed",
-    "exit_code": 0,
-    "duration_ms": 45000,
-    "stdout_tail": "...",
-    "stderr_tail": "...",
-    "state": "done"
-  }
-}
+{"id":1,"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"state":"in_progress","work_item_id":"42"},"name":"work_items.update"}}
 ```
 
+The comment content looks like:
+
+```
+**Agent Execution Report**
+- Executor: codex
+- Status: failed
+- Duration: 1ms
+- Exit code: 1
+
+**Output:**
+<stdout tail>
+
+**Stderr:**
+<stderr tail>
+```
+
+A non-2xx response, a JSON-RPC `error`, or a tool result with `isError: true` counts as a failed callback (JSON and SSE `data:` response bodies are both read).
+
+When `callback = "api"`, the service posts a JSON object to `callback_url` with `Authorization: Bearer <callback_token>` and the headers `X-Sylvode-MCP-Surface: cli` and `X-OpenPR-MCP-Surface: cli` (the legacy header, sent with the same value throughout 1.x). A real result callback:
+
+```json
+{"issue_id":"42","run_id":"run-1791211547677","executor":"codex","status":"failed","summary":"cli execution failed","exit_code":1,"duration_ms":2,"stdout_tail":"fake codex stdout\n","stderr_tail":"fake codex stderr\n","state":"todo"}
+```
+
+A start callback has `"status":"started"`, `"summary":"task started"`, `exit_code` `null` and empty tails. A response body of the form `{"code": <non-zero>, "message": ...}` counts as a failed callback.
+
 **State transition lifecycle:**
+
+For a task that arrives through `POST /webhook`:
 
 ```
 Event received
     |
     v
-[update_state_on_start] --> issue state = "in_progress"
+[update_state_on_start] --> start callback, issue state = "in_progress"
     |
     v
-CLI tool runs (up to timeout_secs)
+CLI tool runs in the background (up to timeout_secs)
     |
-    +-- success --> [update_state_on_success] --> issue state = "done"
+    +-- success --> no callback
     |
-    +-- failure --> [update_state_on_fail] --> issue state = "todo"
+    +-- failure --> [update_state_on_fail] --> result callback, issue state = "todo"
     |
-    +-- timeout --> [update_state_on_fail] --> issue state = "todo"
+    +-- timeout --> [update_state_on_fail] --> result callback, issue state = "todo"
 ```
 
-When `skip_callback_state = true`, all state transitions above are suppressed — the AI agent is expected to manage issue state directly via MCP tools.
+On this path a successful run sends no callback, so `update_state_on_success` is not applied; the agent is expected to report success itself, for example through MCP. For a task that arrives through the [tunnel](../tunnel/index.md), a result callback is sent for every outcome, with `update_state_on_success` on success.
+
+When `skip_callback_state = true`, no callback carries a state: the start callback is not sent, a webhook-path run sends no result callback at all, and a tunnel run still sends its result callback without a state.
 
 ---
 
 ### MCP Closed-Loop Automation
 
-When the AI agent has Sylvode MCP tools available, it can autonomously read full issue context, fix the problem, and write results back — forming a complete closed loop.
+When the AI agent has Sylvode MCP tools available, it can read the full issue context, fix the problem, and write results back itself, forming a closed loop.
 
 **How it works:**
 
 1. sylvode-webhook receives a bot-task webhook event
-2. It builds a prompt from `prompt_template` and appends MCP instructions (default or custom)
-3. The CLI executor runs with injected `env_vars` (e.g., `OPENPR_BOT_TOKEN`)
-4. The AI agent uses MCP tools to read issue details, fix the code, post comments, and update state
-5. The callback reports execution metadata (duration, exit code) but skips state updates
+2. It builds the prompt from `prompt_template` and appends MCP instructions (default or custom)
+3. The CLI executor runs with its own MCP client configuration (for `claude-code`, optionally `mcp_config_path`)
+4. The AI agent uses MCP tools to read issue details, change the code, post comments, and update state
+5. With `skip_callback_state = true`, callbacks never set the issue state, so they do not compete with the agent
 
-**Default MCP instructions** (appended automatically when `mcp_instructions`, `mcp_config_path`, or `env_vars` are configured):
+**When instructions are appended:** when `mcp_instructions`, `mcp_config_path` or a non-empty `env_vars` is configured. The default instructions are:
 
 ```
-1. Call work_items.get with work_item_id="{issue_id}" to read full issue details
-2. Call comments.list with work_item_id="{issue_id}" to read all comments
-3. Call work_items.list_labels with work_item_id="{issue_id}" to read labels
-4. After completing the fix, call comments.create to post a summary
-5. Call work_items.update to set state to "done" if successful
+## MCP Integration
+
+You have Sylvode MCP tools available. Use them to get full issue context before working:
+
+1. Call `work_items.get` with work_item_id="{issue_id}" to read full issue details (title, description, state, priority, assignee)
+2. Call `comments.list` with work_item_id="{issue_id}" to read all comments and discussion
+3. Call `work_items.list_labels` with work_item_id="{issue_id}" to read labels
+
+After completing your work:
+
+4. Call `comments.create` with work_item_id="{issue_id}" to post a summary of what you did
+5. Call `work_items.update` with work_item_id="{issue_id}" and state="done" if the fix is complete
 ```
 
-You can override these with a custom `mcp_instructions` field.
+For a form event (a payload with a form key or form id, or an event starting with `form.` or `print_job.`), a form-oriented default that uses `forms.get`, `form_records.get` and `events.tail` is used instead, and a "Universal Form Context" section is added. When the payload has a project id (a Sylvode delivery always carries `project.id`), a "Project MCP Context" section is added that asks the agent to call `context.get_project` first.
 
-**Environment variables** (`env_vars`):
+You can replace the default with `mcp_instructions`; in it, `{issue_id}`, `{project_id}`, `{form_id}`, `{form_key}`, `{record_id}` and `{event}` are replaced.
 
-Inject per-agent environment variables into the executor subprocess. Useful for providing different API URLs, tokens, or workspace IDs to different agents:
+**MCP setup:**
+
+The Sylvode MCP server reads its API URL, bot token and workspace from the `[mcp]` section of its own configuration file (`api_url`, `bot_token`, `workspace_id`, `transport`, `bind_addr`), not from environment variables. Point the agent's MCP client at it with an absolute path; see `config/sylvode.example.toml` in the [Sylvode repository](https://github.com/openprx/openpr).
+
+For **Codex**, add to `~/.codex/config.toml`:
 
 ```toml
-[agents.cli.env_vars]
-OPENPR_API_URL = "http://localhost:3000"
-OPENPR_BOT_TOKEN = "opr_bot_token_here"
-OPENPR_WORKSPACE_ID = "e5166fd1-..."
+[mcp_servers.sylvode]
+type = "stdio"
+command = "/path/to/mcp-server"
+args = ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+```
+
+For **Claude Code**, add to `~/.claude.json`:
+
+```json
+"sylvode": {
+  "type": "stdio",
+  "command": "/path/to/mcp-server",
+  "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+}
 ```
 
 **MCP config path** (`mcp_config_path`):
 
-For `claude-code` executor, if the agent needs a non-global MCP configuration, specify the path:
+For the `claude-code` executor, a non-global MCP configuration can be given per agent:
 
 ```toml
 mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-This adds `--mcp-config /etc/sylvode-webhook/mcp-config.json` to the claude command.
+This adds `--mcp-config /etc/sylvode-webhook/mcp-config.json` to the `claude` command. For `codex` and `opencode` it only turns on the MCP instructions.
+
+**MCP callbacks:** `callback = "mcp"` needs the MCP server's HTTP transport (`transport = "http"`); its JSON-RPC endpoint is `POST /mcp/rpc` on `bind_addr` (default `127.0.0.1:8090`). Every request on that transport must carry the caller's own bot token, so set `callback_token` to a workspace bot token (`opr_...`).
+
+**Environment variables** (`env_vars`):
+
+Extra variables for the executor subprocess, for example a proxy. They are not a way to configure the Sylvode MCP server.
+
+```toml
+[agents.cli.env_vars]
+HTTPS_PROXY = "http://proxy.internal:3128"
+```

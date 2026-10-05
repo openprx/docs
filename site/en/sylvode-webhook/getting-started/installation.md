@@ -1,9 +1,37 @@
 # Installation
 
+Sylvode Webhook ships as release archives, a container image and source. Every form contains two executables: `sylvode-webhook` and the legacy `openpr-webhook`, which runs the same program and writes one deprecation line to stderr per process (it is not removed before v2.0).
+
 ## Prerequisites
 
-- Rust toolchain (edition 2024 or later)
-- A running Sylvode instance that can send webhook events
+- A running Sylvode instance that can send webhook deliveries to this service
+- To build from source: a Rust toolchain that supports edition 2024 (Rust 1.85 or newer)
+
+## Release Archives
+
+Each release publishes `sylvode-webhook-<platform>.tar.gz` with a matching `.sha256` file for these platforms:
+
+- `linux-amd64`
+- `linux-arm64`
+- `macos-amd64`
+- `macos-arm64`
+
+Each archive contains both the `sylvode-webhook` and the `openpr-webhook` executable. The same archive is also published as `openpr-webhook-<platform>.tar.gz` with its own `.sha256`. Download from the [releases page](https://github.com/openprx/openpr-webhook/releases).
+
+## Container Image
+
+```bash
+docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
+  ghcr.io/openprx/sylvode-webhook:latest
+```
+
+The image runs `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` as a non-root user and exposes port `9090`; the `listen` address in your config must use that port and bind `0.0.0.0` so it is reachable from outside the container. The image also contains `/app/openpr-webhook`, and it is published under the legacy name `ghcr.io/openprx/openpr-webhook` with the same digest. There is no `ENTRYPOINT`, so a compose `command` replaces the whole start command.
+
+The Sylvode repository's `docker-compose.yml` includes this service as `webhook` under the optional compose profile `connectors`. It is published on `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` and mounts the file named by `SYLVODE_WEBHOOK_CONFIG` (default `./config/openpr-webhook.example.toml`):
+
+```bash
+docker compose --profile connectors up -d webhook
+```
 
 ## Build from Source
 
@@ -15,9 +43,9 @@ cd openpr-webhook
 cargo build --release
 ```
 
-The binary is produced at `target/release/sylvode-webhook`.
+The executables are produced at `target/release/sylvode-webhook` and `target/release/openpr-webhook`.
 
-## Dependencies
+### Dependencies
 
 Sylvode Webhook is built on the following core libraries:
 
@@ -25,21 +53,21 @@ Sylvode Webhook is built on the following core libraries:
 |-------|---------|
 | `axum` 0.8 | HTTP server framework |
 | `tokio` 1 | Async runtime |
-| `reqwest` 0.12 | HTTP client for webhook forwarding and callbacks |
-| `hmac` + `sha2` | HMAC-SHA256 signature verification |
+| `reqwest` 0.12 (rustls) | HTTP client for webhook forwarding, the Signal API and callbacks |
+| `hmac` 0.12 + `sha2` 0.10 | HMAC-SHA256 signatures |
 | `toml` 0.8 | Configuration parsing |
-| `tokio-tungstenite` 0.28 | WebSocket client for tunnel mode |
-| `tracing` | Structured logging |
+| `tokio-tungstenite` 0.28 | WebSocket client for the tunnel |
+| `tracing` 0.1 + `tracing-subscriber` 0.3 | Logging |
 
 ## Configuration File
 
-Create a `config.toml` file. The service loads this file at startup. See [Configuration Reference](../configuration/index.md) for the full schema.
+Create a `config.toml` file. The service reads it once at startup. See [Configuration Reference](../configuration/index.md) for the full schema; the repository's `config.example.toml` is a commented starting point.
 
 Minimal example:
 
 ```toml
 [server]
-listen = "0.0.0.0:9000"
+listen = "0.0.0.0:9090"
 
 [security]
 webhook_secrets = ["your-hmac-secret"]
@@ -50,55 +78,95 @@ name = "Notification Bot"
 agent_type = "webhook"
 
 [agents.webhook]
-url = "https://hooks.slack.com/services/..."
+url = "https://hooks.example.com/sylvode"
 ```
+
+`[server]` and `[security]` must both be present; the service refuses to start otherwise.
 
 ## Running
 
 ```bash
-# Default: loads config.toml from the current directory
+# Default: reads config.toml from the current working directory
 ./target/release/sylvode-webhook
 
-# Specify a custom config path
+# Explicit config path
 ./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
+Usage, as printed by `sylvode-webhook --help`:
+
+```
+Sylvode Webhook (formerly OpenPR Webhook): receives Sylvode webhook deliveries and dispatches them to agents.
+
+Usage: sylvode-webhook [CONFIG]
+       sylvode-webhook --help | --version
+
+Arguments:
+  [CONFIG]       Path to the TOML configuration file [default: config.toml]
+
+Options:
+  -h, --help     Print this help and exit
+  -V, --version  Print the version and exit
+
+The legacy executable name openpr-webhook runs the same program and is not removed before v2.0.
+```
+
+`sylvode-webhook --version` prints the name and version, for example `sylvode-webhook 0.3.9`. The service stops cleanly on `SIGINT` or `SIGTERM`.
+
 ## Logging
 
-Logging is controlled by the `RUST_LOG` environment variable. The default level is `openpr_webhook=info`.
+Logs are written to stdout. The filter comes from the `RUST_LOG` environment variable; this service's log target is `sylvode_webhook`, and the default filter is `sylvode_webhook=info`.
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
+RUST_LOG=sylvode_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
+RUST_LOG=sylvode_webhook=trace ./target/release/sylvode-webhook
 ```
+
+Directives for the legacy target `openpr_webhook` are still honoured (rewritten to `sylvode_webhook`) and produce a deprecation line on stderr. A legacy directive that names the same target as a `sylvode_webhook` directive with a different level is refused at startup.
 
 ## Health Check
 
-The service exposes a `GET /health` endpoint that returns `ok` when the server is running:
+`GET /health` returns `200` with the plain-text body `ok` while the server is running:
 
 ```bash
-curl http://localhost:9000/health
+curl http://localhost:9090/health
 # ok
 ```
 
-## Systemd Service (Optional)
+## Running as a Service
 
-For production deployments on Linux:
+### Installer (systemd / launchd)
+
+The repository's installer registers a per-user service:
+
+```bash
+./scripts/install.sh --binary-path /usr/local/bin/sylvode-webhook --config-dir /etc/sylvode-webhook
+./scripts/uninstall.sh
+```
+
+- `--binary-path` defaults to `./sylvode-webhook`, then `./target/release/sylvode-webhook` (the legacy `openpr-webhook` name is tried last).
+- `--config-dir` must contain `config.toml` and becomes the working directory; it defaults to the current directory.
+- On Linux it installs the systemd user unit `~/.config/systemd/user/sylvode-webhook.service` (manage it with `systemctl --user start|enable|stop sylvode-webhook`, logs via `journalctl --user -u sylvode-webhook -f`).
+- On macOS it installs and loads the launch agent `dev.sylvode.webhook` (`~/Library/LaunchAgents/dev.sylvode.webhook.plist`), with logs in `~/Library/Logs/sylvode-webhook.log` and `sylvode-webhook.error.log`.
+- An existing legacy `openpr-webhook.service` or `dev.openpr.webhook` is updated in place under its old name; having both the legacy and the new one installed is an error. The uninstaller removes both names.
+
+### Hand-written systemd unit
 
 ```ini
 [Unit]
-Description=Sylvode Webhook Dispatcher
+Description=Sylvode Webhook Receiver
 After=network.target
 
 [Service]
 Type=simple
 ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
+WorkingDirectory=/etc/sylvode-webhook
 Restart=always
 RestartSec=5
-Environment=RUST_LOG=openpr_webhook=info
+Environment=RUST_LOG=sylvode_webhook=info
 
 [Install]
 WantedBy=multi-user.target
