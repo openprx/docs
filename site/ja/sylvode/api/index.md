@@ -1,23 +1,23 @@
 ---
 title: REST API 概要
-description: "Sylvodeはワークスペース、プロジェクト、イシュー、ガバナンスなどを管理するための包括的なREST APIを公開しています。RustとAxumで構築。"
+description: "Sylvodeはワークスペース、プロジェクト、イシュー、ガバナンス、フォーム、Flowなどを扱うREST APIを/api/v1以下で公開しています。レスポンスエンベロープ、エラーコード、ページネーション、ヘルスチェックについて説明します。"
 ---
 
 # REST API 概要
 
-Sylvodeはすべてのプラットフォーム機能へのプログラムアクセスのために**Rust**と**Axum**で構築されたRESTful APIを提供します。APIはJSONリクエスト/レスポンスフォーマットとJWTベースの認証をサポートします。
+Sylvodeは**Rust**と**Axum**で構築されたREST APIを提供します。すべてのルートは`/api/v1`以下にあり、これに加えてバージョンなしの`/health`と`/ready`があります。リクエストとレスポンスはJSONで、リクエストはJWTアクセストークンまたはワークスペースのボットトークンで認証します。
 
 ## ベースURL
 
 ```
-http://localhost:8080/api
+http://localhost:8081/api/v1
 ```
 
-リバースプロキシ（Caddy/Nginx）の背後のプロダクションデプロイメントでは、APIは通常フロントエンドURLを通じてプロキシされます。
+`8081`は同梱のcomposeスタックが公開するAPIポートであり、API自身のデフォルトのリッスンポートでもあります。フロントエンドのnginxが`/api`をAPIにプロキシするため、フロントエンド経由では同じAPIに`http://localhost:3000/api/v1`でアクセスできます。プロダクションデプロイメントでは通常、フロントエンドのURLを通じて公開します。
 
 ## レスポンスフォーマット
 
-すべてのAPIレスポンスは一貫したJSON構造に従います：
+レスポンスは1種類のJSONエンベロープを使用します。
 
 ### 成功
 
@@ -38,7 +38,11 @@ http://localhost:8080/api
 }
 ```
 
-一般的なエラーコード：
+::: warning HTTPステータス
+エラーはエンベロープ内で報告されます。APIレスポンスのHTTPステータスは成功時もエラー時も`200`なので、HTTPステータスではなく`code`を確認してください。
+:::
+
+エンベロープのエラーコード：
 
 | コード | 意味 |
 |------|---------|
@@ -46,65 +50,76 @@ http://localhost:8080/api
 | 401 | 未認証（トークンがないか無効） |
 | 403 | 禁止（権限不足） |
 | 404 | 見つからない |
-| 500 | 内部サーバーエラー |
+| 409 | 競合（例：登録済みのメールアドレス） |
+| 500 | 内部エラーまたはデータベースエラー |
+
+Flowやその他の新しいエンドポイントは、エラーエンベロープに安定した`error_code`文字列と、必要に応じて`details`オブジェクトを追加します。
 
 ## APIカテゴリ
 
-| カテゴリ | ベースパス | 説明 |
-|----------|-----------|-------------|
-| [認証](./authentication) | `/api/auth/*` | 登録、ログイン、トークンリフレッシュ |
-| プロジェクト | `/api/workspaces/*/projects/*` | CRUD、メンバー、設定 |
-| イシュー | `/api/projects/*/issues/*` | CRUD、割り当て、ラベル、コメント |
-| ボード | `/api/projects/*/board` | カンバンボードの状態 |
-| スプリント | `/api/projects/*/sprints/*` | スプリントCRUDと計画 |
-| ラベル | `/api/labels/*` | ラベルCRUD |
-| 検索 | `/api/search` | フルテキスト検索 |
-| 提案 | `/api/proposals/*` | 作成、投票、提出、アーカイブ |
-| ガバナンス | `/api/governance/*` | 設定、監査ログ |
-| 決定 | `/api/decisions/*` | 決定記録 |
-| 信頼スコア | `/api/trust-scores/*` | スコア、履歴、申請 |
-| 拒否権 | `/api/veto/*` | 拒否権、エスカレーション |
-| AIエージェント | `/api/projects/*/ai-agents/*` | エージェント管理 |
-| AIタスク | `/api/projects/*/ai-tasks/*` | タスク割り当て |
-| ボットトークン | `/api/workspaces/*/bots` | ボットトークンCRUD |
-| ファイルアップロード | `/api/v1/upload` | マルチパートファイルアップロード |
-| Webhook | `/api/workspaces/*/webhooks/*` | Webhook CRUD |
-| 管理 | `/api/admin/*` | システム管理 |
+すべてのパスは`/api/v1`からの相対パスです：
 
-完全なAPIリファレンスは[エンドポイントリファレンス](./endpoints)を参照。
+| カテゴリ | パス | 説明 |
+|----------|-------|-------------|
+| [認証](./authentication) | `/auth/*` | 登録、ログイン、リフレッシュ、ログアウト、現在のユーザー |
+| 管理 | `/admin/*` | ユーザー管理と統計（システム管理者） |
+| ワークスペースとメンバー | `/workspaces`, `/workspaces/{id}/members`, `/workspaces/{id}/users` | ワークスペース、メンバー、ユーザー検索 |
+| ボットトークン | `/workspaces/{id}/bots`, `/workspaces/{id}/bot-operation-logs` | ボットトークン管理と操作記録 |
+| プロジェクト | `/workspaces/{id}/projects`, `/projects/{id}` | プロジェクトCRUD、リソース、コンテキスト、プラグイン |
+| イシュー | `/projects/{id}/issues`, `/issues/{id}`, `/issues/by-identifier/{identifier}` | イシューCRUD、コメント、ラベル、アクティビティ |
+| ボード | `/projects/{id}/board` | カンバンボードのデータ |
+| ワークフロー | `/workspaces/{id}/workflows`, `/workflows/*`, `/workflow-states/*` | カスタムワークフロー |
+| スプリント | `/projects/{id}/sprints`, `/sprints/{id}` | スプリントCRUD |
+| ラベル | `/workspaces/{id}/labels`, `/labels/{id}` | ラベルCRUD |
+| 検索 | `/search` | イシュー、プロジェクト、コメントを対象とした部分文字列検索 |
+| ガバナンス | `/proposals/*`, `/decisions/*`, `/governance/*`, `/trust-scores/*`, `/vetoers`, `/impact-reviews/*`, `/proposal-templates/*` | ガバナンスセンター |
+| AI | `/projects/{id}/ai-participants/*`, `/projects/{id}/ai/tasks`, `/ai/callbacks/*` | AI参加者、タスク、コールバック |
+| フォーム | `/forms/*`, `/form-records/*`, `/form-views/*`, `/form-attachments/*` | 万能フォーム |
+| Flow | `/workspaces/{id}/features/flow`, `/flow/*`, `/collab/*` | Flowオブジェクトとコラボレーション |
+| ファイル | `/upload`, `/uploads/*` | ファイルのアップロードとダウンロード |
+| Webhook | `/workspaces/{id}/webhooks/*` | Webhook CRUDと配信記録 |
+| 通知 | `/notifications/*` | アプリ内通知 |
+
+コアモジュールのエンドポイントについては[エンドポイントリファレンス](./endpoints)を参照してください。
 
 ## コンテンツタイプ
 
-すべてのPOST/PUT/PATCHリクエストは`Content-Type: application/json`を使用する必要があります。ただし、ファイルアップロードは`multipart/form-data`を使用します。
+`POST`、`PUT`、`PATCH`リクエストは`Content-Type: application/json`を送信します。ただし、ファイルアップロードは`multipart/form-data`を使用します。
 
 ## ページネーション
 
-リストエンドポイントはページネーションをサポートします：
+ページネーション対応のリストエンドポイントは`page`と`per_page`を受け取ります：
 
 ```bash
-curl "http://localhost:8080/api/projects/<id>/issues?page=1&per_page=20" \
+curl "http://localhost:8081/api/v1/projects/<id>/issues?page=1&per_page=20" \
   -H "Authorization: Bearer <token>"
 ```
 
-## フルテキスト検索
+イシューの場合、`per_page`のデフォルトは15で、上限は100です。
 
-検索エンドポイントはイシュー、コメント、提案横断でPostgreSQLのフルテキスト検索を使用します：
+## 検索
+
+検索エンドポイントは、大文字と小文字を区別しない部分文字列マッチでイシュー、プロジェクト、コメントを検索します：
 
 ```bash
-curl "http://localhost:8080/api/search?q=authentication+bug" \
+curl "http://localhost:8081/api/v1/search?q=authentication" \
   -H "Authorization: Bearer <token>"
 ```
 
 ## ヘルスチェック
 
-APIサーバーは認証を必要としないヘルスエンドポイントを公開します：
+次の2つのエンドポイントは認証を必要としません：
 
 ```bash
-curl http://localhost:8080/health
+# Liveness: {"code":0,"message":"success","data":{"status":"ok","service":"api"}}
+curl http://localhost:8081/health
+
+# Readiness: pings the database
+curl http://localhost:8081/ready
 ```
 
 ## 次のステップ
 
 - [認証](./authentication) -- JWT認証とボットトークン
-- [エンドポイントリファレンス](./endpoints) -- 完全なエンドポイントドキュメント
-- [MCPサーバー](../mcp-server/) -- 34ツールを持つAIフレンドリーなインターフェース
+- [エンドポイントリファレンス](./endpoints) -- エンドポイント一覧
+- [MCPサーバー](../mcp-server/) -- 140ツールを備えたAIフレンドリーなインターフェース

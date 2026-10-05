@@ -1,63 +1,62 @@
 ---
 title: プロダクションデプロイメント
-description: "Caddyリバースプロキシ、自動HTTPS、PostgreSQLの堅牢化、セキュリティのベストプラクティスでSylvodeをプロダクション環境にデプロイ。"
+description: "Sylvodeをプロダクション環境でデプロイします。HTTPS付きのリバースプロキシの背後に配置し、設定ファイルに本番用のシークレットを設定し、PostgreSQLのバックアップとセキュリティチェックリストを用意します。"
 ---
 
 # プロダクションデプロイメント
 
-このガイドでは、HTTPS、リバースプロキシ、データベースの堅牢化、セキュリティのベストプラクティスを備えたプロダクション環境へのSylvodeのデプロイについて説明します。
+このガイドでは、同梱のComposeスタックをHTTPS、リバースプロキシ、本番用のシークレット、バックアップとともにプロダクション環境で運用する方法を説明します。
 
 ## アーキテクチャ
 
 ```mermaid
 graph LR
-    INTERNET["インターネット<br/>:443"] --> CADDY["Caddy<br/>自動HTTPS"]
-    CADDY --> FE["フロントエンド<br/>Nginx :3000"]
-    FE --> API["API :8080"]
-    FE --> MCP["MCP :8090"]
-    API --> PG["PostgreSQL :5432"]
-    WORKER["Worker"] --> PG
+    INTERNET["Internet<br/>:443"] --> PROXY["Reverse proxy<br/>(Caddy or nginx), TLS"]
+    PROXY --> FE["frontend<br/>127.0.0.1:3000"]
+    FE -->|"/api"| API["api<br/>container :8080"]
+    PROXY -.->|"optional"| MCP["mcp-server<br/>127.0.0.1:8090"]
+    MCP --> API
+    API --> PG["postgres"]
+    WORKER["worker"] --> PG
 ```
+
+フロントエンドのnginxがWeb UIを配信し、`/api` をAPIへプロキシするため、ポート `3000` の前に公開ホスト名を1つ置くだけで両方を提供できます。Composeスタックはデフォルトでポートを `127.0.0.1` に公開するため、同じホスト上のリバースプロキシを経由しないと到達できません。
 
 ## 前提条件
 
-- 少なくとも2 CPUコアと2 GB RAMのサーバー
-- サーバーのIPアドレスに向けられたドメイン名
-- DockerとDocker Compose（またはPodman）
+- [インストール](../getting-started/installation#prerequisites) に記載のとおり、Dockerと `docker compose` プラグイン（またはPodman）、Rustツールチェーン、Python 3.11+ を備えたホスト
+- ホストを指すドメイン名
 
-## ステップ1: 環境を設定
-
-プロダクション用`.env`ファイルを作成：
+## ステップ1：設定の生成と確認
 
 ```bash
-# Database (use strong passwords)
-DATABASE_URL=postgres://openpr:STRONG_PASSWORD_HERE@postgres:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=STRONG_PASSWORD_HERE
-
-# JWT (generate a random secret)
-JWT_SECRET=$(openssl rand -hex 32)
-JWT_ACCESS_TTL_SECONDS=86400
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Logging
-RUST_LOG=info
+git clone https://github.com/openprx/openpr.git /opt/sylvode
+cd /opt/sylvode
+bash scripts/start.sh --check-config
 ```
+
+これにより、ランダムな初期値を持つ `.env`、`config/sylvode.compose.toml`、`config/sylvode.compose.mcp.toml` が書き出されて検証されますが、何も起動しません。本番稼働の前に：
+
+- `config/sylvode.compose.toml` を確認します。`[auth] jwt_secret` はランダムな16進数64文字の値です。特定の値が必要な場合は置き換えてください（`openssl rand -hex 32`）。後からローテーションすると、発行済みのすべてのトークンが無効になります。
+- `.env` 内の `POSTGRES_PASSWORD` と `database.url` 内のパスワードは同一に保つ必要があります。両者が異なる場合、`scripts/start.sh` は処理を続行しません。PostgreSQLイメージがパスワードを適用するのは、空のボリュームを初期化するときだけです。
+- `config/sylvode.compose.mcp.toml` には、検証を通すためだけのプレースホルダーの `bot_token` と `workspace_id` の値が入っています。ワークスペースが作成されたら、`workspace_id` をそのUUIDに置き換えてください。HTTPトランスポートはすべてのリクエストを呼び出し元自身のボットトークンとして処理するため、そこでは `bot_token` は使用されません。
+- ログ転送ツール向けに `[logging] format = "json"`（生成時のデフォルト）を設定します。
 
 ::: danger シークレット
-`.env`ファイルをバージョン管理にコミットしないでください。`chmod 600 .env`を使用してファイル権限を制限してください。
+生成されたファイルにはシークレットが含まれており、コミットされません。コンテナが読めるようにモード `644` になっているため、代わりにデプロイメントディレクトリへのアクセスを制限してください（例：`chmod 750 /opt/sylvode`）。
 :::
 
-## ステップ2: Caddyをセットアップ
-
-ホストシステムにCaddyをインストール：
+## ステップ2：スタックの起動
 
 ```bash
-sudo apt install -y caddy
+bash scripts/start.sh
 ```
 
-Caddyfileを設定：
+スクリプトはバイナリをビルドし、サービスを起動して、API、MCPサーバー、フロントエンドが `127.0.0.1` で応答するまで待機します。
+
+## ステップ3：リバースプロキシの設定
+
+ホスト上でCaddyを使う場合：
 
 ```
 # /etc/caddy/Caddyfile
@@ -66,138 +65,104 @@ your-domain.example.com {
 }
 ```
 
-CaddyはLet's Encrypt TLS証明書を自動的に取得して更新します。
+CaddyはTLS証明書を自動的に取得・更新します。nginxの場合は、ホスト名を `127.0.0.1:3000` へプロキシし、普段使っているツールで証明書を取得してください。
 
-Caddyを起動：
+## ステップ4：管理者の作成
 
-```bash
-sudo systemctl enable --now caddy
-```
-
-::: tip 代替: Nginx
-Nginxを好む場合は、ポート3000へのプロキシパスを設定し、TLS証明書にはcertbotを使用してください。
-:::
-
-## ステップ3: Docker Composeでデプロイ
+最初のアカウントは、ユーザーが1人も存在しない間に `POST /api/v1/auth/register` で作成し、そのアカウントがシステム管理者になります。URLを共有する前に、初回起動直後に実行してください：
 
 ```bash
-cd /opt/sylvode
-docker-compose up -d
+curl -X POST https://your-domain.example.com/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "name": "Admin", "password": "<a strong password>"}'
 ```
 
-すべてのサービスが正常かどうかを確認：
+それ以降、登録には管理者のトークンが必要になります。
 
-```bash
-docker-compose ps
-curl -k https://your-domain.example.com/health
-```
+## MCPサーバーの公開
 
-## ステップ4: 管理者アカウントを作成
+MCPサーバーは `127.0.0.1:8090` で公開されます。リモートのAIクライアントが必要とする場合は、専用のホスト名またはパスでリバースプロキシの背後に配置してください。`/health` を除くすべてのリクエストには呼び出し元自身の `Authorization: Bearer opr_...` トークンが必要で、サーバー自身は独自のIDを持たないため、認証されていない呼び出し元は `/health` 以外には何も到達できません。
 
-ブラウザで`https://your-domain.example.com`を開き、管理者アカウントを登録します。
-
-::: warning 最初のユーザー
-最初に登録したユーザーが管理者になります。URLを共有する前に管理者アカウントを登録してください。
-:::
+プロキシ経由でSSEを使う場合は、`/sse` でレスポンスのバッファリングを無効にしてください（例：Caddyの `flush_interval -1`）。
 
 ## セキュリティチェックリスト
 
 ### 認証
 
-- [ ] `JWT_SECRET`をランダムな32文字以上の値に変更
-- [ ] 適切なトークンTTL値を設定（アクセスは短く、リフレッシュは長く）
-- [ ] デプロイ後すぐに管理者アカウントを作成
+- [ ] `auth.jwt_secret` が16文字以上のランダムな値である（16進数64文字を推奨）
+- [ ] トークンの有効期間（`access_ttl_seconds`、`refresh_ttl_seconds`）がポリシーに合っている
+- [ ] デプロイ直後に最初の管理者アカウントを作成した
+- [ ] ボットトークンに最小限の権限（`read`、`write`、`admin`）と適切なトランスポート範囲が設定されている
 
 ### データベース
 
-- [ ] PostgreSQLに強力なパスワードを使用
-- [ ] PostgreSQLポート（5432）をインターネットに公開しない
-- [ ] データベースがリモートの場合はPostgreSQL SSL接続を有効化
-- [ ] 定期的なデータベースバックアップを設定
+- [ ] 強力な `POSTGRES_PASSWORD` を使い、`database.url` 内のパスワードと同一である
+- [ ] PostgreSQLが公開されていない（ComposeファイルはComposeネットワーク上で `expose` するだけ）
+- [ ] 定期的なバックアップ（後述）
 
 ### ネットワーク
 
-- [ ] HTTPS（TLS 1.3）でCaddyまたはNginxを使用
-- [ ] ポート443（HTTPS）とオプションで8090（MCP）のみをインターネットに公開
-- [ ] ファイアウォール（ufw、iptables）を使用してアクセスを制限
-- [ ] MCPサーバーアクセスを既知のIP範囲に制限することを検討
+- [ ] リバースプロキシ経由のHTTPS
+- [ ] ホスト外部から直接ポートに到達する必要がない限り、`SYLVODE_BIND_HOST` を `127.0.0.1` のままにしている
+- [ ] プロキシのポートのみを許可するファイアウォール
+- [ ] `[outbound] allowed_hosts` には必要な内部Webhookレシーバーのみを列挙し、`allow_private` は `false` のまま
 
 ### アプリケーション
 
-- [ ] `RUST_LOG=info`を設定（プロダクションではdebugやtraceは使わない）
-- [ ] アップロードディレクトリのディスク使用量を監視
-- [ ] コンテナログのログローテーションを設定
+- [ ] プロダクションでは `[logging] filter` に `debug` や `trace` のディレクティブを含めない
+- [ ] `./uploads` のディスク使用量を監視している、または `[storage] backend = "s3"` を使用している
+- [ ] コンテナのログローテーションを設定している
 
-## データベースバックアップ
+## データベースのバックアップ
 
-自動PostgreSQLバックアップをセットアップ：
-
-```bash
-#!/bin/bash
-# /opt/sylvode/backup.sh
-BACKUP_DIR="/opt/sylvode/backups"
-DATE=$(date +%Y%m%d_%H%M%S)
-mkdir -p "$BACKUP_DIR"
-
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
-
-# Keep only last 30 days
-find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
-```
-
-cronに追加：
+`scripts/backup-db.sh` は `openpr` データベースのgzip圧縮した `pg_dump` を `backups/openpr_backup_<timestamp>.sql.gz` に書き出し、直近7件のバックアップを保持します：
 
 ```bash
-# Daily backup at 2 AM
-0 2 * * * /opt/sylvode/backup.sh
+bash scripts/backup-db.sh
 ```
+
+cronで実行します。例えば毎日午前2時に実行する場合：
+
+```bash
+0 2 * * * cd /opt/sylvode && bash scripts/backup-db.sh
+```
+
+`scripts/restore-db.sh` はバックアップを復元します。`openpr` データベースを削除して再作成するため、実行後に `api`、`worker`、`mcp-server` を再起動してください。
 
 ## 監視
 
-### ヘルスチェック
-
-サービスのヘルスエンドポイントを監視：
-
 ```bash
-# API
-curl -f http://localhost:8080/health
+# API liveness and readiness (readiness pings the database)
+curl -f http://127.0.0.1:8081/health
+curl -f http://127.0.0.1:8081/ready
 
-# MCP Server
-curl -f http://localhost:8090/health
-```
+# MCP server
+curl -f http://127.0.0.1:8090/health
 
-### ログ監視
-
-```bash
-# Follow all logs
-docker-compose logs -f
-
-# Follow specific service
-docker-compose logs -f api --tail=100
+# Logs
+docker compose logs -f
+docker compose logs -f api --tail=100
 ```
 
 ## スケーリングの考慮事項
 
-- **APIサーバー**: ロードバランサーの背後で複数のレプリカを実行可能。すべてのインスタンスが同じPostgreSQLデータベースに接続。
-- **Worker**: 重複したジョブ処理を避けるために単一インスタンスを実行。
-- **MCPサーバー**: 複数のレプリカを実行可能。各インスタンスはステートレス。
-- **PostgreSQL**: 高可用性のためにPostgreSQLレプリケーションやマネージドデータベースサービスを検討。
+- **ワーカー**：キューを利用するパイプラインは `SELECT ... FOR UPDATE SKIP LOCKED` で行を取得し、ガバナンスの決済処理はデータベースのアドバイザリーロックを取得するため、複数のワーカーインスタンスで1つのデータベースを共有できます。
+- **MCPサーバー**：データベース接続も独自のIDも持たず、すべての呼び出しをAPIへ転送します。
+- **PostgreSQL**：高可用性が必要な場合は、PostgreSQLのレプリケーションまたはマネージドデータベースを使用し、`database.url` をそこに向けてください。
 
-## 更新
-
-Sylvodeを更新するには：
+## アップデート
 
 ```bash
 cd /opt/sylvode
-git pull origin main
-docker-compose down
-docker-compose up -d --build
+bash scripts/backup-db.sh
+git pull
+bash scripts/start.sh
 ```
 
-データベースマイグレーションはAPIサーバーの起動時に自動的に適用されます。
+`scripts/start.sh` は既存の設定ファイルを保持したまま、バイナリを再ビルドしてコンテナを再作成します。APIは起動時に新しいマイグレーションを適用します。OpenPRという名前のリリースからアップグレードする場合は、先に [OpenPR からの移行](../getting-started/migrating-from-openpr) を読んでください。
 
 ## 次のステップ
 
-- [Dockerデプロイメント](./docker) -- Docker Composeリファレンス
-- [設定](../configuration/) -- 環境変数リファレンス
-- [トラブルシューティング](../troubleshooting/) -- 一般的なプロダクションの問題
+- [Dockerデプロイメント](./docker) -- Composeスタックの詳細
+- [設定](../configuration/) -- すべての設定キー
+- [トラブルシューティング](../troubleshooting/) -- よくある問題

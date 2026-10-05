@@ -1,159 +1,158 @@
 ---
 title: トラブルシューティング
-description: "データベース接続、認証エラー、Dockerの問題、MCPサーバー設定など、Sylvodeの一般的な問題の解決策。"
+description: Sylvode の一般的な問題（設定エラー、データベース接続、認証、ボットトークン、Docker と Podman、MCP サーバー、フロントエンド）の解決策。
 ---
 
 # トラブルシューティング
 
-このページはSylvodeの実行中に発生する一般的な問題とその解決策を説明します。
+このページでは、Sylvode の実行時によく発生する問題とその解決策を説明します。
+
+## 設定
+
+### 「configuration file not found」
+
+```
+Error: configuration file not found at /path/./config/sylvode.toml. Sylvode is configured by file only and reads no environment variables: ...
+```
+
+各バイナリは自身の TOML ファイルだけを読み込みます。`--config` を指定しない限り、パスは作業ディレクトリからの相対パスとして解決されます。データベース URL などの環境変数は無視されます。
+
+**解決策**: `config/sylvode.example.toml` を `config/sylvode.toml` にコピーし、すべての `replace_with_*` プレースホルダーを置き換えてから、`config/` を含むディレクトリでバイナリを起動するか、`--config /absolute/path/to/sylvode.toml` を指定してください。
+
+### 「both config/sylvode.toml and legacy config/openpr.toml exist」
+
+新しいファイルとレガシーファイルの両方が存在しており、Sylvode はどちらかを黙って選ぶことはしません。
+
+**解決策**: どちらか一方を削除またはアーカイブするか、`--config` を明示的に指定してください。[OpenPR からの移行](../getting-started/migrating-from-openpr)を参照してください。
+
+### 「unknown field」や使用できない値の一覧が表示されて起動に失敗する
+
+未知のキーは拒否され、検証では欠けている値や無効な値がすべて 1 つのエラーにまとめて報告されます。削除済みの `mcp.auth_token` がまだ含まれているファイルは、説明付きで拒否されます。
+
+**解決策**: `config/sylvode.example.toml` を参考に、報告された値を一度にすべて修正してください。compose ファイルについては、`bash scripts/start.sh --check-config` で何も起動せずに問題を報告できます。
 
 ## データベース接続
 
-### APIが「connection refused」で起動に失敗する
+### API が「connection refused」で起動に失敗する
 
-APIサーバーがPostgreSQLの準備が整う前に起動します。
+**解決策**: compose スタックでは、API は PostgreSQL のヘルスチェックを待ちます（`condition: service_healthy` 付きの `depends_on`）。ホスト側で実行する場合、`database.url` には compose のホスト名 `postgres` ではなく、`localhost` と公開ポートを指定する必要があります。`scripts/dev-up.sh` は compose の PostgreSQL を `127.0.0.1:5432` で公開します。
 
-**解決策**: Docker Composeファイルにはヘルスチェックと`condition: service_healthy`付きの`depends_on`が含まれています。問題が続く場合は、PostgreSQLの`start_period`を増やしてください：
+### すべてのクエリが認証エラーで失敗する
 
-```yaml
-postgres:
-  healthcheck:
-    start_period: 30s  # Increase from default 10s
-```
+`database.url` のパスワードが、PostgreSQL ボリュームの初期化時に使われたパスワードと一致していません。PostgreSQL イメージが `POSTGRES_PASSWORD` を適用するのは、空のボリュームを初期化するときだけです。
 
-### 「role openpr does not exist」
+**解決策**: `config/sylvode.compose.toml` の `database.url` を、ボリューム作成時のパスワードに合わせてください。`.env` と `database.url` が食い違っている場合、`scripts/start.sh` は起動を拒否します。
 
-PostgreSQLユーザーが作成されていません。
+### マイグレーション
 
-**解決策**: Docker Composeの環境に`POSTGRES_USER`と`POSTGRES_PASSWORD`が設定されていることを確認してください。PostgreSQLを手動で実行している場合：
-
-```bash
-createuser -U postgres openpr
-createdb -U postgres -O openpr openpr
-```
-
-### マイグレーションが適用されていない
-
-マイグレーションはPostgreSQLコンテナの初回起動時にのみ自動的に実行されます（`docker-entrypoint-initdb.d`経由）。
-
-**解決策**: データベースがすでに存在する場合は、手動でマイグレーションを適用：
-
-```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr
-# Then run each migration SQL file in order
-```
-
-またはボリュームを再作成：
-
-```bash
-docker-compose down -v
-docker-compose up -d
-```
-
-::: warning データ損失
-`docker-compose down -v`はデータベースボリュームを削除します。先にデータをバックアップしてください。
-:::
+API は起動時に未適用のマイグレーションを適用し、マイグレーション台帳に記録します。マイグレーションに失敗すると API は停止します。`[migrations] replay` と `continue_on_error` は復旧用に用意されたもので、復旧後は再びオフにしてください。
 
 ## 認証
 
-### サーバー再起動後に「Invalid token」
+### 再起動後に「Invalid token」になる
 
-JWTトークンは`JWT_SECRET`で署名されます。この値が再起動間で変更されると、すべての既存トークンが無効になります。
+トークンは `auth.jwt_secret` で署名されます。この値が変わると、既存のトークンはすべて無効になります。
 
-**解決策**: `.env`に固定の`JWT_SECRET`を設定：
+**解決策**: 設定ファイルの `auth.jwt_secret` を固定し、ローテーションした後は再ログインしてください。
 
-```bash
-JWT_SECRET=your-fixed-random-secret-here
-```
+### 登録で「admin access required」が返される
 
-### 最初のユーザーが管理者でない
+登録が開放されているのは、ユーザーが 1 人も存在しない間だけです。最初のアカウントが作成された後は、`POST /api/v1/auth/register` にシステム管理者のトークンが必要です。
 
-管理者ロールは最初に登録したユーザーに割り当てられます。`role: "admin"`の代わりに`role: "user"`が表示される場合、別のアカウントが最初に登録されています。
-
-**解決策**: データベースを使用してロールを更新：
+**解決策**: 追加のアカウントは管理者として作成してください（**Admin → Users**）。最初のアカウントを別の人が作成した場合は、データベースで自分のアカウントを昇格させます。
 
 ```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr \
+docker compose exec postgres psql -U openpr -d openpr \
   -c "UPDATE users SET role = 'admin' WHERE email = 'your@email.com';"
 ```
 
+### ボットトークンが「bot credential is not valid for the presented transport」で拒否される
+
+ボットトークンは 1 つのトランスポートサーフェスに紐付けられています。Web UI で作成したトークンは `rest` を使うため、MCP サーバーや CLI 経由で提示すると拒否されます。
+
+**解決策**: 適切な `transport_surface`（`mcp_stdio`、`mcp_http`、`mcp_sse`、`cli`）でトークンを作成してください。[ボットトークン](../workspace/members#bot-tokens)を参照してください。
+
 ## Docker / Podman
 
-### PodmanビルドがDNSエラーで失敗する
+### `scripts/start.sh` が設定パスがディレクトリであると報告する
 
-Podmanのデフォルトネットワークはビルド時にDNSアクセスを持ちません。
+`docker compose` は、まだ存在しない設定ファイルをマウントするとディレクトリを作成してしまいます。
 
-**解決策**: Podmanでイメージをビルドする際は常に`--network=host`を使用：
+**解決策**: そのディレクトリを削除して（`rmdir config/sylvode.compose.toml`）、`scripts/start.sh` を再実行してください。
 
-```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-```
+### コンテナが glibc エラーで終了する
+
+バイナリはホスト上でビルドされて `SYLVODE_RUNTIME_BASE` にコピーされます。このイメージには、ホストと同じかそれより新しい glibc が含まれている必要があります。
+
+**解決策**: `.env` の `SYLVODE_RUNTIME_BASE` を適合するイメージに設定してください。たとえば Debian 13 ホストでは `debian:trixie-slim` です。Debian ホストでは `scripts/start.sh` が自動的に設定します。
+
+### アップロードが 500 で失敗する
+
+コンテナは uid 1000 で実行されるため、`./uploads` に書き込めません。
+
+**解決策**: `sudo chown -R 1000:1000 uploads` を実行するか、rootless Podman の場合は `podman unshare chown -R 1000:1000 uploads` を実行してください。
 
 ### フロントエンドに「502 Bad Gateway」が表示される
 
-NginxコンテナがAPIサーバーに到達できません。
+フロントエンドの nginx が API に到達できません。
 
-**解決策**: 以下を確認：
-1. APIコンテナが実行中：`docker-compose ps`
-2. APIヘルスチェックが通過：`docker exec openpr-api curl -f http://localhost:8080/health`
-3. 両方のコンテナが同じネットワーク上：`docker network inspect sylvode_openpr-network`
+**解決策**: 次を確認してください。
+1. API コンテナが実行中であること：`docker compose ps`
+2. API がコンテナ内で応答すること：`docker compose exec api curl -f http://localhost:8080/health`
+3. API がコンテナ内で `0.0.0.0:8080` をリッスンしていること（`config/sylvode.compose.toml` の `[server] bind_addr`）。nginx は `api:8080` にプロキシするためです
 
 ### ポートの競合
 
-別のサービスが同じポートを使用しています。
+公開ポートを別のサービスがすでに使用しています。
 
-**解決策**: `docker-compose.yml`の外部ポートマッピングを変更：
-
-```yaml
-api:
-  ports:
-    - "8082:8080"  # Changed from 8081
-```
-
-## MCPサーバー
-
-### 「tools/list returns empty」
-
-MCPサーバーがAPIに接続できません。
-
-**解決策**: 環境変数を確認：
+**解決策**: `docker-compose.yml` を編集するのではなく、`.env` でホストポートを変更してください。
 
 ```bash
-docker exec openpr-mcp-server env | grep OPENPR
+SYLVODE_API_PORT=8082
+SYLVODE_FRONTEND_PORT=3001
+SYLVODE_MCP_PORT=8091
 ```
 
-以下を確認：
-- `OPENPR_API_URL`が正しいAPIエンドポイントを指している
-- `OPENPR_BOT_TOKEN`が有効なボットトークン（`opr_`で始まる）
-- `OPENPR_WORKSPACE_ID`が有効なワークスペースUUID
+## MCP サーバー
 
-### stdioトランスポートが機能しない
+### すべてのリクエストが 401 を返す
 
-MCPバイナリはAIクライアントでコマンドとして設定する必要があります。
+`/mcp/rpc`、`/sse`、`/messages` には `Authorization: Bearer <opr_ bot token>` が必要です。認証なしで使えるのは `/health` だけです。
 
-**解決策**: バイナリパスが正しく、環境変数が設定されていることを確認：
+**解決策**: 自分のワークスペースのボットトークンをヘッダーで送信してください。共有サーバーの場合は、`transport_surface` を `mcp_http` または `mcp_sse` にして作成したトークンを使います。
+
+### サーバーは動いているのにツール呼び出しが失敗する
+
+MCP サーバーは各呼び出しを `mcp.api_url` の API に転送します。
+
+**解決策**: サーバーが読み込むファイルの `[mcp]` セクションを確認してください。
+
+- `api_url` はサーバーの実行場所から到達できる必要があります。compose ネットワーク内では `http://api:8080`、ホストからは `http://localhost:8081` です
+- `workspace_id` は、ボットトークンが属するワークスペースの UUID である必要があります
+- stdio の場合、`bot_token` は `mcp_stdio` 用に作成された有効な `opr_` トークンである必要があります
+
+### stdio トランスポートが機能しない
+
+**解決策**: 作業ディレクトリは MCP クライアントが決めるため、バイナリと `--config` には絶対パスを使ってください。
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/absolute/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_...",
-        "OPENPR_WORKSPACE_ID": "..."
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
     }
   }
 }
 ```
 
-### SSE接続が切断される
+サーバーのログは stderr に出力され、stdout には JSON-RPC だけが流れます。
 
-SSE接続はタイムアウトが短いプロキシサーバーによって閉じられることがあります。
+### SSE 接続が切断される
 
-**解決策**: リバースプロキシを使用している場合は、SSEエンドポイントのタイムアウトを増やしてください：
+リバースプロキシが SSE ストリームをバッファリングしたり、タイムアウトさせたりすることがあります。
+
+**解決策**: SSE エンドポイントのバッファリングを無効にしてください。例：
 
 ```
 # Caddy
@@ -164,45 +163,24 @@ reverse_proxy /sse localhost:8090 {
 
 ## フロントエンド
 
-### デプロイ後にブランクページが表示される
+### ログインはできるがページが空のまま
 
-フロントエンドのビルドが間違ったAPI URLを使用している可能性があります。
+API リクエストが失敗しています。ブラウザのコンソール（F12）で、失敗している `/api` リクエストを確認してください。
 
-**解決策**: ビルド前に`VITE_API_URL`を設定：
-
-```bash
-VITE_API_URL=https://your-domain.example.com/api npm run build
-```
-
-### ログインは機能するがページが空
-
-APIリクエストがサイレントに失敗しています。ブラウザコンソール（F12）で401またはCORSエラーを確認してください。
-
-**解決策**: APIがブラウザからアクセス可能で、CORSが設定されていることを確認してください。フロントエンドはNginxを通じてAPIリクエストをプロキシするべきです。
+**解決策**: compose スタックと同様に、フロントエンドを nginx（または別のプロキシ）経由で配信し、`/api` が同一オリジンで API に届くようにしてください。
 
 ## パフォーマンス
 
 ### 検索が遅い
 
-PostgreSQLのフルテキスト検索は適切なインデックスなしでは大規模なデータセットで遅くなることがあります。
+検索は、イシューのタイトルと説明、プロジェクトの名前とキー、コメント本文に対する、大文字小文字を区別しない部分一致（`ILIKE`）で行われます。
 
-**解決策**: FTSインデックスが存在することを確認（マイグレーションで作成される）：
-
-```sql
--- Check for existing indexes
-SELECT indexname FROM pg_indexes WHERE tablename = 'work_items';
-```
-
-### メモリ使用量が多い
-
-APIサーバーはファイルアップロードをメモリ内で処理します。
-
-**解決策**: アップロードサイズを制限し、`uploads/`ディレクトリを監視してください。古いアップロードの定期的なクリーンアップを設定することを検討してください。
+**解決策**: `type` と `limit` で検索を絞り込むか、`work_items.list` とそのフィルターを使って単一のプロジェクト内で検索してください。
 
 ## ヘルプの取得
 
 ここで問題が解決しない場合：
 
-1. 既知の問題の[GitHubのIssues](https://github.com/openprx/sylvode/issues)を確認。
-2. エラーメッセージのためにAPIとMCPサーバーのログをレビュー。
-3. エラーログ、環境の詳細、再現手順を含む新しいissueを開く。
+1. 既知の問題について [GitHub の Issues](https://github.com/openprx/openpr/issues) を確認してください。
+2. API、ワーカー、MCP サーバーのログ（`docker compose logs`）を確認してください。
+3. エラー出力、環境、再現手順を添えて新しい issue を作成してください。

@@ -1,58 +1,58 @@
 ---
 title: Sylvode 概要
-description: "Sylvodeはオープンソースのプロジェクト管理プラットフォームです。組み込みのガバナンス、AIエージェント統合、MCPサポートを備えています。Rust（Axum + SeaORM）、SvelteKit、PostgreSQLで構築されています。"
+description: Sylvode は、組み込みのガバナンス、汎用業務フォーム、WASM プラグイン、共同編集用の Flow ページ、AI エージェント向けの MCP サーバーを備えたオープンソースのプロジェクト管理プラットフォームです。Rust（Axum + SeaORM）、SvelteKit、PostgreSQL で構築されています。
 ---
 
 # Sylvode
 
 > Sylvode の旧名称は OpenPR です。名称が変わったものと互換性の期間については [OpenPR からの移行](./getting-started/migrating-from-openpr) を参照してください。
 
-**Sylvode**は、透明なガバナンス、AI支援ワークフロー、プロジェクトデータの完全制御を必要とするチーム向けに設計されたオープンソースのプロジェクト管理プラットフォームです。イシュー追跡、スプリント計画、カンバンボード、完全なガバナンスセンター（提案、投票、信頼スコア、拒否権メカニズム）を単一のセルフホスティングプラットフォームに統合しています。
+**Sylvode** は、透明なガバナンス、AI 支援ワークフロー、プロジェクトデータの完全な管理を求めるチーム向けの、オープンソースでセルフホスト型のプロジェクト管理プラットフォームです。イシュー追跡、スプリント、カンバンボード、そしてガバナンスセンター（提案、投票、信頼スコア、拒否権、エスカレーション）に加えて、汎用業務フォームエンジン、WASM プラグイン、そしてページ・ナビゲーター・Collections からなる共同作業スペース Flow を一つにまとめています。
 
-Sylvodeはバックエンドに**Rust**（Axum + SeaORM）、フロントエンドに**SvelteKit**を使用し、**PostgreSQL**で裏付けられています。REST APIと34ツールを3つのトランスポートプロトコルで提供する組み込みMCPサーバーを公開し、Claude、Codex、その他のMCP互換クライアントなどのAIアシスタントにとってファーストクラスのツールプロバイダーとなっています。
+バックエンドは **Rust**（Axum + SeaORM）、フロントエンドは **SvelteKit** で書かれており、データは **PostgreSQL** に保存されます。Sylvode は `/api/v1` 配下の REST API と、3 つのトランスポート（HTTP、stdio、SSE）で 140 個のツールを提供する組み込み MCP サーバーを公開しているため、Claude、Codex、Cursor などの AI アシスタントが直接 Sylvode 上で作業できます。
 
-## なぜSylvodeなのか？
+## なぜ Sylvode なのか？
 
-ほとんどのプロジェクト管理ツールは、カスタマイズが限られたクローズドソースのSaaSプラットフォームか、ガバナンス機能を欠くオープンソースの代替品です。Sylvodeは異なるアプローチを取ります：
-
-- **セルフホスティングで監査可能。** プロジェクトデータはあなたのインフラに留まります。すべての機能、すべての決定記録、すべての監査ログはあなたの管理下にあります。
-- **組み込みのガバナンス。** 提案、投票、信頼スコア、拒否権、エスカレーションは後付けではなく、完全なAPIサポートを持つコアモジュールです。
-- **AI-ネイティブ。** 組み込みMCPサーバーがSylvodeをAIエージェントのツールプロバイダーにします。ボットトークン、AIタスク割り当て、Webhookコールバックにより完全自動化されたワークフローが可能です。
-- **Rustのパフォーマンス。** バックエンドは最小限のリソース使用量で何千もの同時リクエストを処理します。PostgreSQLのフルテキスト検索がすべてのエンティティに対して即座の検索を実現します。
+- **セルフホストで監査可能。** プロジェクトデータは自分のインフラに留まり、ガバナンス操作は監査ログに記録されます。
+- **ガバナンスを標準搭載。** 提案、投票ルール、決定記録、信頼スコア、拒否権、エスカレーション、異議申し立て、影響レビューは、REST エンドポイントを備えたコアモジュールです。
+- **AI ネイティブ。** ワークスペースのボットトークン、AI 参加者、AI タスクのディスパッチ、MCP サーバーにより、エージェントは人と同じデータを読み書きでき、ボットによる呼び出しはすべてそれを行ったボットに帰属して記録されます。
+- **設定ファイルは一つだけ。** `api`、`worker`、`mcp-server` の各バイナリは、すべての設定を TOML ファイルから読み込み、環境変数は一切使いません。
 
 ## 主要機能
 
 | カテゴリ | 機能 |
 |----------|----------|
-| **プロジェクト管理** | ワークスペース、プロジェクト、イシュー、カンバンボード、スプリント、ラベル、コメント、ファイル添付、アクティビティフィード、通知、フルテキスト検索 |
-| **ガバナンスセンター** | 提案、定足数付き投票、決定記録、拒否権とエスカレーション、履歴と申請付き信頼スコア、提案テンプレート、影響評価、監査ログ |
-| **AI統合** | ボットトークン（`opr_`プレフィックス）、AIエージェント登録、進捗追跡付きAIタスク割り当て、提案に対するAIレビュー、MCPサーバー（34ツール、3トランスポート）、Webhookコールバック |
-| **認証** | JWT（アクセス + リフレッシュトークン）、ボットトークン認証、ロールベースアクセス（admin/user）、ワークスペーススコープの権限（owner/admin/member） |
-| **デプロイメント** | Docker Compose、Podman、Caddy/Nginxリバースプロキシ、PostgreSQL 15+ |
+| **プロジェクト管理** | ワークスペース、プロジェクト、イシュー（ワークアイテム）、カンバンボード、スプリント、ラベル、コメント、ファイルアップロード、アクティビティフィード、通知、検索 |
+| **ガバナンス** | 提案、投票ルール、決定記録、拒否権とエスカレーション、信頼スコアと異議申し立て、提案テンプレート、影響レビュー、監査ログ |
+| **業務データ** | レコード、ビュー、権限、インポート/エクスポート、添付ファイルを備えた汎用フォーム、プロジェクトタイプとシナリオテンプレート、WASM プラグイン |
+| **Flow** | レコードを持つ共同編集ページ、ナビゲーター、Collections（ワークスペース単位で有効化） |
+| **AI 統合** | ワークスペースのボットトークン（`opr_` プレフィックス）、AI 参加者、AI タスク、MCP サーバー（140 ツール、3 トランスポート）、HMAC 署名付き Webhook |
+| **認証** | JWT アクセストークンとリフレッシュトークン、ボットトークン、システムロール（`admin`、`user`）、ワークスペースロール（`owner`、`admin`、`member`） |
+| **デプロイメント** | Docker Compose または Podman、PostgreSQL 16、フロントエンドの前段に置く任意のリバースプロキシ |
 
 ## アーキテクチャ
 
 ```mermaid
 graph TB
-    subgraph Client["クライアント"]
-        BROWSER["ブラウザ<br/>SvelteKit フロントエンド"]
-        AI["AIアシスタント<br/>Claude / Codex / Cursor"]
-        CLI["CLI / スクリプト<br/>curl / カスタムツール"]
+    subgraph Client["Clients"]
+        BROWSER["Browser"]
+        AI["AI assistants<br/>Claude / Codex / Cursor"]
+        CLI["sylvode CLI / scripts"]
     end
 
-    subgraph Frontend["フロントエンド（ポート 3000）"]
-        SVELTE["SvelteKit + TailwindCSS<br/>shadcn-svelte"]
+    subgraph Frontend["frontend (published :3000)"]
+        SVELTE["SvelteKit SPA on nginx<br/>proxies /api to the API"]
     end
 
-    subgraph Backend["バックエンドサービス"]
-        API["APIサーバー（ポート 8080）<br/>Rust · Axum · SeaORM"]
-        MCP["MCPサーバー（ポート 8090）<br/>HTTP · stdio · SSE"]
-        WORKER["ワーカー<br/>バックグラウンドタスク"]
+    subgraph Backend["Backend services"]
+        API["api (published :8081)<br/>Rust · Axum · SeaORM"]
+        MCP["mcp-server (published :8090)<br/>HTTP · stdio · SSE"]
+        WORKER["worker<br/>background pipelines"]
     end
 
-    subgraph Data["データレイヤー"]
-        PG["PostgreSQL 16<br/>38テーブル · FTS"]
-        FS["ファイルストレージ<br/>アップロードディレクトリ"]
+    subgraph Data["Data"]
+        PG["PostgreSQL 16"]
+        FS["Upload storage<br/>local directory or S3"]
     end
 
     BROWSER --> SVELTE
@@ -67,63 +67,66 @@ graph TB
     API --> FS
 ```
 
+図中のポートは、同梱の `docker-compose.yml` がデフォルトで `127.0.0.1` 上に公開するホスト側ポートです。`sylvode` CLI は、Flow 系のコマンドでは API と直接通信し、ワークスペース系のコマンドでは MCP のツール層を経由します。
+
 ## テックスタック
 
 | レイヤー | テクノロジー |
 |-------|-----------|
-| **バックエンド** | Rust, Axum, SeaORM, PostgreSQL |
-| **フロントエンド** | SvelteKit, TailwindCSS, shadcn-svelte |
-| **MCP** | JSON-RPC 2.0 (HTTP + stdio + SSE) |
-| **認証** | JWT (アクセス + リフレッシュ) + ボットトークン (`opr_`) |
-| **デプロイメント** | Docker Compose, Podman, Caddy, Nginx |
+| **バックエンド** | Rust（2024 エディション）、Axum、SeaORM、PostgreSQL 16 |
+| **フロントエンド** | SvelteKit 2、Svelte 5、Tailwind CSS 4（Bun でビルド） |
+| **MCP** | HTTP、stdio、SSE 上の JSON-RPC 2.0 |
+| **認証** | JWT（アクセス + リフレッシュ）とワークスペースのボットトークン（`opr_`） |
+| **デプロイメント** | Docker Compose または Podman、フロントエンドイメージ内の nginx |
 
 ## クイックスタート
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-サービスは以下のアドレスで起動します：
-- **フロントエンド**: http://localhost:3000
-- **API**: http://localhost:8080
-- **MCPサーバー**: http://localhost:8090
+`scripts/start.sh` は、初回実行時に設定ファイルを生成し、リリースバイナリをビルドしてから `docker compose` でスタックを起動します。すべてのサービスが応答したと表示されたら、以下のアドレスで公開されています。
 
-最初に登録したユーザーが自動的に管理者になります。
+- フロントエンド: `http://localhost:3000`
+- API: `http://localhost:8081`
+- MCP サーバー: `http://localhost:8090`
 
-すべてのデプロイメント方法については[インストールガイド](./getting-started/installation)を、5分で起動するには[クイックスタート](./getting-started/quickstart)を参照してください。
+Web UI にはサインアップページがありません。最初のアカウント（システム管理者になります）は、[クイックスタート](./getting-started/quickstart) に示すとおり API で作成してください。
+
+すべてのデプロイ方法については [インストールガイド](./getting-started/installation) を参照してください。
 
 ## ドキュメントセクション
 
 | セクション | 説明 |
 |---------|-------------|
-| [インストール](./getting-started/installation) | Docker Compose、ソースビルド、デプロイメントオプション |
-| [クイックスタート](./getting-started/quickstart) | 5分でSylvodeを起動 |
+| [インストール](./getting-started/installation) | Docker Compose、Podman、ソースビルド |
+| [クイックスタート](./getting-started/quickstart) | 最初の管理者、ワークスペース、プロジェクト、イシュー |
 | [OpenPR からの移行](./getting-started/migrating-from-openpr) | 名称の変更点、互換性の期間、アップグレード手順 |
-| [ワークスペース管理](./workspace/) | ワークスペース、プロジェクト、メンバーロール |
+| [ワークスペース管理](./workspace/) | ワークスペース、プロジェクト、メンバー、ボットトークン |
 | [イシューと追跡](./issues/) | イシュー、ワークフロー状態、スプリント、ラベル |
 | [ガバナンスセンター](./governance/) | 提案、投票、決定、信頼スコア |
-| [REST API](./api/) | 認証、エンドポイント、レスポンスフォーマット |
-| [MCPサーバー](./mcp-server/) | 34ツールと3トランスポートによるAI統合 |
-| [設定](./configuration/) | 環境変数と設定 |
-| [デプロイメント](./deployment/docker) | DockerおよびプロダクションデプロイメントガイD |
-| [トラブルシューティング](./troubleshooting/) | 一般的な問題と解決策 |
+| [REST API](./api/) | 認証、エンドポイント、レスポンス形式 |
+| [MCP サーバー](./mcp-server/) | トランスポート、認証、ツール、リソース |
+| [CLI](./cli/) | `sylvode` コマンドラインツール |
+| [設定](./configuration/) | TOML 設定ファイル |
+| [デプロイメント](./deployment/docker) | Docker と本番環境へのデプロイ |
+| [トラブルシューティング](./troubleshooting/) | よくある問題と解決策 |
 
 ## 関連プロジェクト
 
 | リポジトリ | 説明 |
 |------------|-------------|
-| [sylvode](https://github.com/openprx/sylvode) | コアプラットフォーム（このプロジェクト） |
-| [openpr-webhook](https://github.com/openprx/openpr-webhook) | 外部統合のためのWebhookレシーバー |
-| [prx](https://github.com/openprx/prx) | 組み込みSylvode MCPを持つAIアシスタントフレームワーク |
-| [prx-memory](https://github.com/openprx/prx-memory) | コーディングエージェント向けローカルファーストMCPメモリ |
+| [openpr](https://github.com/openprx/openpr) | Sylvode コアプラットフォーム（このプロジェクト） |
+| [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/ja/sylvode-webhook/)。Sylvode の Webhook 配信をエージェントへディスパッチするレシーバー |
+| [prx](https://github.com/openprx/prx) | AI アシスタントフレームワーク |
+| [prx-memory](https://github.com/openprx/prx-memory) | コーディングエージェント向けのローカルファースト MCP メモリ |
 
 ## プロジェクト情報
 
 - **ライセンス:** MIT OR Apache-2.0
-- **言語:** Rust（2024エディション）
-- **リポジトリ:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
-- **最小Rustバージョン:** 1.75.0
-- **フロントエンド:** SvelteKit
+- **言語:** Rust（2024 エディション）
+- **リポジトリ:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Rust ツールチェーン:** `rust-toolchain.toml` により 1.97.1 に固定
+- **フロントエンド:** SvelteKit（Bun でビルド）

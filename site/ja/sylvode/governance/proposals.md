@@ -1,54 +1,79 @@
 ---
 title: 提案
-description: "Sylvodeでガバナンス提案を作成、議論、投票。提案をイシューにリンクし、テンプレートを使用し、決定を追跡。"
+description: Sylvode でガバナンス提案を作成、議論、提出、投票します。提案タイプ、サイクルテンプレート、テンプレート、コメント、リンクされたイシューについて説明します。
 ---
 
 # 提案
 
-提案はSylvodeのガバナンス決定へのエントリーポイントです。提案はチームの意見が必要な変更、改善、または決定を説明し、作成から投票を経て最終決定までの構造化されたライフサイクルに従います。
+提案は、Sylvode におけるガバナンス決定の入り口です。提案はチームの意見を必要とする変更や決定を記述し、下書きから投票を経て決定に至るまで、決められたライフサイクルを進みます。
 
 ## 提案のライフサイクル
 
 ```mermaid
 graph LR
-    DRAFT["下書き"] --> REVIEW["レビュー中"]
-    REVIEW --> VOTING["投票中"]
-    VOTING --> APPROVED["承認済み"]
-    VOTING --> REJECTED["否決済み"]
-    APPROVED --> ARCHIVED["アーカイブ済み"]
-    REJECTED --> ARCHIVED
+    DRAFT["draft"] -->|submit| OPEN["open"]
+    OPEN -->|start-voting or discussion window ends| VOTING["voting"]
+    VOTING -->|voting window ends| APPROVED["approved"]
+    VOTING -->|voting window ends| REJECTED["rejected"]
+    OPEN -->|veto| VETOED["vetoed"]
+    VOTING -->|veto| VETOED
 ```
 
-1. **Draft（下書き）** -- 作成者がタイトル、説明、コンテキストを含む提案を作成。
-2. **Under Review（レビュー中）** -- チームメンバーがコメントを通じて議論しフィードバックを提供。
-3. **Voting（投票中）** -- 投票期間が開始。メンバーはガバナンスルールに基づいて投票。
-4. **Approved/Rejected（承認/否決）** -- 投票が終了。結果はしきい値と定足数によって決定。
-5. **Archived（アーカイブ済み）** -- 決定が記録され、提案がアーカイブされる。
+| ステータス | その状態になる条件 |
+|--------|---------------------------|
+| `draft` | 作成された状態。編集できるのは下書きだけです。 |
+| `open` | 作成者が提出した状態（`POST /proposals/{id}/submit`）。議論期間が始まります。 |
+| `voting` | 作成者が投票を開始する（`POST /proposals/{id}/start-voting`）か、議論期間が過ぎた時点でワーカーが移行させます。 |
+| `approved` / `rejected` | 投票期間が過ぎると、ワーカーが投票を確定し、決定を記録します。 |
+| `vetoed` | 提案が `open` または `voting` の間に、提案のいずれかのドメインの拒否権保持者が拒否権を行使した状態。 |
+| `archived` | 作成者または管理者がアーカイブした状態（`POST /proposals/{id}/archive`）。 |
+
+### サイクルテンプレート {#cycle-templates}
+
+サイクルテンプレートは、議論期間と投票期間を設定します。
+
+| `cycle_template` | 議論 | 投票 |
+|------------------|-----------:|-------:|
+| `rapid` | 1 時間 | 1 時間 |
+| `fast` | 24 時間 | 24 時間 |
+| `standard` | 72 時間 | 48 時間 |
+| `critical` | 168 時間 | 72 時間 |
+
+指定しない場合のデフォルトは提案タイプによって決まります。`architecture` と `resource` は `standard`、`governance` は `critical`、それ以外は `rapid` です。
 
 ## 提案の作成
 
-### Web UIから
+### Web UI から
 
-1. プロジェクトに移動。
-2. **Governance（ガバナンス）** > **Proposals（提案）**に移動。
-3. **New Proposal（新規提案）**をクリック。
-4. タイトル、説明、リンクされたイシューを入力。
-5. **Create（作成）**をクリック。
+**Proposals** を開き、タイトル、タイプ、内容、ドメインを指定して新しい提案を作成します。
 
-### APIから
+### API から
 
 ```bash
-curl -X POST http://localhost:8080/api/proposals \
+curl -X POST http://localhost:8081/api/v1/proposals \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
-    "project_id": "<project_uuid>",
     "title": "Adopt TypeScript for frontend modules",
-    "description": "Proposal to migrate frontend modules from JavaScript to TypeScript for better type safety."
+    "proposal_type": "architecture",
+    "content": "Migrate frontend modules from JavaScript to TypeScript for better type safety.",
+    "domains": ["frontend"],
+    "voting_rule": "simple_majority"
   }'
 ```
 
-### MCPから
+| フィールド | 必須 | 値 |
+|-------|----------|--------|
+| `title` | はい | -- |
+| `proposal_type` | はい | `feature`、`architecture`、`priority`、`resource`、`governance`、`bugfix` |
+| `content` | はい | 提案の本文 |
+| `domains` | はい | 少なくとも 1 つの決定ドメイン |
+| `voting_rule` | いいえ | `simple_majority`（デフォルト）、`absolute_majority`、`consensus` |
+| `cycle_template` | いいえ | `rapid`、`fast`、`standard`、`critical` |
+| `template_id` | いいえ | フィールドの値を埋めるための提案テンプレート |
+| `workspace_id` | いいえ | テンプレートや作成者が所属する唯一のワークスペースから推定できない場合にのみ必要 |
+
+### MCP から
 
 ```json
 {
@@ -58,7 +83,7 @@ curl -X POST http://localhost:8080/api/proposals \
     "arguments": {
       "project_id": "<project_uuid>",
       "title": "Adopt TypeScript for frontend modules",
-      "description": "Proposal to migrate frontend modules from JavaScript to TypeScript."
+      "content": "Migrate frontend modules from JavaScript to TypeScript."
     }
   }
 }
@@ -66,35 +91,34 @@ curl -X POST http://localhost:8080/api/proposals \
 
 ## 提案テンプレート
 
-ワークスペース管理者は提案フォーマットを標準化するための提案テンプレートを作成できます。テンプレートは以下を定義します：
-
-- タイトルパターン
-- 説明の必須セクション
-- デフォルトの投票パラメータ
-
-テンプレートは**Workspace Settings（ワークスペース設定）** > **Governance（ガバナンス）** > **Templates（テンプレート）**で管理されます。
+テンプレートは、プロジェクトごとに提案の形式を標準化します。テンプレートは `name`、任意の `description` と `template_type`、JSON 形式の `content`、そして `is_default` / `is_active` フラグを持ちます。テンプレートは `/api/v1/proposal-templates` と **Proposal templates** ページで管理します。無効なテンプレートは提案の作成に使用できません。
 
 ## 提案をイシューにリンク
 
-提案は`proposal_issue_links`テーブルを通じて関連イシューにリンクできます。これにより双方向の参照が作成されます：
-
-- 提案からは影響を受けるイシューを確認できます。
-- イシューからはそれを参照する提案を確認できます。
+`issue_id` を指定して `POST /api/v1/proposals/{id}/issues` を呼ぶと、イシューが提案にリンクされます。`GET` でリンクされたイシューを一覧表示し、`DELETE /api/v1/proposals/{proposal_id}/issues/{issue_id}` でリンクを削除します。リンクは `proposal_issue_links` に保存されます。
 
 ## 提案コメント
 
-各提案にはイシューコメントとは別の独自のディスカッションスレッドがあります。提案コメントはMarkdownフォーマットをサポートし、すべてのワークスペースメンバーに表示されます。
+各提案には、イシューのコメントとは別に独自のディスカッションスレッドがあります。コメントは `content` と `comment_type`（`support`、`concern`、`objection`、`amendment`、`general` のいずれか）を持ちます。
 
-## MCPツール
+```bash
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/comments \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"comment_type": "concern", "content": "What about the build time?"}'
+```
 
-| ツール | パラメータ | 説明 |
-|------|--------|-------------|
-| `proposals.list` | `project_id` | 提案をリスト、オプションの`status`フィルタ |
-| `proposals.get` | `proposal_id` | 提案の完全な詳細を取得 |
-| `proposals.create` | `project_id`, `title`, `description` | 新しい提案を作成 |
+## MCP ツール
+
+| ツール | 必須パラメータ | 説明 |
+|------|---------------------|-------------|
+| `proposals.list` | `project_id` | 提案を一覧表示。任意で `status`、`proposal_type`、`domain` でフィルタ |
+| `proposals.get` | `proposal_id` | 提案の詳細を取得 |
+| `proposals.create` | `title`、`content`、`project_id` | 下書き状態で提案を作成 |
+| `proposals.create_from_result` | `check_result_id` | チェック結果から提案を作成 |
 
 ## 次のステップ
 
-- [投票と決定](./voting) -- 投票の方法と決定がされる仕組み
-- [信頼スコア](./trust-scores) -- 信頼スコアが投票の重みに与える影響
-- [ガバナンス概要](./index) -- 完全なガバナンスモジュールリファレンス
+- [投票と決定](./voting) -- 投票の集計方法と決定の記録
+- [信頼スコア](./trust-scores) -- 信頼スコアが投票の重みを決める仕組み
+- [ガバナンス概要](./index) -- すべてのガバナンスモジュール

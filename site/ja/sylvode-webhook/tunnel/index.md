@@ -1,18 +1,13 @@
----
-title: WSSトンネル
-description: "Sylvode WebhookのWSSトンネルはコントロールプレーンへのアクティブなWebSocket接続を提供し、NATやファイアウォールの背後でのプッシュベースのタスクディスパッチを可能にします。"
----
+# WSS トンネル
 
-# WSSトンネル
+WSS トンネルは、Sylvode Webhook からコントロールプレーンサーバーへの送信方向の WebSocket 接続です。受信 HTTP Webhook を待つ代わりに、コントロールプレーンがこの永続的な接続を通じてサービスにタスクをプッシュし、サービスはそれを `cli` エージェントで実行します。
 
-WSSトンネル（フェーズB）はSylvode WebhookからコントロールプレーンサーバーへのアクティブなWebSocket接続を提供します。インバウンドHTTP Webhookを待つ代わりに、トンネルによりコントロールプレーンが永続的な接続を通じてエージェントに直接タスクをプッシュできます。
-
-これはWebhookサービスがNATやファイアウォールの背後で実行されており、インバウンドHTTPリクエストを受信できない場合に特に便利です。
+これは、サービスが NAT やファイアウォールの背後で動いていて、受信 HTTP リクエストを受け付けられない場合に便利です。`POST /webhook` エンドポイントはトンネルと並行して引き続き動作します。
 
 ## 動作の仕組み
 
 ```
-コントロールプレーン (wss://...)
+Control Plane (wss://...)
     ^         |
     |         | task.dispatch
     |         v
@@ -26,30 +21,32 @@ WSSトンネル（フェーズB）はSylvode Webhookからコントロールプ�
 +-------------------+
     |
     v
-  CLIエージェント (codex / claude-code / opencode)
+  CLI agent (codex / claude-code / opencode)
 ```
 
-1. Sylvode WebhookがコントロールプレーンのURLへのWebSocket接続を開く
-2. `Authorization`ヘッダーのBearerトークンで認証する
-3. 接続を維持するために定期的なハートビートメッセージを送信する
-4. コントロールプレーンから`task.dispatch`メッセージを受信する
-5. `task.ack`ですぐに確認する
-6. CLIエージェントを通じて非同期でタスクを実行する
-7. 実行完了時に`task.result`を送り返す
+1. Sylvode Webhook がコントロールプレーンの URL への WebSocket 接続を開きます
+2. アップグレードリクエストで `Authorization: Bearer <auth_token>` を使って認証します
+3. `heartbeat_secs` ごとにハートビートのエンベロープを送信します
+4. コントロールプレーンから `task.dispatch` メッセージを受信します
+5. 受信したメッセージごとに、ただちに `task.ack` で受領を返します
+6. `cli` エージェントでタスクを非同期に実行します
+7. 実行が完了すると `task.result` を送信します
 
 ## トンネルの有効化
 
-トンネルを有効にするには**2つ**のことが必要です：
+トンネルには次の**両方**が必要です。
 
 1. フィーチャーフラグ：`features.tunnel_enabled = true`
 2. トンネルセクション：`tunnel.enabled = true`
 
-両方の条件が真である必要があり、`OPENPR_WEBHOOK_SAFE_MODE`が設定されていてはなりません。
+さらに、`SYLVODE_WEBHOOK_SAFE_MODE`（またはレガシーの `OPENPR_WEBHOOK_SAFE_MODE`）が有効になっていてはいけません。条件を満たさない場合、起動ログに `tunnel subsystem disabled (feature flag or safe mode)` と表示されます。
+
+`url`、`agent_id`、`auth_token` も設定され、空でない必要があります。いずれかが欠けている場合、サービスは起動時に一度だけ `tunnel enabled but url is missing`（または `agent_id` / `auth_token`）とログに記録し、トンネルなしで動作します。再試行はしません。
 
 ```toml
 [features]
 tunnel_enabled = true
-cli_enabled = true  # Usually needed for task execution
+cli_enabled = true  # Required: tasks are run by a cli agent
 
 [tunnel]
 enabled = true
@@ -58,11 +55,21 @@ agent_id = "my-webhook-agent"
 auth_token = "your-bearer-token"
 reconnect_secs = 3
 heartbeat_secs = 20
+
+[[agents]]
+id = "coder"
+name = "Code Agent"
+agent_type = "cli"
+
+[agents.cli]
+executor = "codex"
+workdir = "/opt/projects/backend"
+prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 ```
 
 ## メッセージエンベロープフォーマット
 
-すべてのトンネルメッセージは標準エンベロープを使用します：
+トンネルのメッセージはすべて JSON テキストフレームで、次のエンベロープを使います。
 
 ```json
 {
@@ -77,64 +84,75 @@ heartbeat_secs = 20
 
 | フィールド | タイプ | 説明 |
 |-------|------|-------------|
-| `id` | String（UUID） | 一意のメッセージ識別子 |
-| `type` | String | メッセージタイプ（以下参照） |
-| `ts` | Integer | Unixタイムスタンプ（秒） |
-| `agent_id` | String | 送信エージェントのID |
-| `payload` | Object | タイプ固有のペイロード |
-| `sig` | String（オプション） | エンベロープのHMAC-SHA256署名 |
+| `id` | String（送信メッセージでは UUID v4） | メッセージ識別子 |
+| `type` | String | メッセージタイプ（下記参照） |
+| `ts` | Integer | Unix タイムスタンプ（秒） |
+| `agent_id` | String | 送信メッセージでは `tunnel.agent_id` |
+| `payload` | 任意の JSON | タイプ固有のペイロード |
+| `sig` | String（オプション） | エンベロープの HMAC-SHA256 を表す `sha256=<hex>`。署名しない場合は省略されます |
 
 ## メッセージタイプ
 
-### アウトバウンド（エージェントからコントロールプレーンへ）
+### 送信（サービスからコントロールプレーンへ）
 
 | タイプ | タイミング | ペイロード |
 |------|------|---------|
-| `heartbeat` | N秒ごと | `{"alive": true}` |
-| `task.ack` | タスク受信後すぐ | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
-| `task.result` | タスク完了後 | `{"run_id": "...", "issue_id": "...", "status": "success/failed", "summary": "..."}` |
-| `error` | プロトコルエラー時 | `{"reason": "invalid_json/missing_signature/bad_signature", "msg_id": "..."}` |
+| `heartbeat` | `heartbeat_secs` ごと | `{"alive": true}` |
+| `task.ack` | タスク受信直後 | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
+| `task.result` | タスク完了後 | `{"run_id": "...", "issue_id": "...", "status": "...", "summary": "..."}` |
+| `error` | 受信メッセージを拒否したとき | `{"reason": "invalid_json"}`、または `{"reason": "missing_signature" or "bad_signature", "msg_id": "..."}` |
 
-### インバウンド（コントロールプレーンからエージェントへ）
+`task.result` の `status` は `success`、`failed`、`timeout` のいずれかです。`summary` は、成功時は `cli execution completed`、それ以外は `cli execution failed` / `cli execution timeout`、`cli_enabled` がオフのときは `cli disabled by feature flag or safe mode`、適切なエージェントが存在しないときは `no cli agent configured` になります。`task.ack` と、`no cli agent configured` の結果では、`issue_id` はディスパッチの `issue_id`（または `body` から見つかったもの）で、`null` になることもあります。それ以外のすべての `task.result` では、タスクのボディから見つかったイシュー ID、または `unknown` になります。
+
+### 受信（コントロールプレーンからサービスへ）
 
 | タイプ | 目的 | ペイロード |
 |------|---------|---------|
-| `task.dispatch` | このエージェントにタスクを割り当て | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+| `task.dispatch` | このサービスにタスクを割り当てる | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+
+これ以外のタイプの受信メッセージと、テキスト以外のフレームは無視されます。
 
 ## タスクディスパッチフロー
 
 ```
-コントロールプレーン              sylvode-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
-    |                                 |--- task.ack（即時）
-    |<--- task.ack ------------------|
+    |<--- task.ack (immediate) ------|
     |                                 |
-    |                                 |--- CLIエージェント実行
-    |                                 |    （非同期、タイムアウトまで）
+    |                                 |--- run cli agent
+    |                                 |    (async, up to timeout_secs)
     |                                 |
-    |<--- task.result ---------------|--- task.result
+    |<--- task.result ---------------|
     |                                 |
 ```
 
-`task.dispatch`ペイロードフィールド：
+`task.dispatch` のペイロードフィールド（すべてオプション）：
 
 | フィールド | タイプ | 説明 |
 |-------|------|-------------|
-| `run_id` | String | 一意のrun識別子（省略した場合は自動生成） |
-| `issue_id` | String | 作業対象のイシューID |
-| `agent` | String（オプション） | ターゲットエージェントID（最初の`cli`エージェントにフォールバック） |
-| `body` | Object | ディスパッチャーに渡す完全なWebhookペイロード |
+| `run_id` | String | 実行の識別子。省略時は `run-<uuid>` が生成されます |
+| `issue_id` | String | `task.ack` でそのまま返されるイシュー ID。省略時は `{issue_id}` プレースホルダーと同じ方法で `body` から読み取られます。実行そのもの（プロンプト、コールバック、`task.result`）は、常にボディからイシュー ID を読み取ります |
+| `agent` | String | 使用する `cli` エージェントの ID。省略時は最初の `cli` エージェントが使われます。指定されていてもその ID を持つ `cli` エージェントがない場合、タスクは `no cli agent configured` で失敗します |
+| `body` | Object | プロンプト作成のためにエージェントに渡すペイロード。省略時は `payload` 全体が使われます |
 
-## HMACエンベロープ署名
+実行は [cli エグゼキュータ](../agents/executors.md#cli)のルールに従いますが、違いが 1 つあります。コールバックが有効な場合、どの結果でも結果コールバックが送信されます。
 
-`tunnel.hmac_secret`が設定されている場合、すべてのアウトバウンドエンベロープが署名されます：
+## HMAC エンベロープ署名
 
-1. エンベロープは`sig`を`null`に設定してJSONにシリアライズされる
-2. HMAC-SHA256がシークレットを使用してJSONバイトで計算される
-3. 署名が`sig`フィールドに`sha256={hex}`として設定される
+`tunnel.hmac_secret` が設定されている場合、すべての送信エンベロープに署名されます。
 
-インバウンドメッセージについては、`tunnel.require_inbound_sig = true`の場合、有効な署名のないメッセージはすべて`error`エンベロープで拒否されます。
+1. エンベロープを `sig` フィールドなしで JSON にシリアライズします
+2. そのバイト列に対し、シークレットを使って HMAC-SHA256 を計算します
+3. 署名を `sha256=<hex>` として `sig` フィールドに設定します
+
+受信メッセージは次の順序でチェックされます。
+
+- `require_inbound_sig = true` で `sig` がない場合：`error` エンベロープ（`missing_signature`）で拒否されます
+- `hmac_secret` が設定されていて、`sig` がないか一致しない場合：`error` エンベロープ（`bad_signature`）で拒否されます
+- `hmac_secret` が設定されていない場合：`sig` は検証されません
+
+つまり、`hmac_secret` だけで、すべての受信メッセージに有効な署名が必須になります。`hmac_secret` なしの `require_inbound_sig` は、`sig` フィールドが存在することだけを要求します。
 
 ```toml
 [tunnel]
@@ -144,39 +162,41 @@ require_inbound_sig = true
 
 ## 再接続の動作
 
-トンネルクライアントは切断時に自動的に再接続します：
+トンネルクライアントは自動的に再接続します。
 
-- 初期リトライ遅延：`reconnect_secs`（デフォルト：3秒）
-- バックオフ：連続失敗ごとに2倍に増加
-- 最大バックオフ：`runtime.tunnel_reconnect_backoff_max_secs`（デフォルト：60秒）
-- 接続成功時にベース遅延にリセット
+- 初回のリトライ遅延：`reconnect_secs`（デフォルト：3 秒、最低でも 1 が使われます）
+- バックオフ：試行のたびに 2 倍になります
+- 最大バックオフ：`runtime.tunnel_reconnect_backoff_max_secs`（デフォルト：60 秒、`reconnect_secs` を下回ることはありません）
+- 接続に成功するとベース遅延にリセットされます
+
+`ws://` または `wss://` で始まらない URL はエラーとしてログに記録され、同じスケジュールで再試行されます。
 
 ## 並行性制御
 
-トンネルを通じたCLIタスク実行は`runtime.cli_max_concurrency`で制限されます：
+トンネル経由で開始された CLI 実行は、`runtime.cli_max_concurrency` で制限されます。
 
 ```toml
 [runtime]
 cli_max_concurrency = 2  # Allow 2 concurrent CLI tasks (default: 1)
 ```
 
-並行性制限を超えるタスクはセマフォの許可を待ちます。これにより、複数のタスクが連続してディスパッチされるときにマシンが過負荷になるのを防ぎます。
+上限を超えたタスクは空きスロットを待ちますが、その `task.ack` はただちに送信されます。この上限は、`POST /webhook` 経由で届いた `cli` タスクには適用されません。
 
 ## 設定リファレンス
 
 | フィールド | デフォルト | 説明 |
 |-------|---------|-------------|
-| `tunnel.enabled` | `false` | トンネルを有効/無効にする |
-| `tunnel.url` | -- | WebSocket URL（`wss://`または`ws://`） |
-| `tunnel.agent_id` | `openpr-webhook` | エージェント識別子 |
-| `tunnel.auth_token` | -- | 認証のBearerトークン |
-| `tunnel.reconnect_secs` | `3` | ベース再接続間隔 |
-| `tunnel.heartbeat_secs` | `20` | ハートビート間隔（最小3秒） |
-| `tunnel.hmac_secret` | -- | HMAC-SHA256署名シークレット |
-| `tunnel.require_inbound_sig` | `false` | 署名なしのインバウンドメッセージを拒否 |
+| `tunnel.enabled` | `false` | トンネルの有効/無効 |
+| `tunnel.url` | -- | WebSocket URL（`wss://` または `ws://`）。必須 |
+| `tunnel.agent_id` | -- | コントロールプレーンがこのサービスに登録した識別子。必須で、デフォルトはありません |
+| `tunnel.auth_token` | -- | 認証用の Bearer トークン。必須 |
+| `tunnel.reconnect_secs` | `3` | 再接続のベース間隔（最低でも 1 が使われます） |
+| `tunnel.heartbeat_secs` | `20` | ハートビート間隔（最低でも 3 が使われます） |
+| `tunnel.hmac_secret` | -- | エンベロープの署名と検証に使う HMAC-SHA256 シークレット |
+| `tunnel.require_inbound_sig` | `false` | `sig` のない受信メッセージを拒否する |
 
-## セキュリティ注意
+## セキュリティに関する注意
 
-- プロダクションでは常に`wss://`を使用してください。`ws://`を使用するとサービスが警告をログに記録します。
-- `auth_token`はWebSocketアップグレード中にHTTPヘッダーとして送信されます。TLSが使用されていることを確認してください。
-- なりすましタスクディスパッチを防ぐために`hmac_secret`と共に`require_inbound_sig`を有効にしてください。
+- プロダクションでは必ず `wss://` を使ってください。`ws://` での接続を試みるたびに、サービスは `tunnel using insecure ws:// transport; prefer wss:// in production` とログに記録します。
+- `auth_token` は WebSocket アップグレード時に HTTP ヘッダーとして送信されます。TLS を使ってください。
+- なりすましのタスクディスパッチを防ぐため、`hmac_secret` を設定してください。

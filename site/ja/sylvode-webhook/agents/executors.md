@@ -1,17 +1,14 @@
----
-title: エグゼキュータリファレンス
-description: "Sylvode Webhookの5つのエグゼキュータタイプ（openclaw、openprx、webhook、custom、cli）の詳細なドキュメント。設定フィールド、動作、例。"
----
-
 # エグゼキュータリファレンス
 
-このページでは、5つのエグゼキュータタイプすべての設定フィールド、動作、例を詳しく説明します。
+このページでは、5 種類すべてのエグゼキュータタイプについて、設定フィールド、動作、例を詳しく説明します。
+
+どのエグゼキュータもシェルを経由しません。すべてのコマンドは引数とともに直接起動されるため、`command` には単一の実行ファイル（パス、またはサービスの `PATH` 上で見つかる名前）を指定する必要があり、追加の引数やシェル構文を含めることはできません。
 
 ## openclaw
 
-OpenClaw CLIツールを通じてメッセージングプラットフォーム（Signal、Telegram）に通知を送信します。
+OpenClaw CLI を介して、メッセージングプラットフォーム（例：Signal や Telegram）で通知を送信します。
 
-**動作：** OpenClawバイナリを`--channel`、`--target`、`--message`引数で呼び出すシェルコマンドを構築します。
+**動作：** `{command} --channel {channel} --target {target} --message {message}` を実行します。`{message}` はレンダリングされた [`message_template`](index.md#message-templates) です。サブプロセスは `runtime.http_timeout_secs` と 60 秒のうち大きい方でタイムアウトします。
 
 **設定：**
 
@@ -23,43 +20,45 @@ agent_type = "openclaw"
 message_template = "[{project}] {key}: {title}"
 
 [agents.openclaw]
-command = "/usr/local/bin/openclaw"   # Path to the OpenClaw binary
-channel = "signal"                     # Channel: "signal" or "telegram"
-target = "+1234567890"                 # Phone number, group ID, or channel name
+command = "/usr/local/bin/openclaw"   # The OpenClaw executable
+channel = "signal"                     # Passed as --channel
+target = "+1234567890"                 # Passed as --target
 ```
 
 **フィールド：**
 
 | フィールド | 必須 | 説明 |
 |-------|----------|-------------|
-| `command` | はい | OpenClaw CLIバイナリへのパス |
-| `channel` | はい | メッセージングチャンネル（`signal`、`telegram`） |
-| `target` | はい | 受信者識別子（電話番号、グループIDなど） |
+| `command` | はい | OpenClaw の実行ファイル |
+| `channel` | はい | `--channel` の値。そのまま渡されます |
+| `target` | はい | `--target` の値（電話番号、グループ ID など） |
+
+**結果：** 終了コード 0 の場合は `ok: <stdout>`、0 以外の終了コードの場合は `error: <stderr>`、プロセスを起動できなかった場合やタイムアウトした場合は `exec_error: <reason>` です。
 
 ---
 
 ## openprx
 
-OpenPRXメッセージングインフラを通じてメッセージを送信します。HTTPAPIモード（Signalデーモン）またはCLIコマンドの2つのモードをサポートします。
+OpenPRX のメッセージング基盤を介してメッセージを送信します。HTTP API（Signal デーモン）と CLI コマンドの 2 つのモードをサポートします。`signal_api` が設定されている場合はそれが使われ、`command` は無視されます。
 
-**モード1: Signal API（推奨）**
+**モード 1：Signal API**
 
-signal-cli REST APIデーモンにJSON POSTを送信：
+Signal デーモンの HTTP API に JSON の POST を送信します。
 
 ```toml
 [[agents]]
 id = "my-openprx"
 name = "OpenPRX Signal"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
-signal_api = "http://127.0.0.1:8686"  # signal-cli REST API base URL
-account = "+1234567890"                 # Sender phone number
+signal_api = "http://127.0.0.1:8686"  # Signal daemon HTTP API base URL
+account = "+1234567890"                 # Sender account, part of the URL path
 target = "+0987654321"                  # Recipient phone number or UUID
-channel = "signal"                      # Default: "signal"
 ```
 
-Signal APIに送信されるHTTPリクエスト：
+Signal API に送信される HTTP リクエスト（タイムアウトは `runtime.http_timeout_secs`）：
 
 ```
 POST {signal_api}/api/v1/send/{account}
@@ -71,13 +70,15 @@ Content-Type: application/json
 }
 ```
 
-**モード2: CLIコマンド**
+`signal_api` の末尾の `/` は削除されます。`account` がない場合、そのパスセグメントは空になります。
 
-`signal_api`が設定されていない場合はシェルコマンドの実行にフォールバック：
+**モード 2：CLI コマンド**
+
+`signal_api` が設定されていない場合に使われます。`{command} --channel {channel} --target {target} --message {message}` を実行し、タイムアウトのルールは `openclaw` と同じです。
 
 ```toml
 [agents.openprx]
-command = "openprx message send"
+command = "/usr/local/bin/openprx-send"
 channel = "signal"
 target = "+0987654321"
 ```
@@ -86,30 +87,32 @@ target = "+0987654321"
 
 | フィールド | 必須 | 説明 |
 |-------|----------|-------------|
-| `signal_api` | いいえ | Signal デーモンHTTP APIのベースURL |
-| `account` | いいえ | アカウントの電話番号（`signal_api`と共に使用） |
-| `target` | はい | 受信者の電話番号またはUUID |
-| `channel` | いいえ | チャンネル名（デフォルト：`signal`） |
-| `command` | いいえ | CLIコマンド（`signal_api`が設定されていない場合のフォールバック） |
+| `signal_api` | いいえ | Signal デーモンの HTTP API ベース URL |
+| `account` | いいえ | 送信者アカウント（`signal_api` と併用） |
+| `target` | はい | 受信者の電話番号または UUID |
+| `channel` | いいえ | CLI モードでの `--channel` の値（デフォルト：`signal`） |
+| `command` | いいえ | `signal_api` が設定されていない場合に使われる実行ファイル |
 
-`signal_api`または`command`の少なくとも一方を提供する必要があります。
+`signal_api` と `command` のどちらも設定されていない場合、ディスパッチ結果は `openprx config needs either signal_api or command` になります。
+
+**結果：** 成功時は `ok`。API が 2xx 以外を返した場合は `error: <status> <body>`、リクエストの失敗または 0 以外の終了コードの場合は `error: <reason>`、コマンドを起動できなかった場合やタイムアウトした場合は `exec_error: <reason>` です。
 
 ---
 
 ## webhook
 
-完全なWebhookペイロードをそのままHTTPエンドポイントに転送します。Slack、Discord、カスタムAPI、または別のWebhookサービスへのチェーンに便利です。
+Webhook ペイロードを HTTP エンドポイントに転送します。別の Webhook レシーバーやカスタム API へ連携させる場合に便利です。
 
-**動作：** 元のペイロードと共に設定されたURLにJSON POSTを送信します。オプションでHMAC-SHA256で送信リクエストに署名します。
+**動作：** 設定された URL に、パース済みのペイロードをボディとした JSON の `POST` を送信します（タイムアウトは `runtime.http_timeout_secs`）。ボディは再シリアライズされるため、受信した配信と同じ JSON を含みますが、バイト列まで同じとは限りません（オブジェクトのキーはアルファベット順に出力されます）。`message_template` は使われません。リクエストはリトライされません。
 
 ```toml
 [[agents]]
-id = "slack-forward"
-name = "Slack Forwarder"
+id = "hook-forward"
+name = "Hook Forwarder"
 agent_type = "webhook"
 
 [agents.webhook]
-url = "https://hooks.slack.com/services/T.../B.../xxx"
+url = "https://hooks.example.com/sylvode"
 secret = "outbound-signing-secret"  # Optional: sign outbound requests
 ```
 
@@ -117,18 +120,20 @@ secret = "outbound-signing-secret"  # Optional: sign outbound requests
 
 | フィールド | 必須 | 説明 |
 |-------|----------|-------------|
-| `url` | はい | 送信先URL |
-| `secret` | いいえ | 送信署名用HMAC-SHA256シークレット（`X-Webhook-Signature`ヘッダーとして送信） |
+| `url` | はい | 転送先 URL |
+| `secret` | いいえ | アウトバウンド署名用の HMAC-SHA256 シークレット |
 
-`secret`が設定されている場合、送信リクエストにはJSONボディで計算された`X-Webhook-Signature: sha256=...`ヘッダーが含まれ、受信側が真正性を検証できます。
+`secret` が設定されている場合、リクエストには実際に送信するボディに対する HMAC-SHA256 である `X-Webhook-Signature: sha256=<hex>` が付与されるため、受信側で検証できます。
+
+**結果：** 転送先の HTTP ステータスを含む `webhook: <status>`（例：`webhook: 200 OK`。`4xx` や `5xx` を含むあらゆるステータスがこの形式で報告されます）、またはリクエストを送信できなかった場合は `webhook_error: <reason>` です。
 
 ---
 
 ## custom
 
-フォーマットされたメッセージを引数として任意のシェルコマンドを実行します。カスタム統合、ログ記録、外部スクリプトのトリガーに便利です。
+レンダリングしたメッセージを最後の引数としてコマンドを実行します。カスタム連携、ロギング、外部スクリプトの起動に便利です。
 
-**動作：** `sh -c '{command} "{message}"'`を実行します。`{message}`はエスケープ済み特殊文字でレンダリングされたテンプレートです。
+**動作：** `{command} {args...} {message}` を実行します。`{message}` はレンダリングされた [`message_template`](index.md#message-templates) で、シェルのクォートやエスケープを一切行わずに 1 つの引数として渡されます。`args` のエントリはそのまま渡され、その中のプレースホルダーは置換されません。タイムアウトのルールは `openclaw` と同じです。
 
 ```toml
 [[agents]]
@@ -139,42 +144,52 @@ message_template = "{event} | {key} | {title}"
 
 [agents.custom]
 command = "/usr/local/bin/log-event.sh"
-args = ["--format", "json"]  # Optional additional arguments
+args = ["--format", "text"]  # Optional arguments placed before the message
 ```
 
 **フィールド：**
 
 | フィールド | 必須 | 説明 |
 |-------|----------|-------------|
-| `command` | はい | 実行ファイルまたはシェルコマンドへのパス |
-| `args` | いいえ | 追加のコマンドライン引数 |
+| `command` | はい | 実行する実行ファイル |
+| `args` | いいえ | メッセージの前に置かれる引数 |
 
-**セキュリティ注意:** カスタムエグゼキュータはシェルコマンドを実行します。コマンドパスが信頼できるものであり、ユーザーが制御できないことを確認してください。
+**結果：** 終了コードに関わらずコマンドの stdout。起動できなかった場合やタイムアウトした場合は `custom_error: <reason>` です。
+
+**セキュリティに関する注意：** コマンドはサービスの権限で実行され、ペイロードから取得したテキストを引数として受け取ります。実行ファイルが信頼でき、その入力を安全に扱えることを確認してください。
 
 ---
 
-## cli
+## cli {#cli}
 
-イシューを処理するためのAIコーディングエージェントを実行します。自動コード生成とイシュー解決のために設計された最も強力なエグゼキュータタイプです。
+イシューに対して AI コーディングエージェントを実行します。最も強力なエグゼキュータタイプで、自動的なコード変更とイシュー解決のために設計されています。
 
-**必要条件：** 設定で`features.cli_enabled = true`が必要。`OPENPR_WEBHOOK_SAFE_MODE=1`の場合はブロックされます。
+**要件：** `features.cli_enabled = true`。`SYLVODE_WEBHOOK_SAFE_MODE` が有効な場合はブロックされ、結果は `cli disabled by feature flag or safe mode` になります。
 
 **サポートされるエグゼキュータ（ホワイトリスト）：**
 
-| エグゼキュータ | バイナリ | コマンドパターン |
-|----------|--------|-----------------|
-| `codex` | `codex` | `codex exec --full-auto "{prompt}"` |
-| `claude-code` | `claude` | `claude --print --permission-mode bypassPermissions [--mcp-config path] "{prompt}"` |
-| `opencode` | `opencode` | `opencode run "{prompt}"` |
+| エグゼキュータ | バイナリ | コマンド |
+|----------|--------|---------|
+| `codex` | `codex` | `codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check <prompt>` |
+| `claude-code` | `claude` | `claude -p <prompt> --permission-mode bypassPermissions [--mcp-config <mcp_config_path>]` |
+| `opencode` | `opencode` | `opencode run <prompt>` |
 
-このホワイトリストにないエグゼキュータは拒否されます。
+それ以外のエグゼキュータは `executor not allowed: <name>` で拒否されます。プロンプトは 1 つの引数として渡されます。プロセスは stdin を閉じた状態で、`workdir`（またはサービスの作業ディレクトリ）で実行され、環境には `env_vars` が追加され、`CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` が削除されます。これらのコマンドは各エージェント自身の承認プロンプトとサンドボックスをスキップするため、`workdir` を変更してもよいアカウントでサービスを実行してください。
+
+**実行：** `POST /webhook` への配信では、エージェントはバックグラウンドで起動され、HTTP レスポンスは次のような結果とともに即座に返されます。
+
+```
+cli agent spawned in background run_id=run-1791211547677 issue_id=42 executor=codex
+```
+
+実行は `success`（終了コード 0）、`failed`（0 以外の終了コード、またはプロセスを起動できなかった場合）、`timeout`（`timeout_secs` を過ぎても実行中の場合。プロセスは強制終了されます）のいずれかで終わります。結果は `CLI agent completed` または `CLI agent failed` としてログに記録され、有効な場合はコールバックで報告されます。`runtime.cli_max_concurrency` が制限するのは [トンネル](../tunnel/index.md)経由で届いたタスクのみです。
 
 **設定：**
 
 ```toml
 [features]
 cli_enabled = true
-callback_enabled = true  # Required for state transitions
+callback_enabled = true  # Required for callbacks and state transitions
 
 [[agents]]
 id = "my-coder"
@@ -185,144 +200,202 @@ agent_type = "cli"
 executor = "claude-code"               # One of: codex, claude-code, opencode
 workdir = "/opt/projects/backend"      # Working directory for the CLI tool
 timeout_secs = 900                     # Timeout in seconds (default: 900)
-max_output_chars = 12000               # Max chars to capture from stdout/stderr (default: 12000)
+max_output_chars = 12000               # Characters kept from the end of stdout/stderr (default: 12000)
 prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 
-# State transitions (requires callback_enabled)
-update_state_on_start = "in_progress"  # Set issue state when task starts
-update_state_on_success = "done"       # Set issue state on success
-update_state_on_fail = "todo"          # Set issue state on failure/timeout
+# State transitions (requires callback_enabled and callback_url)
+update_state_on_start = "in_progress"  # Set issue state when the task starts
+update_state_on_success = "done"       # Set issue state on success (see the lifecycle below)
+update_state_on_fail = "todo"          # Set issue state on failure or timeout
 
 # Callback configuration
-callback = "mcp"                       # Callback mode: "mcp" or "api"
+callback = "mcp"                       # Callback mode: "mcp" (default) or "api"
 callback_url = "http://127.0.0.1:8090/mcp/rpc"
-callback_token = "bearer-token"        # Optional Bearer token for callback
+callback_token = "opr_xxx"             # Sent as Authorization: Bearer <token>
 
-# MCP クローズドループ (v0.3.0+)
-skip_callback_state = true             # コールバックの状態更新をスキップ（AIがMCP経由で管理）
-# mcp_instructions = "..."            # カスタムMCPツール指示（デフォルトを上書き）
-# mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config のパス
+# MCP closed loop
+skip_callback_state = false            # true: callbacks never set the issue state
+# mcp_instructions = "..."            # Custom MCP instructions (overrides default)
+# mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config path
 
-# エージェントごとの環境変数
-[agents.cli.env_vars]
-OPENPR_API_URL = "http://localhost:3000"
-OPENPR_BOT_TOKEN = "opr_xxx"
-OPENPR_WORKSPACE_ID = "e5166fd1-..."
+# Extra environment variables for the executor subprocess
+# [agents.cli.env_vars]
+# HTTPS_PROXY = "http://proxy.internal:3128"
 ```
 
 **フィールド：**
 
 | フィールド | 必須 | デフォルト | 説明 |
 |-------|----------|---------|-------------|
-| `executor` | はい | -- | CLIツール名（`codex`、`claude-code`、`opencode`） |
-| `workdir` | いいえ | -- | 作業ディレクトリ |
-| `timeout_secs` | いいえ | 900 | プロセスタイムアウト |
-| `max_output_chars` | いいえ | 12000 | 出力テールキャプチャ制限 |
-| `prompt_template` | いいえ | `Fix issue {issue_id}: {title}\nContext: {reason}` | CLIツールに送信するプロンプト |
-| `update_state_on_start` | いいえ | -- | タスク開始時のイシュー状態 |
-| `update_state_on_success` | いいえ | -- | 成功時のイシュー状態 |
-| `update_state_on_fail` | いいえ | -- | 失敗またはタイムアウト時のイシュー状態 |
-| `callback` | いいえ | `mcp` | コールバックプロトコル（`mcp`または`api`） |
-| `callback_url` | いいえ | -- | コールバックを送信するURL |
-| `callback_token` | いいえ | -- | コールバック認証のBearerトークン |
-| `skip_callback_state` | いいえ | `false` | コールバックの状態更新をスキップ（AIがMCP経由で状態を管理する場合） |
-| `mcp_instructions` | いいえ | 組み込み | プロンプトに追記するカスタムMCPツール指示 |
-| `mcp_config_path` | いいえ | -- | MCPコンフィグファイルへのパス（`--mcp-config`でclause-codeに渡す） |
-| `env_vars` | いいえ | `{}` | エグゼキュータサブプロセスに注入する追加環境変数 |
+| `executor` | はい | -- | `codex`、`claude-code`、`opencode` のいずれか |
+| `workdir` | いいえ | サービスの作業ディレクトリ | プロセスの作業ディレクトリ |
+| `timeout_secs` | いいえ | `900` | プロセスのタイムアウト（秒） |
+| `max_output_chars` | いいえ | `12000` | stdout と stderr それぞれの末尾から保持する文字数 |
+| `prompt_template` | いいえ | 下記参照 | CLI ツールに渡すプロンプト |
+| `update_state_on_start` | いいえ | -- | 開始コールバックで送信するイシュー状態 |
+| `update_state_on_success` | いいえ | -- | 成功コールバックで送信するイシュー状態 |
+| `update_state_on_fail` | いいえ | -- | 失敗またはタイムアウトのコールバックで送信するイシュー状態 |
+| `callback` | いいえ | `mcp` | コールバックモード（`mcp` または `api`） |
+| `callback_url` | いいえ | -- | コールバック URL。設定されていない場合コールバックは送信されません |
+| `callback_token` | いいえ | -- | コールバック用の Bearer トークン |
+| `skip_callback_state` | いいえ | `false` | コールバックで状態を一切送信しない（AI が MCP 経由で状態を管理する） |
+| `mcp_instructions` | いいえ | 組み込み | プロンプトに追加される MCP 指示 |
+| `mcp_config_path` | いいえ | -- | `--mcp-config` で `claude-code` に渡す MCP 設定ファイル |
+| `env_vars` | いいえ | `{}` | エグゼキュータのサブプロセス用の追加環境変数 |
 
-**プロンプトテンプレートのプレースホルダー（cli固有）：**
+**プロンプトテンプレートのプレースホルダー：**
 
-| プレースホルダー | ソース |
-|-------------|--------|
-| `{issue_id}` | `payload.data.issue.id` |
-| `{title}` | `payload.data.issue.title` |
-| `{reason}` | `payload.bot_context.trigger_reason` |
+| プレースホルダー | ソース | 値がない場合 |
+|-------------|--------|------------|
+| `{issue_id}` | `data.issue.id`、次に `payload.issue_id`、`issue_id`、または `reference_type` が `work_item` の場合は `reference_id` | `unknown` |
+| `{title}` | `data.issue.title`、次に `payload.issue_title`、`issue_title`、`title` | `untitled` |
+| `{reason}` | `bot_context.trigger_reason`、次に `trigger_kind`、`payload.trigger`、`task_type` | `unknown` |
+| `{event}` | `event`、次に[メッセージテンプレート](index.md#message-templates)に記載されたその他のイベントソース | `unknown` |
+| `{project_id}` | `project_id` のソース、次に `project.id` | `<project_id>` |
+| `{form_id}`、`{form_key}`、`{record_id}` | ペイロードのフォームフィールド | `<form_id>`、`<form_key>`、`<record_id>` |
 
-**コールバックペイロード（MCPモード）：**
+`{key}` や `{actor}` などのその他のメッセージ用プレースホルダーは、プロンプト内では置換されません。**`prompt_template` は必ず設定してください。** 省略した場合、現在のリリースの組み込みデフォルトはリテラルテキスト `Fix issue ISSUE_ID: TITLE` / `Context: REASON` であり、そのマーカーは置換されません。
 
-`callback = "mcp"`の場合、サービスは`callback_url`にJSON-RPCスタイルのPOSTを送信します：
+**コールバック：**
+
+コールバックは `features.callback_enabled = true` で、かつ `callback_url` が設定されている場合にのみ送信されます。それ以外の場合は何も出力せずにスキップされます。失敗したコールバックはログに記録され（`start callback failed: ...` または `final callback failed: ...`）、実行には影響しません。リクエストには `runtime.http_timeout_secs` が使われます。
+
+`callback = "mcp"` の場合、各コールバックは `Authorization: Bearer <callback_token>` を付けて `callback_url` に POST される、1 つ以上の JSON-RPC 2.0 `tools/call` リクエストです。
+
+- **開始：** `work_item_id` と `state` を指定した `work_items.update`（開始状態が設定されている場合のみ）
+- **結果：** `work_item_id` と、`content` として実行レポートを指定した `comments.create`。続いて、状態を適用する場合は `work_items.update`
+
+実際の実行から取得した開始コールバック：
 
 ```json
-{
-  "method": "issue.comment",
-  "params": {
-    "issue_id": "42",
-    "run_id": "run-1711234567890",
-    "executor": "claude-code",
-    "status": "success",
-    "summary": "cli execution completed",
-    "exit_code": 0,
-    "duration_ms": 45000,
-    "stdout_tail": "...",
-    "stderr_tail": "...",
-    "state": "done"
-  }
-}
+{"id":1,"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"state":"in_progress","work_item_id":"42"},"name":"work_items.update"}}
 ```
+
+コメントの内容は次のようになります。
+
+```
+**Agent Execution Report**
+- Executor: codex
+- Status: failed
+- Duration: 1ms
+- Exit code: 1
+
+**Output:**
+<stdout tail>
+
+**Stderr:**
+<stderr tail>
+```
+
+2xx 以外のレスポンス、JSON-RPC の `error`、または `isError: true` を含むツール結果は、失敗したコールバックとして扱われます（JSON と SSE の `data:` のどちらのレスポンスボディも読み取られます）。
+
+`callback = "api"` の場合、サービスは `Authorization: Bearer <callback_token>` と、ヘッダー `X-Sylvode-MCP-Surface: cli` および `X-OpenPR-MCP-Surface: cli`（旧ヘッダー。1.x の間は同じ値で送信されます）を付けて、JSON オブジェクトを `callback_url` に POST します。実際の結果コールバック：
+
+```json
+{"issue_id":"42","run_id":"run-1791211547677","executor":"codex","status":"failed","summary":"cli execution failed","exit_code":1,"duration_ms":2,"stdout_tail":"fake codex stdout\n","stderr_tail":"fake codex stderr\n","state":"todo"}
+```
+
+開始コールバックでは `"status":"started"`、`"summary":"task started"`、`exit_code` が `null`、末尾出力は空になります。`{"code": <non-zero>, "message": ...}` 形式のレスポンスボディは、失敗したコールバックとして扱われます。
 
 **状態遷移のライフサイクル：**
 
+`POST /webhook` 経由で届いたタスクの場合：
+
 ```
-イベント受信
+Event received
     |
     v
-[update_state_on_start] --> イシュー状態 = "in_progress"
+[update_state_on_start] --> start callback, issue state = "in_progress"
     |
     v
-CLIツール実行（timeout_secsまで）
+CLI tool runs in the background (up to timeout_secs)
     |
-    +-- 成功 --> [update_state_on_success] --> イシュー状態 = "done"
+    +-- success --> no callback
     |
-    +-- 失敗 --> [update_state_on_fail] --> イシュー状態 = "todo"
+    +-- failure --> [update_state_on_fail] --> result callback, issue state = "todo"
     |
-    +-- タイムアウト --> [update_state_on_fail] --> イシュー状態 = "todo"
+    +-- timeout --> [update_state_on_fail] --> result callback, issue state = "todo"
 ```
 
-`skip_callback_state = true`の場合、上記の状態遷移はすべて抑制されます。AIエージェントがMCPツールを通じてイシュー状態を直接管理することが期待されます。
+この経路では、実行が成功してもコールバックは送信されないため、`update_state_on_success` は適用されません。エージェントが自ら（例えば MCP を通じて）成功を報告することが想定されています。[トンネル](../tunnel/index.md)経由で届いたタスクでは、すべての結果について結果コールバックが送信され、成功時には `update_state_on_success` が使われます。
+
+`skip_callback_state = true` の場合、状態を含むコールバックは一切送信されません。開始コールバックは送信されず、Webhook 経路の実行では結果コールバックもまったく送信されません。トンネル経由の実行では、状態を含まない結果コールバックが引き続き送信されます。
 
 ---
 
-### MCP クローズドループ自動化
+### MCP クローズドループ自動化 {#mcp-closed-loop-automation}
 
-AIエージェントがSylvode MCPツールを利用できる場合、イシューのフルコンテキストを自律的に読み取り、問題を修正し、結果を書き戻すことができます。これにより完全なクローズドループが形成されます。
+AI エージェントが Sylvode の MCP ツールを利用できる場合、イシューの完全なコンテキストを読み取り、問題を修正し、結果を自ら書き戻すことができ、クローズドループが形成されます。
 
-**動作の仕組み：**
+**動作：**
 
-1. sylvode-webhookがボットタスクのWebhookイベントを受信する
-2. `prompt_template`からプロンプトを構築し、MCPの指示（デフォルトまたはカスタム）を追記する
-3. CLIエグゼキュータが注入された`env_vars`（例：`OPENPR_BOT_TOKEN`）付きで実行される
-4. AIエージェントがMCPツールを使用してイシューの詳細を読み取り、コードを修正し、コメントを投稿し、状態を更新する
-5. コールバックが実行メタデータ（所要時間、終了コード）を報告するが、状態更新はスキップする
+1. sylvode-webhook がボットタスクの Webhook イベントを受信する
+2. `prompt_template` からプロンプトを組み立て、MCP 指示（デフォルトまたはカスタム）を追加する
+3. CLI エグゼキュータが自身の MCP クライアント設定で実行される（`claude-code` の場合は任意で `mcp_config_path`）
+4. AI エージェントが MCP ツールを使ってイシューの詳細を読み取り、コードを変更し、コメントを投稿し、状態を更新する
+5. `skip_callback_state = true` の場合、コールバックはイシュー状態を一切設定しないため、エージェントと競合しない
 
-**デフォルトMCP指示**（`mcp_instructions`、`mcp_config_path`、または`env_vars`が設定されている場合に自動追記）：
+**指示が追加される条件：** `mcp_instructions`、`mcp_config_path`、または空でない `env_vars` が設定されている場合です。デフォルトの指示は次のとおりです。
 
 ```
-1. work_items.get を work_item_id="{issue_id}" で呼び出してイシューの全詳細を読み取る
-2. comments.list を work_item_id="{issue_id}" で呼び出してすべてのコメントを読み取る
-3. work_items.list_labels を work_item_id="{issue_id}" で呼び出してラベルを読み取る
-4. 修正完了後、comments.create を呼び出してサマリーを投稿する
-5. 成功した場合、work_items.update を呼び出して状態を "done" に設定する
+## MCP Integration
+
+You have Sylvode MCP tools available. Use them to get full issue context before working:
+
+1. Call `work_items.get` with work_item_id="{issue_id}" to read full issue details (title, description, state, priority, assignee)
+2. Call `comments.list` with work_item_id="{issue_id}" to read all comments and discussion
+3. Call `work_items.list_labels` with work_item_id="{issue_id}" to read labels
+
+After completing your work:
+
+4. Call `comments.create` with work_item_id="{issue_id}" to post a summary of what you did
+5. Call `work_items.update` with work_item_id="{issue_id}" and state="done" if the fix is complete
 ```
 
-カスタムの`mcp_instructions`フィールドでこれらを上書きできます。
+フォームイベント（フォームキーまたはフォーム ID を持つペイロード、または `form.` や `print_job.` で始まるイベント）の場合は、代わりに `forms.get`、`form_records.get`、`events.tail` を使うフォーム向けのデフォルトが使われ、「Universal Form Context」セクションが追加されます。ペイロードにプロジェクト ID がある場合（Sylvode の配信には常に `project.id` が含まれます）、エージェントに最初に `context.get_project` を呼び出すよう求める「Project MCP Context」セクションが追加されます。
 
-**環境変数**（`env_vars`）：
+デフォルトは `mcp_instructions` で置き換えられます。その中では `{issue_id}`、`{project_id}`、`{form_id}`、`{form_key}`、`{record_id}`、`{event}` が置換されます。
 
-エグゼキュータサブプロセスにエージェントごとの環境変数を注入します。異なるエージェントに異なるAPI URL、トークン、ワークスペースIDを提供する際に便利です：
+**MCP のセットアップ：**
+
+Sylvode MCP サーバーは、API URL、ボットトークン、ワークスペースを環境変数からではなく、自身の設定ファイルの `[mcp]` セクション（`api_url`、`bot_token`、`workspace_id`、`transport`、`bind_addr`）から読み取ります。エージェントの MCP クライアントには絶対パスでこのファイルを指定してください。[Sylvode リポジトリ](https://github.com/openprx/openpr)の `config/sylvode.example.toml` を参照してください。
+
+**Codex** の場合は、`~/.codex/config.toml` に以下を追加します。
 
 ```toml
-[agents.cli.env_vars]
-OPENPR_API_URL = "http://localhost:3000"
-OPENPR_BOT_TOKEN = "opr_bot_token_here"
-OPENPR_WORKSPACE_ID = "e5166fd1-..."
+[mcp_servers.sylvode]
+type = "stdio"
+command = "/path/to/mcp-server"
+args = ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
 ```
 
-**MCPコンフィグパス**（`mcp_config_path`）：
+**Claude Code** の場合は、`~/.claude.json` に以下を追加します。
 
-`claude-code`エグゼキュータで、エージェントがグローバルでないMCP設定を必要とする場合、パスを指定します：
+```json
+"sylvode": {
+  "type": "stdio",
+  "command": "/path/to/mcp-server",
+  "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+}
+```
+
+**MCP 設定パス**（`mcp_config_path`）：
+
+`claude-code` エグゼキュータでは、エージェントごとにグローバルではない MCP 設定を指定できます。
 
 ```toml
 mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-これにより`--mcp-config /etc/sylvode-webhook/mcp-config.json`がclaudeコマンドに追加されます。
+これにより `claude` コマンドに `--mcp-config /etc/sylvode-webhook/mcp-config.json` が追加されます。`codex` と `opencode` では MCP 指示が有効になるだけです。
+
+**MCP コールバック：** `callback = "mcp"` には MCP サーバーの HTTP トランスポート（`transport = "http"`）が必要です。その JSON-RPC エンドポイントは `bind_addr`（デフォルト `127.0.0.1:8090`）上の `POST /mcp/rpc` です。このトランスポートへのすべてのリクエストには呼び出し元自身のボットトークンが必要なため、`callback_token` にはワークスペースのボットトークン（`opr_...`）を設定してください。
+
+**環境変数**（`env_vars`）：
+
+エグゼキュータのサブプロセス用の追加変数です（例：プロキシ）。Sylvode MCP サーバーを設定する手段ではありません。
+
+```toml
+[agents.cli.env_vars]
+HTTPS_PROXY = "http://proxy.internal:3128"
+```

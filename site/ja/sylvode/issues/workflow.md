@@ -1,158 +1,152 @@
 ---
 title: ワークフロー状態
-description: "Sylvodeのイシューはカスタマイズ可能なワークフローに従います。デフォルト状態、カスタムワークフロー、3層解決システム、カンバンボード統合について学びます。"
+description: Sylvodeのイシューはワークフローに従います。組み込みの状態、カスタムワークフロー、有効なワークフローの解決方法、カンバンボードについて説明します。
 ---
 
 # ワークフロー状態
 
-Sylvodeのすべてのイシューにはワークフロー内の位置を表す**状態**があります。カンバンボードのカラムはこれらの状態に直接マッピングされます。
+Sylvodeのすべてのイシューには、ワークフロー内の位置を表す**状態**があります。カンバンボードには状態ごとに1つのカラムが表示されます。
 
-Sylvodeは4つのデフォルト状態を提供しますが、3層解決システムを通じた完全な**カスタムワークフロー状態**もサポートしています。プロジェクトごと、ワークスペースごと、またはシステムデフォルトに依存する異なるワークフローを定義できます。
+Sylvodeには4つの状態からなる組み込みのシステムワークフローが用意されており、カスタムワークフローもサポートしています。プロジェクトに適用されるワークフロー（**有効なワークフロー**）は、プロジェクト、ワークスペース、システムデフォルトの順に解決されます。
 
-## デフォルト状態
+## 組み込みの状態
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["To Do"]
+    BL["Backlog"] --> TD["Todo"]
     TD --> IP["In Progress"]
     IP --> DN["Done"]
-
-    IP -.->|"blocked"| TD
-    DN -.->|"reopened"| IP
-    BL -.->|"prioritized"| IP
 ```
 
-| 状態 | 値 | 説明 |
-|-------|-------|-------------|
-| **Backlog** | `backlog` | アイデア、将来の作業、未計画のアイテム。まだスケジュールされていない。 |
-| **To Do** | `todo` | 計画済みで優先度付き。取り掛かれる状態。 |
-| **In Progress** | `in_progress` | 担当者が積極的に作業中。 |
-| **Done** | `done` | 完了して検証済み。 |
+| 状態 | キー | カテゴリ | 初期状態 | 終了状態 |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `active` | はい | いいえ |
+| Todo | `todo` | `active` | いいえ | いいえ |
+| In Progress | `in_progress` | `active` | いいえ | いいえ |
+| Done | `done` | `done` | いいえ | はい |
 
-これらはすべての新しいワークスペースが開始するビルトイン状態です。以下の[カスタムワークフロー](#カスタムワークフロー)セクションで説明するようにカスタマイズしたり、追加の状態を追加したりできます。
+システムデフォルトのワークフローは変更できません。状態を変更するには、カスタムワークフローを作成してください。このワークフローの `done` カテゴリは、それを作成するマイグレーションによって設定されます。自分で作成する状態では、[カスタムワークフロー](#custom-workflows) に記載されたカテゴリから選択します。
 
-## 状態遷移
+## 状態の変更
 
-Sylvodeは柔軟な状態遷移を許可します。強制的な制約はなく、どの状態から他の状態へも遷移できます。一般的なパターン：
+APIがチェックするのは、新しい状態がプロジェクトの有効なワークフローに含まれているかどうかだけです。どの状態からどの状態へ移れるかは制限されておらず、任意の状態から任意の状態に設定できます。
 
-| 遷移 | トリガー | 例 |
-|-----------|---------|---------|
-| Backlog -> To Do | スプリント計画、優先度付け | 次のスプリントにイシューを取り込み |
-| To Do -> In Progress | 開発者が作業を開始 | 担当者が実装を開始 |
-| In Progress -> Done | 作業完了 | プルリクエストがマージ |
-| In Progress -> To Do | 作業がブロックまたは一時停止 | 外部依存を待機中 |
-| Done -> In Progress | イシューが再オープン | バグのリグレッションが発見 |
-| Backlog -> In Progress | 緊急ホットフィックス | 重大な本番問題 |
+有効なワークフローに含まれない状態を送信すると、リクエストは拒否され、`code` が `400` で、許可される状態を列挙したメッセージ（`state must be one of: ...`）を含むエラーエンベロープが返されます。
 
-## カスタムワークフロー
+## カスタムワークフロー {#custom-workflows}
 
-Sylvodeは**3層解決**システムを通じたカスタムワークフロー状態をサポートします。APIがワークアイテムの状態を検証する際、3つのレベルを順番にチェックして有効なワークフローを解決します：
+プロジェクトの有効なワークフローは次の順序で解決されます：
 
 ```
-プロジェクトワークフロー  >  ワークスペースワークフロー  >  システムデフォルト
+Project workflow  >  Workspace workflow  >  System default
 ```
 
-プロジェクトが独自のワークフローを定義している場合、それが優先されます。そうでなければワークスペースレベルのワークフローが使用されます。どちらも存在しない場合は、4つのシステムデフォルト状態が適用されます。
+ワークフローはワークスペースごとに作成し、プロジェクトに割り当てます。REST APIには、ワークスペース全体にワークフローを割り当てるエンドポイントはありません。カスタムワークフローは `workflows` テーブルと `workflow_states` テーブル（マイグレーション `0024_workflow_config.sql`）に保存されます。
 
-### データベーススキーマ
-
-カスタムワークフローはマイグレーション`0024_workflow_config.sql`で導入された2つのテーブルに保存されます：
-
-- **`workflows`** -- プロジェクトまたはワークスペースに紐づけられた名前付きワークフローを定義。
-- **`workflow_states`** -- ワークフロー内の個々の状態。
-
-各状態には以下のプロパティがあります：
+各状態には次のプロパティがあります：
 
 | フィールド | タイプ | 説明 |
 |-------|------|-------------|
-| `key` | string | 機械可読な識別子（例：`in_review`） |
-| `display_name` | string | 人間が読める名前（例："In Review"） |
-| `category` | string | 状態のグループ化カテゴリ |
-| `position` | integer | カンバンボードの表示順 |
-| `color` | string | 状態バッジの16進数カラーコード |
+| `key` | string | 機械可読な識別子（例：`in_review`）。ワークフロー内で一意 |
+| `display_name` | string | 人間が読める名前（例：「In Review」） |
+| `category` | string | `unstarted`、`active`、`completed`、`cancelled` のいずれか（デフォルトは `active`） |
+| `position` | integer | 表示順。ワークフロー内で一意 |
+| `color` | string | 状態バッジの色 |
 | `is_initial` | boolean | 新しいイシューのデフォルト状態かどうか |
 | `is_terminal` | boolean | この状態が完了を表すかどうか |
 
-### APIでカスタムワークフローを作成
+### APIでカスタムワークフローを作成する
 
-**ステップ1 -- プロジェクト用のワークフローを作成：**
+**ステップ1 -- ワークスペースにワークフローを作成：**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/workflows \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "name": "Engineering Flow",
-    "project_id": "<project_uuid>"
+    "description": "Adds review and QA states"
   }'
 ```
 
 **ステップ2 -- ワークフローに状態を追加：**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows/<workflow_id>/states \
+curl -X POST http://localhost:8081/api/v1/workflows/<workflow_id>/states \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "key": "in_review",
     "display_name": "In Review",
     "category": "active",
-    "position": 3,
+    "position": 4,
     "color": "#f59e0b",
     "is_initial": false,
     "is_terminal": false
   }'
 ```
 
-### 例：6状態エンジニアリングワークフロー
+**ステップ3 -- ワークフローをプロジェクトに割り当て：**
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/projects/<project_id>/workflow \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"workflow_id": "<workflow_id>"}'
+```
+
+`"workflow_id": null` を送信するとプロジェクト独自のワークフローが解除され、再びワークスペースまたはシステムのワークフローが適用されます。
+
+### ワークフローエンドポイント
+
+| メソッド | エンドポイント | 説明 |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/workflows` | ワークフローを作成（`name`、任意で `description`） |
+| GET | `/api/v1/workspaces/{workspace_id}/workflows` | ワークフローを一覧表示 |
+| GET / PUT / DELETE | `/api/v1/workflows/{workflow_id}` | ワークフローの取得・更新・削除 |
+| GET / POST | `/api/v1/workflows/{workflow_id}/states` | 状態の一覧表示・追加 |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | 状態の並べ替え（`state_ids`） |
+| PUT / DELETE | `/api/v1/workflow-states/{state_id}` | 状態の更新・削除 |
+| PUT | `/api/v1/projects/{project_id}/workflow` | ワークフローをプロジェクトに割り当て（`workflow_id`） |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | プロジェクトの有効なワークフローを取得 |
+
+Web UIでは **Workspace → Workflows** でワークフローを管理します。
+
+### 例：6状態のエンジニアリングワークフロー
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["To Do"]
+    BL["Backlog"] --> TD["Todo"]
     TD --> IP["In Progress"]
     IP --> IR["In Review"]
     IR --> QA["QA"]
     QA --> DN["Done"]
-
-    IR -.->|"changes requested"| IP
-    QA -.->|"failed"| IP
 ```
 
-| 状態 | キー | カテゴリ | 初期 | 終端 |
+| 状態 | キー | カテゴリ | 初期状態 | 終了状態 |
 |-------|-----|----------|---------|----------|
-| Backlog | `backlog` | backlog | yes | no |
-| To Do | `todo` | planned | no | no |
-| In Progress | `in_progress` | active | no | no |
-| In Review | `in_review` | active | no | no |
-| QA | `qa` | active | no | no |
-| Done | `done` | completed | no | yes |
-
-### 動的バリデーション
-
-ワークアイテムの状態が更新される際、APIはそのプロジェクトの**有効なワークフロー**に対して新しい状態を検証します。解決されたワークフローに存在しない状態キーを設定すると、APIは`422 Unprocessable Entity`エラーを返します。状態はハードコードされておらず、リクエスト時に動的に検索されます。
+| Backlog | `backlog` | `unstarted` | はい | いいえ |
+| Todo | `todo` | `unstarted` | いいえ | いいえ |
+| In Progress | `in_progress` | `active` | いいえ | いいえ |
+| In Review | `in_review` | `active` | いいえ | いいえ |
+| QA | `qa` | `active` | いいえ | いいえ |
+| Done | `done` | `completed` | いいえ | はい |
 
 ## カンバンボード
 
-ボードビューはイシューをワークフロー状態に対応するカラムにカードとして表示します。カラム間でカードをドラッグ＆ドロップして状態を変更します。カスタムワークフローがアクティブな場合、ボードは自動的にカスタム状態とその設定された順序を反映します。
+プロジェクトの **Board** ビューには、有効なワークフローの状態ごとに1つのカラムが状態の順に並び、イシューがカードとして表示されます。`GET /api/v1/projects/{project_id}/board` はボードのデータを返します。
 
-各カードが表示するもの：
-- イシュー識別子（例：`API-42`）
-- タイトル
-- 優先度インジケーター
-- 担当者のアバター
-- ラベルバッジ
-
-## APIで状態を更新
+## APIで状態を更新する
 
 ```bash
-# Move issue to "in_progress"
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+# Move an issue to "in_progress"
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"state": "in_progress"}'
 ```
 
-## MCPで状態を更新
+## MCPで状態を更新する
 
 ```json
 {
@@ -169,21 +163,15 @@ curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
 
 ## 優先度レベル
 
-状態に加えて、各イシューには優先度レベルを設定できます：
-
-| 優先度 | 値 | 説明 |
-|----------|-------|-------------|
-| Low | `low` | あると良い、時間的プレッシャーなし |
-| Medium | `medium` | 標準的な優先度、計画済み作業 |
-| High | `high` | 重要、すぐに対処すべき |
-| Urgent | `urgent` | 重大、即時対応が必要 |
-
-## アクティビティ追跡
-
-すべての状態変更は、アクター、タイムスタンプ、古い値と新しい値と共にイシューのアクティビティフィードに記録されます。完全な監査証跡を提供します。
+| 優先度 | 値 |
+|----------|-------|
+| 低 | `low` |
+| 中 | `medium`（デフォルト） |
+| 高 | `high` |
+| 緊急 | `urgent` |
 
 ## 次のステップ
 
-- [スプリント計画](./sprints) -- イシューを時間制限のあるイテレーションに整理
-- [ラベル](./labels) -- イシューに分類を追加
-- [イシュー概要](./index) -- 完全なイシューフィールドリファレンス
+- [スプリント計画](./sprints) -- イシューをスプリントに整理
+- [ラベル](./labels) -- イシューを分類
+- [イシュー概要](./index) -- イシューのフィールド

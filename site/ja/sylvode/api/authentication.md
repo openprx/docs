@@ -1,24 +1,24 @@
 ---
 title: 認証
-description: "Sylvodeはユーザー認証にJWTトークン、AI/MCPアクセスにボットトークンを使用します。登録、ログイン、トークンリフレッシュ、ボットトークンについて学びます。"
+description: "Sylvodeはユーザー向けにJWTのアクセストークンとリフレッシュトークンを、AIアシスタント、MCPサーバー、CLI向けにワークスペースのボットトークンを使用します。登録、ログイン、リフレッシュ、ログアウト、ボットトークンについて説明します。"
 ---
 
 # 認証
 
-Sylvodeはユーザー認証に**JWT（JSON Web Tokens）**、AIアシスタントとMCPサーバーアクセスに**ボットトークン**を使用します。
+Sylvodeはユーザー向けに**JWTのアクセストークンとリフレッシュトークン**を、AIアシスタント、MCPサーバー、`sylvode` CLI、その他の自動化向けに**ボットトークン**を使用します。
 
 ## ユーザー認証（JWT）
 
 ### 登録
 
-新しいアカウントを作成：
+`POST /api/v1/auth/register`は`email`、`name`、`password`（8文字以上）を受け取ります：
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/register \
+curl -X POST http://localhost:8081/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
-    "name": "John Doe",
+    "name": "Jane Doe",
     "password": "SecurePassword123"
   }'
 ```
@@ -33,23 +33,30 @@ curl -X POST http://localhost:8080/api/auth/register \
     "user": {
       "id": "uuid",
       "email": "user@example.com",
-      "name": "John Doe",
-      "role": "user"
+      "name": "Jane Doe",
+      "role": "admin"
     },
-    "access_token": "eyJ...",
-    "refresh_token": "eyJ..."
+    "tokens": {
+      "access_token": "eyJ...",
+      "refresh_token": "eyJ...",
+      "token_type": "Bearer",
+      "access_expires_in": 1296000,
+      "refresh_expires_in": 1728000
+    }
   }
 }
 ```
 
-::: tip 最初のユーザー
-最初に登録したユーザーが自動的に`admin`ロールを取得します。それ以降のすべてのユーザーはデフォルトで`user`になります。
+レスポンスはアクセストークンとリフレッシュトークンをCookieとしても設定します。
+
+::: tip 登録できるユーザー
+データベースにユーザーが1人もいない間は登録が開放されており、新しいアカウントにはシステムロール`admin`が付与されます。それ以降は、リクエストにシステム管理者のアクセストークンが必要になり、新しいアカウントにはロール`user`が付与されます。Web UIにはサインアップページがなく、管理者が**Admin → Users**でアカウントを作成します。
 :::
 
 ### ログイン
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:8081/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -57,72 +64,81 @@ curl -X POST http://localhost:8080/api/auth/login \
   }'
 ```
 
-レスポンスには`access_token`、`refresh_token`、`role`付きのユーザー情報が含まれます。
+レスポンスは登録時のレスポンスと同じ形式で、`role`を含む`user`と`tokens`を返します。ボットユーザーはログインできません。
 
 ### アクセストークンの使用
 
-すべての認証リクエストの`Authorization`ヘッダーにアクセストークンを含める：
+アクセストークンは`Authorization`ヘッダーで送信します：
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/workspaces
+  http://localhost:8081/api/v1/workspaces
 ```
 
 ### トークンのリフレッシュ
 
-アクセストークンの期限が切れた場合、リフレッシュトークンを使用して新しいペアを取得：
+アクセストークンの期限が切れたら、リフレッシュトークンを使って新しいペアを取得します。リフレッシュトークンはリクエストボディで送るか、ブラウザからは`refresh_token` Cookieとして送ることができます：
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/refresh \
+curl -X POST http://localhost:8081/api/v1/auth/refresh \
   -H "Content-Type: application/json" \
   -d '{"refresh_token": "eyJ..."}'
 ```
 
-### 現在のユーザーを取得
+### 現在のユーザー
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/auth/me
+  http://localhost:8081/api/v1/auth/me
 ```
 
-`role`（admin/user）を含む現在のユーザープロファイルを返します。
+`role`（`admin`または`user`）を含む現在のユーザーを返します。
 
 ## トークン設定
 
-JWTトークンの有効期間は環境変数で設定されます：
+トークンの署名と有効期間は、環境変数ではなく設定ファイルの`[auth]`セクションで設定します：
 
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `JWT_SECRET` | `change-me-in-production` | トークン署名用の秘密鍵 |
-| `JWT_ACCESS_TTL_SECONDS` | `2592000`（30日） | アクセストークンの有効期間 |
-| `JWT_REFRESH_TTL_SECONDS` | `604800`（7日） | リフレッシュトークンの有効期間 |
+| キー | デフォルト | 説明 |
+|-----|---------|-------------|
+| `jwt_secret` | なし（**必須**） | すべてのアクセストークンとリフレッシュトークンに署名します。16文字以上で、64文字の16進数を推奨 |
+| `access_ttl_seconds` | `1296000`（15日） | アクセストークンの有効期間 |
+| `refresh_ttl_seconds` | `1728000`（20日） | リフレッシュトークンの有効期間 |
+
+```toml
+[auth]
+jwt_secret = "<output of openssl rand -hex 32>"
+access_ttl_seconds = 86400
+refresh_ttl_seconds = 1728000
+```
 
 ::: danger プロダクションセキュリティ
-プロダクションでは`JWT_SECRET`を必ず強力でランダムな値に設定してください。デフォルト値は安全ではありません。
+`jwt_secret`は`openssl rand -hex 32`で生成し、秘密にしてください。変更すると発行済みのすべてのトークンが無効になります。プレースホルダーの値は起動時に拒否されます。
 :::
 
 ## ボットトークン認証
 
-ボットトークンはAIアシスタントと自動化ツールに認証を提供します。ワークスペーススコープで`opr_`プレフィックスを使用します。
+ボットトークンはAIアシスタントと自動化ツールを認証します。1つのワークスペースに属し、`opr_`プレフィックスを使用します。
 
 ### ボットトークンの作成
 
-ボットトークンはワークスペース設定UIまたはAPIで管理されます：
+ワークスペースのオーナーと管理者は、Web UI（**Workspace → Members**）またはAPIでボットトークンを作成します：
 
 ```bash
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/bots \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <admin_token>" \
-  -d '{"name": "Claude Assistant"}'
+  -H "Authorization: Bearer <access_token>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "rest"}'
 ```
+
+レスポンスには生の`token`が一度だけ含まれます。
 
 ### ボットトークンの使用
 
-ボットトークンはJWTトークンと同じ方法で使用されます：
+ボットトークンはアクセストークンと同じ方法で送信します：
 
 ```bash
 curl -H "Authorization: Bearer opr_abc123..." \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
 ### ボットトークンのプロパティ
@@ -131,21 +147,28 @@ curl -H "Authorization: Bearer opr_abc123..." \
 |----------|-------------|
 | プレフィックス | `opr_` |
 | スコープ | 1つのワークスペース |
-| エンティティタイプ | `bot_mcp`ユーザーエンティティを作成 |
-| 権限 | ワークスペースメンバーと同等 |
-| 監査証跡 | すべての操作がボットユーザー下で記録 |
+| 権限 | `read`（安全なHTTPメソッド。デフォルト）、`write`（安全でないメソッドを追加）、`admin`（ワークスペース管理者としても扱われる） |
+| トランスポートサーフェス | `rest`（デフォルト）、`mcp_http`、`mcp_sse`、`mcp_stdio`、`cli`、`cli_tools_call`のいずれか。それ以外のトランスポートではトークンは拒否されます |
+| 有効期限 | 任意の`expires_at` |
+| アイデンティティ | ボットユーザーを作成し、操作はそのボットの名前で記録されます |
+
+Web UIで作成したトークンは`rest`サーフェスを使用します。MCPサーバーとCLIについては[ボットトークン](../workspace/members#bot-tokens)を参照してください。
 
 ## 認証エンドポイントまとめ
 
 | エンドポイント | メソッド | 説明 |
 |----------|--------|-------------|
-| `/api/auth/register` | POST | アカウントを作成 |
-| `/api/auth/login` | POST | ログインしてトークンを取得 |
-| `/api/auth/refresh` | POST | トークンペアをリフレッシュ |
-| `/api/auth/me` | GET | 現在のユーザー情報を取得 |
+| `/api/v1/auth/register` | POST | アカウントを作成。ユーザーが 1 人も存在しない間は誰でも利用でき、それ以降はシステム管理者のトークンが必要 |
+| `/api/v1/auth/login` | POST | ログインしてトークンを取得 |
+| `/api/v1/auth/refresh` | POST | トークンペアをリフレッシュ |
+| `/api/v1/auth/logout` | POST | ログアウト |
+| `/api/v1/auth/me` | GET | 現在のユーザー |
+| `/api/v1/auth/me/profile` | PUT | 名前、メールアドレス、アバターを更新 |
+| `/api/v1/auth/me/password` | PUT | パスワードを変更 |
+| `/api/v1/auth/me/preferences` | GET, PUT | 通知設定 |
 
 ## 次のステップ
 
-- [エンドポイントリファレンス](./endpoints) -- 完全なAPIドキュメント
-- [MCPサーバー](../mcp-server/) -- MCPでのボットトークンの使用
-- [メンバーと権限](../workspace/members) -- ロールベースアクセス
+- [エンドポイントリファレンス](./endpoints) -- エンドポイント一覧
+- [MCPサーバー](../mcp-server/) -- MCPでのボットトークン
+- [メンバーと権限](../workspace/members) -- ロール

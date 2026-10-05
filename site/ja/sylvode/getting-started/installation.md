@@ -1,208 +1,184 @@
 ---
 title: インストール
-description: "Docker Compose、Podman、またはRustとNode.jsを使用したソースビルドでSylvodeをインストール。"
+description: "Docker Compose（scripts/start.sh）、Podman、またはRustバイナリとSvelteKitフロントエンドのソースビルドでSylvodeをインストールします。"
 ---
 
 # インストール
 
-Sylvodeは3つのインストール方法をサポートしています。Docker Composeが完全に動作するインスタンスを最も素早く立ち上げる方法です。
+Sylvodeは、`scripts/start.sh` を使ったDocker Compose、Podman、またはソースからインストールできます。Composeを使う方法が、完全なインスタンスを最も素早く立ち上げる方法です。
 
 ::: tip 推奨
-**Docker Compose**は単一のコマンドですべてのサービス（API、フロントエンド、ワーカー、MCPサーバー、PostgreSQL）を起動します。RustツールチェーンやNode.jsは不要です。
+`scripts/start.sh` は設定を生成し、リリースバイナリをビルドして、`docker compose` ですべてのサービス（PostgreSQL、API、ワーカー、MCPサーバー、フロントエンド）を起動します。
 :::
 
-## 前提条件
+## 前提条件 {#prerequisites}
 
-| 要件 | 最小バージョン | 備考 |
-|-------------|---------|-------|
-| Docker | 20.10+ | またはPodman 3.0+ with podman-compose |
-| Docker Compose | 2.0+ | Docker Desktopに同梱 |
-| Rust（ソースビルド） | 1.75.0 | Dockerインストールには不要 |
-| Node.js（ソースビルド） | 20+ | SvelteKitフロントエンドのビルド用 |
-| PostgreSQL（ソースビルド） | 15+ | Dockerメソッドにはロールに含まれる |
-| ディスクスペース | 500 MB | イメージ + データベース |
-| RAM | 1 GB | プロダクション環境では2 GB+推奨 |
+| 要件 | 必要になる場面 | 備考 |
+|-------------|------------|-------|
+| `docker compose` プラグイン付きのDocker、またはPodman | Composeでのインストール | `scripts/start.sh` は `docker compose` を呼び出す |
+| Rustツールチェーン | Composeでのインストールとソースビルド | `scripts/start.sh` はホスト上で `cargo build --workspace --release` を実行し、`Dockerfile.prebuilt` がそのバイナリをイメージにコピーする。`rust-toolchain.toml` でRust 1.97.1に固定されている |
+| `tomllib` 付きのPython 3（3.11+） | Composeでのインストール | `scripts/start.sh` が生成したファイルの検証に使用する |
+| `curl` | Composeでのインストール | サービスの応答を待つために使用する |
+| Bun | フロントエンドのソースビルド | ComposeのフロントエンドイメージはコンテナでBunを使ってビルドする |
+| PostgreSQL 16 | ソースビルド | Composeスタックは `postgres:16` イメージを実行する |
 
-## 方法1: Docker Compose（推奨）
+## 方法1：Docker Compose（推奨） {#method-1-docker-compose-recommended}
 
-リポジトリをクローンしてすべてのサービスを起動：
-
-```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
-```
-
-これにより5つのサービスが起動します：
-
-| サービス | コンテナ | ポート | 説明 |
-|---------|-----------|------|-------------|
-| PostgreSQL | `openpr-postgres` | 5432 | 自動マイグレーション付きデータベース |
-| API | `openpr-api` | 8081 (8080にマップ) | REST APIサーバー |
-| Worker | `openpr-worker` | -- | バックグラウンドタスクプロセッサー |
-| MCPサーバー | `openpr-mcp-server` | 8090 | MCPツールサーバー |
-| フロントエンド | `openpr-frontend` | 3000 | SvelteKit Web UI |
-
-すべてのサービスが実行中であることを確認：
+リポジトリをクローンして起動スクリプトを実行します：
 
 ```bash
-docker-compose ps
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-::: warning 最初のユーザー
-最初に登録したユーザーが自動的に**admin**になります。URLを他の人と共有する前に管理者アカウントを登録してください。
+初回実行時、スクリプトは次の処理を行います：
+
+1. `.env.example` から、ランダムな `POSTGRES_PASSWORD` を含む `.env` を作成します。このファイルは `docker compose` とPostgreSQLイメージだけが読み込みます。
+2. ランダムなローカル用の初期シークレットを含む `config/sylvode.compose.toml`（APIとワーカーが読み込む）と `config/sylvode.compose.mcp.toml`（MCPサーバーが読み込む）を、内容を表示せずに生成します。
+3. 両ファイルと `.env` を検証します。
+4. リリースバイナリをビルドし、`docker compose up -d --build` を実行します。
+5. API、MCPサーバー、フロントエンドが応答するまで待機し、それぞれのURLを表示します。
+
+生成されたファイルには本物のシークレットが含まれます。プロダクションで使用する前に初期値を置き換え、決してコミットしないでください。
+
+Composeファイルでは次のサービスが定義されています：
+
+| サービス | 公開ポート | 説明 |
+|---------|----------------|-------------|
+| `postgres` | なし（Composeネットワーク内のみ） | PostgreSQL 16。データベースとロールは `openpr` |
+| `api` | `8081`（コンテナポート `8080`） | REST API |
+| `worker` | なし | バックグラウンドパイプライン |
+| `mcp-server` | `8090` | MCPサーバー（HTTPトランスポート） |
+| `frontend` | `3000`（コンテナポート `80`） | nginx上のWeb UI。`/api` をAPIへプロキシする |
+| `webhook` | `9090`（`connectors` プロファイル指定時のみ） | 任意の [Sylvode Webhook](/ja/sylvode-webhook/) レシーバー |
+
+`SYLVODE_BIND_HOST` で別途指定しない限り、ポートは `127.0.0.1` で公開されます。Compose変数については [設定](../configuration/#docker-compose-variables) を参照してください。
+
+サービスを確認します：
+
+```bash
+docker compose ps
+```
+
+スクリプトは次のいずれかのオプションも受け付けます：
+
+| オプション | 効果 |
+|--------|--------|
+| `--check-config` | 不足しているファイルを生成し、設定ファイルと `.env` を検証して、何も起動せずに終了する |
+| `--pull` | ビルド前に `docker compose pull` を実行する |
+| `--no-build` | `cargo build` をスキップし、`target/release` に既にあるバイナリ（`api`、`worker`、`mcp-server`）を使用する |
+
+::: warning 最初のアカウント
+Web UIにはサインアップページがありません。最初のアカウントは、データベースにユーザーが存在しない間に `POST /api/v1/auth/register` で作成し、そのアカウントがシステム管理者になります。APIに他者がアクセスできるようになる前に実行してください。[クイックスタート](./quickstart) を参照してください。
 :::
 
-### 環境変数
+## 方法2：Podman
 
-`.env`を編集してデプロイメントをカスタマイズ：
-
-```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (change in production!)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
-```
-
-::: danger セキュリティ
-プロダクションにデプロイする前に`JWT_SECRET`とデータベースパスワードを必ず変更してください。強力なランダム値を使用してください。
-:::
-
-## 方法2: Podman
-
-SylvodeはDockerの代替としてPodmanで動作します。主な違いは、DNS解決のためPodmanはビルド時に`--network=host`が必要なことです：
+`scripts/start.sh` は `docker compose` を実行するため、Podmanホストでは、Podmanを操作する `docker` コマンド（例えば `podman-docker` 互換パッケージ）とComposeプロバイダーを用意してください。podman-composeでは、`SYLVODE_COMPOSE_STAGED=1` を設定すると、スクリプトは一度だけビルドしてから、依存関係の順にサービスを1つずつ起動します：
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-
-# Build images with network access
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
-
-# Start services
-sudo podman-compose up -d
+SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ```
 
-::: tip Podman DNS
-フロントエンドのNginxコンテナはDNSリゾルバとして`10.89.0.1`（PodmanのデフォルトネットワークDNS）を使用します。Dockerのデフォルト（`127.0.0.11`）ではありません。これはインクルードされているNginx設定ですでに設定されています。
+::: tip フロントエンドコンテナ内のDNS
+フロントエンドのnginxは、リクエスト時に `api` サービスを名前解決します。リゾルバーはコンテナ起動時にコンテナ自身の `/etc/resolv.conf` から書き込まれるため、イメージを編集しなくてもDockerとPodmanのどちらのネットワークでも動作します。
 :::
 
-## 方法3: ソースからビルド
+rootless Podmanでは、コンテナ内で `./uploads` がuid 1000の所有になっていない場合、`scripts/start.sh` が警告を出し、それを修正する `podman unshare chown` コマンドを表示します。
+
+## 方法3：ソースからビルド
 
 ### バックエンド
 
 ```bash
-# Prerequisites: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-
-# Configure
-cp .env.example .env
-# Edit .env with your PostgreSQL connection string
-
-# Build all binaries
-cargo build --release -p api -p worker -p mcp-server
+git clone https://github.com/openprx/openpr.git
+cd openpr
+cargo build --workspace --release
 ```
 
-バイナリは以下の場所にあります：
-- `target/release/api` -- REST APIサーバー
-- `target/release/worker` -- バックグラウンドワーカー
-- `target/release/mcp-server` -- MCPツールサーバー
+バイナリは `target/release/` に配置されます：
+
+- `api` -- REST APIサーバー
+- `worker` -- バックグラウンドワーカー
+- `mcp-server` -- MCPサーバー（および旧来のCLI名）
+- `sylvode` -- コマンドラインツール
+- `list-tools` -- MCPツールレジストリを表示する
+
+### データベース
+
+`scripts/dev-up.sh` はComposeのPostgreSQLサービスだけを起動し、`127.0.0.1:5432` で公開します。`openpr` という名前のデータベースとロールを持つ独自のPostgreSQL 16を使うこともできます。
+
+`migrations/` 内のSQLファイルはAPIバイナリに組み込まれており、APIは起動時に未適用のものを順番に適用します。手動でマイグレーションを実行する必要はありません。
+
+### 設定
+
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+APIとワーカー向けには少なくとも `database.url` と `auth.jwt_secret` を、MCPサーバー向けには `[mcp]` セクションを設定してください。ホスト上で実行する場合は公開ポートを通じてPostgreSQLに接続するため、`database.url` にはComposeのホスト名 `postgres` ではなく `localhost` を指定する必要があります。[設定リファレンス](../configuration/) を参照してください。
 
 ### フロントエンド
 
 ```bash
 cd frontend
-npm install    # or: bun install
-npm run build  # or: bun run build
+bun install
+bun run build
 ```
 
-ビルド出力は`frontend/build/`にあります。Nginxまたはその他の静的ファイルサーバーで提供してください。
-
-### データベースセットアップ
-
-データベースを作成してマイグレーションを実行：
-
-```bash
-# Create database
-createdb -U postgres openpr
-
-# Migrations run automatically on first API start
-# Or apply manually:
-psql -U openpr -d openpr -f migrations/0001_initial.sql
-# ... apply remaining migrations in order
-```
+ビルド成果物は `frontend/build/` 内の静的なシングルページアプリです。同梱の `frontend/nginx.conf` と同様に、`/api` をAPIへプロキシするWebサーバーで配信してください。
 
 ### サービスの起動
 
 ```bash
-# Terminal 1: API server
-./target/release/api
+# Terminal 1: API server (listens on server.bind_addr, default 0.0.0.0:8081)
+./target/release/api --config config/sylvode.toml
 
-# Terminal 2: Worker
-./target/release/worker
+# Terminal 2: worker
+./target/release/worker --config config/sylvode.toml
 
-# Terminal 3: MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+# Terminal 3: MCP server over HTTP (default bind address 127.0.0.1:8090)
+./target/release/mcp-server serve --config config/sylvode.toml --transport http
 ```
+
+`--config` は省略可能です。各バイナリは作業ディレクトリからの相対パスで `config/sylvode.toml` を探します。
 
 ## インストールの確認
 
-すべてのサービスが実行中になったら、各エンドポイントを確認：
-
 ```bash
 # API health check
-curl http://localhost:8080/health
+curl http://localhost:8081/health
 
-# MCP server health
+# MCP server health check (the only MCP path that needs no bot token)
 curl http://localhost:8090/health
 
 # Frontend
 curl -s http://localhost:3000 | head -5
 ```
 
-ブラウザでhttp://localhost:3000を開いてWeb UIにアクセスしてください。
+その後、ブラウザで `http://localhost:3000` を開きます。
 
 ## アンインストール
 
 ### Docker Compose
 
 ```bash
-cd sylvode
-docker-compose down -v  # -v removes volumes (database data)
-docker rmi $(docker images 'sylvode*' -q)
+cd openpr
+bash scripts/stop.sh     # docker compose down
+bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```
 
 ### ソースビルド
 
 ```bash
-# Stop running services (Ctrl+C in each terminal)
-# Remove binaries
-rm -f target/release/api target/release/worker target/release/mcp-server
-
-# Drop database (optional)
-dropdb -U postgres openpr
+# Stop the running processes, then remove the build output
+cargo clean
 ```
 
 ## 次のステップ
 
-- [クイックスタート](./quickstart) -- 5分で最初のワークスペースとプロジェクトを作成
-- [Dockerデプロイメント](../deployment/docker) -- プロダクションDocker設定
-- [プロダクションデプロイメント](../deployment/production) -- Caddy、PostgreSQL、セキュリティ強化
+- [クイックスタート](./quickstart) -- 最初の管理者、ワークスペース、プロジェクトを作成する
+- [Dockerデプロイメント](../deployment/docker) -- Composeスタックの詳細
+- [プロダクションデプロイメント](../deployment/production) -- リバースプロキシ、シークレット、バックアップ

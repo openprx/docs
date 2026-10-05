@@ -1,159 +1,158 @@
 ---
 title: 設定リファレンス
-description: "API、ワーカー、MCPサーバー、フロントエンド、データベースのすべてのSylvode環境変数と設定オプションの完全リファレンス。"
+description: "Sylvodeはすべての設定を1つのTOMLファイル（config/sylvode.toml）から読み込み、環境変数は一切使用しません。各セクション、Composeファイル、Compose変数、ロギングのリファレンスです。"
 ---
 
 # 設定リファレンス
 
-Sylvodeは環境変数を通じて設定されます。Docker Composeを使用する場合はすべてのサービスが同じ`.env`ファイルを読み込み、直接実行する場合は個別の環境変数を使用します。
+**TOMLファイル1つ、環境変数なし。** `api`、`worker`、`mcp-server`、`sylvode` の各バイナリは、すべての設定を単一の設定ファイルから読み込み、環境変数は一切参照しません。
 
-## APIサーバー
+- パスは `--config <PATH>` で指定し、デフォルトはプロセスの作業ディレクトリからの相対パス `config/sylvode.toml` です。
+- 新しいファイルが存在しない場合は、旧来の `config/openpr.toml` が非推奨の警告付きで使用されます。両方が存在する場合は、`--config` でどちらかを選ぶまで起動に失敗します。
+- ファイルが存在しないことは起動エラーになります。バイナリがデータベースURLや署名鍵を勝手に生成することはありません。
+- 未知のキーは拒否されるため、設定名のスペルミスは無視されずに起動失敗となります。
+- 存在する値はすべて起動時に形式がチェックされます。必須の値が存在しなければならないかどうかは、その値を必要とするバイナリが判断します。そのため、MCPのみのデプロイメントには `[database]` セクションも `[auth]` セクションも不要です。検証はすべての問題を1つのエラーにまとめて報告します。
 
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `APP_NAME` | `api` | ログ用のアプリケーション識別子 |
-| `BIND_ADDR` | `0.0.0.0:8080` | APIがリッスンするアドレスとポート |
-| `DATABASE_URL` | -- | PostgreSQL接続文字列 |
-| `JWT_SECRET` | `change-me-in-production` | JWTトークン署名用の秘密鍵 |
-| `JWT_ACCESS_TTL_SECONDS` | `2592000`（30日） | アクセストークンの有効期間（秒） |
-| `JWT_REFRESH_TTL_SECONDS` | `604800`（7日） | リフレッシュトークンの有効期間（秒） |
-| `RUST_LOG` | `info` | ログレベル（trace、debug、info、warn、error） |
-| `UPLOAD_DIR` | `/app/uploads` | ファイルアップロードのディレクトリ |
+リポジトリ内の `config/sylvode.example.toml` が注釈付きのリファレンスです：
 
-::: danger セキュリティ
-プロダクションでは`JWT_SECRET`を必ず強力でランダムな値に変更してください。少なくとも32文字のランダムデータを使用：
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+`replace_with_` を含んだままの値、空文字列、展開されていない `${...}` テンプレートは拒否されます。
+
+## セクション
+
+| セクション | 読み込むバイナリ | キー（括弧内はデフォルト） |
+|---------|---------|--------------------------------|
+| `[server]` | api、worker | `app_name`（バイナリ名）、`bind_addr`（各バイナリ固有のデフォルト。APIは `0.0.0.0:8081` でリッスン） |
+| `[database]` | api、worker | `url`（**必須**。パスワードを含む完全なURL。ログには出力されない）、`max_connections`（`20`）、`min_connections`（`2`）、`connect_timeout_seconds`（`5`）、`idle_timeout_seconds`（`30`）、`acquire_timeout_seconds`（`5`） |
+| `[auth]` | api、worker | `jwt_secret`（**必須**。16文字以上、16進数64文字を推奨）、`access_ttl_seconds`（`1296000`、15日）、`refresh_ttl_seconds`（`1728000`、20日）、`default_author_id`（任意。実在する非nilのユーザーUUID）、`allow_insecure_cookies`（`false`。`server.bind_addr` がループバックアドレスの場合のみ受け付けられる） |
+| `[logging]` | すべて | `filter`（`tracing` ディレクティブ。デフォルトは `<service>=info,tower_http=info`）、`format` -- `json` または `text`（`json`）、`output` -- `stderr` または `stdout`（`stderr`） |
+| `[storage]` | api、worker | `backend` -- `local` または `s3`（`local`）、`dir`（`./uploads`）。`[storage.s3]` には `endpoint`、`bucket`、`region`（`us-east-1`）、`access_key_id`、`secret_access_key`、`session_token` があり、`backend = "s3"` の場合のみ必須 |
+| `[audit]` | worker | `operation_log_retention_days`（`30`、範囲は `1` から `3650`） |
+| `[migrations]` | api | `replay`（`false`）、`continue_on_error`（`false`）。マイグレーションランナーの非常手段であり、意図的に有効化し、終わったら再び無効化すること |
+| `[outbound]` | api、worker | `allowed_hosts` -- `"host"` または `"host:port"` 文字列の配列（`[]`）、`allow_private`（`false`） |
+| `[flow]` | api | `dispatch_max_attempts`（`10`）、`collab_allowed_origins` -- リアルタイム共同編集セッションの開始を許可する `scheme://host[:port]` 形式のオリジンの配列（`[]`） |
+| `[mcp]` | mcp-server、sylvode | `api_url`（`http://localhost:8081`）、`bot_token`（`opr_` プレフィックス。stdioトランスポートとCLIでは**必須**、`http` と `sse` では未使用）、`workspace_id`（**必須**。実在する非nilのUUID）、`transport` -- `stdio`、`http`、`sse` のいずれか（`stdio`）、`bind_addr`（`127.0.0.1:8090`） |
+
+署名鍵は次のコマンドで生成します：
+
 ```bash
 openssl rand -hex 32
 ```
+
+`auth.jwt_secret` をローテーションすると、発行済みのすべてのアクセストークンとリフレッシュトークンが無効になります。
+
+::: warning 廃止されたキー
+MCPサーバーの旧来の共有受信シークレットである `mcp.auth_token` は削除されました。このキーを含むファイルは起動時に拒否されるため、該当行を削除してください。HTTPおよびSSEの呼び出し元は、現在はそれぞれ自身のボットトークンで認証します（[MCPサーバー](../mcp-server/#authentication) を参照）。
 :::
 
-## データベース
+### 例：APIとワーカー
 
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `DATABASE_URL` | -- | 完全なPostgreSQL接続文字列 |
-| `POSTGRES_DB` | `openpr` | データベース名 |
-| `POSTGRES_USER` | `openpr` | データベースユーザー |
-| `POSTGRES_PASSWORD` | `openpr` | データベースパスワード |
+```toml
+[server]
+bind_addr = "0.0.0.0:8081"
 
-接続文字列フォーマット：
+[database]
+url = "postgres://openpr:<password>@localhost:5432/openpr"
 
-```
-postgres://user:password@host:port/database
-```
+[auth]
+jwt_secret = "<64 hex characters>"
 
-::: tip Docker Compose
-Docker Composeを使用する場合、データベースサービスは`postgres`という名前なので接続文字列は：
-```
-postgres://openpr:openpr@postgres:5432/openpr
-```
-:::
+[logging]
+format = "text"
 
-## ワーカー
-
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `APP_NAME` | `worker` | アプリケーション識別子 |
-| `DATABASE_URL` | -- | PostgreSQL接続文字列 |
-| `JWT_SECRET` | -- | APIサーバーの値と一致する必要がある |
-| `RUST_LOG` | `info` | ログレベル |
-
-ワーカーは`job_queue`と`scheduled_jobs`テーブルからバックグラウンドタスクを処理します。
-
-## MCPサーバー
-
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `APP_NAME` | `mcp-server` | アプリケーション識別子 |
-| `OPENPR_API_URL` | -- | APIサーバーURL（プロキシがある場合はそれを含む） |
-| `OPENPR_BOT_TOKEN` | -- | `opr_`プレフィックス付きボットトークン |
-| `OPENPR_WORKSPACE_ID` | -- | デフォルトのワークスペースUUID |
-| `DATABASE_URL` | -- | PostgreSQL接続文字列 |
-| `JWT_SECRET` | -- | APIサーバーの値と一致する必要がある |
-| `DEFAULT_AUTHOR_ID` | -- | MCP操作のフォールバック作成者UUID |
-| `RUST_LOG` | `info` | ログレベル |
-
-### MCPトランスポートオプション
-
-MCPサーバーバイナリはコマンドライン引数を受け付けます：
-
-```bash
-# HTTP mode (default)
-mcp-server --transport http --bind-addr 0.0.0.0:8090
-
-# stdio mode (for Claude Desktop, Codex)
-mcp-server --transport stdio
-
-# Subcommand form
-mcp-server serve --transport http --bind-addr 0.0.0.0:8090
+[storage]
+backend = "local"
+dir = "./uploads"
 ```
 
-## フロントエンド
+### 例：MCPサーバーのみ
 
-| 変数 | デフォルト | 説明 |
-|----------|---------|-------------|
-| `VITE_API_URL` | `http://localhost:8080` | フロントエンドが接続するAPIサーバーURL |
+MCPのみの完全な設定はわずか3行です：
 
-::: tip リバースプロキシ
-リバースプロキシ（Caddy/Nginx）を使用するプロダクション環境では、`VITE_API_URL`はAPIサーバーにルーティングするプロキシURLを指す必要があります。
-:::
-
-## Docker Composeポート
-
-| サービス | 内部ポート | 外部ポート | 目的 |
-|---------|---------------|---------------|---------|
-| PostgreSQL | 5432 | 5432 | データベース |
-| API | 8080 | 8081 | REST API |
-| Worker | -- | -- | バックグラウンドタスク（ポートなし） |
-| MCPサーバー | 8090 | 8090 | MCPツール |
-| フロントエンド | 80 | 3000 | Web UI |
-
-## .envファイルの例
-
-```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (CHANGE IN PRODUCTION)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# API Server
-APP_NAME=api
-BIND_ADDR=0.0.0.0:8080
-RUST_LOG=info
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
+```toml
+[mcp]
+bot_token = "opr_..."
+workspace_id = "..."
 ```
 
-## ログレベル
+`mcp.api_url` はMCPサーバーが動作する場所から到達可能でなければなりません。ホストからなら `http://localhost:8081`、Composeネットワーク内からなら `http://api:8080` です。
 
-Sylvodeは構造化ログのために`tracing`クレートを使用します。`RUST_LOG`を設定して冗長性を制御：
+### 外向きリクエスト {#outbound-requests}
 
-| レベル | 説明 |
-|-------|-------------|
-| `error` | エラーのみ |
-| `warn` | エラーと警告 |
-| `info` | 通常の操作メッセージ（デフォルト） |
-| `debug` | 詳細なデバッグ情報 |
-| `trace` | 非常に詳細、すべての内部操作を含む |
+WebhookおよびAIタスクの配信先は、エンドポイントの設定時と、毎回の配信前に再度検証されます。ホストがループバック、プライベート、リンクローカル、その他の内部アドレスに解決されるエンドポイントは拒否され、リダイレクトは追跡されません。`outbound.allowed_hosts` には例外を列挙し、大文字小文字を区別せずにそのまま照合されます。ワイルドカード、URL、パスは起動時に拒否されます。`outbound.allow_private = true` はこのチェックを無効にするもので、自分で管理する閉じたネットワーク専用です。
 
-モジュールごとのフィルタリングがサポートされています：
-
-```bash
-RUST_LOG=info,api=debug,mcp_server=trace
+```toml
+[outbound]
+allowed_hosts = ["webhook:9090", "api:8080", "mcp-server:8090", "frontend:80"]
+allow_private = false
 ```
+
+## コマンドラインによる上書き
+
+設定ファイルが唯一の設定ソースですが、いくつかのコマンドラインフラグで上書きできます：
+
+| バイナリ | フラグ |
+|--------|-------|
+| `api` | `--config`、`--build-info`（ビルドの来歴をJSONで出力して終了） |
+| `worker` | `--config`、`--concurrency`（デフォルト `4`。ポーリングごとのバッチサイズの倍率） |
+| `mcp-server` | `--config`、`--api-url`、`--bot-token`、`--workspace-id`、`--format`。`serve` では `--transport`、`--bind-addr` が追加 |
+| `sylvode` | `--config`、`--api-url`、`--bot-token`、`--format`。ワークスペースコマンドでは `--workspace-id` が追加 |
+
+コマンドラインで渡したトークンはローカルの他のプロセスから読み取れます。シークレットはファイルに保管してください。
+
+## Docker Composeファイル {#docker-compose-files}
+
+`scripts/start.sh` はComposeスタック用に2つの設定ファイルを生成し、それぞれを対応するコンテナ内の `/app/config/sylvode.toml` に読み取り専用でマウントします：
+
+| ファイル | マウント先 | 内容 |
+|------|--------------|----------|
+| `config/sylvode.compose.toml` | `api`、`worker` | `[server] bind_addr = "0.0.0.0:8080"`、`postgres` サービスを指す `[database]`、ランダムな `[auth] jwt_secret`、`[logging]`、`[storage] dir = "/app/uploads"`、`[migrations]`、`[outbound]` |
+| `config/sylvode.compose.mcp.toml` | `mcp-server` | `[logging]` と `[mcp]` のみ。`api_url = "http://api:8080"` を指定し、データベースURLも署名鍵も含まない |
+
+どちらのファイルにも生成されたシークレットが含まれます。コンテナのユーザーが読めるようにモード `644` で書き込まれるため、代わりにデプロイメントディレクトリを保護し、決してコミットしないでください。
+
+ComposeファイルはMCPサーバーを `--transport http --bind-addr 0.0.0.0:8090` 付きで実行し、これらがファイルの設定を上書きします。
+
+`scripts/start.sh` はスタックを起動する前に、既知のキーに照らして両ファイルを検証します（`bash scripts/start.sh --check-config` は検証のみを実行します）。このチェックはまだ `[flow]` セクションと `auth.allow_insecure_cookies` を受け付けないため、バイナリ側では受け付けられる場合でも、これらを使うComposeファイルはこのチェックで失敗します。
+
+## Docker Compose変数 {#docker-compose-variables}
+
+`.env` は `docker compose` とPostgreSQLイメージだけが読み込みます。アプリケーションの設定ではありません。
+
+| 変数 | デフォルト | 用途 |
+|---------|---------|---------|
+| `POSTGRES_PASSWORD` | `scripts/start.sh` が生成 | PostgreSQLの初期パスワード。`database.url` 内のパスワードと一致させる必要がある |
+| `SYLVODE_BIND_HOST` | `127.0.0.1` | ポートを公開するホストのインターフェース |
+| `SYLVODE_API_PORT` | `8081` | 公開するAPIポート（コンテナポート `8080`） |
+| `SYLVODE_FRONTEND_PORT` | `3000` | 公開するフロントエンドポート（コンテナポート `80`） |
+| `SYLVODE_MCP_PORT` | `8090` | 公開するMCPポート |
+| `SYLVODE_RUNTIME_BASE` | `debian:bookworm-slim`。`scripts/start.sh` がDebianホストに合わせて調整 | `Dockerfile.prebuilt` のランタイムベースイメージ。ホスト以上に新しいglibcを含む必要がある |
+| `SYLVODE_FRONTEND_DOCKERFILE` | `Dockerfile` | `Dockerfile.prebuilt` はビルドせずに既存の `frontend/build` を配信する |
+| `SYLVODE_APP_CONFIG_PATH`、`SYLVODE_MCP_CONFIG_PATH` | `./config/sylvode.compose.toml`、`./config/sylvode.compose.mcp.toml` | マウントする設定ファイル。`scripts/start.sh` が設定する |
+| `SYLVODE_WEBHOOK_PORT`、`SYLVODE_WEBHOOK_IMAGE`、`SYLVODE_WEBHOOK_CONFIG` | `9090`、`ghcr.io/openprx/openpr-webhook:latest`、`./config/openpr-webhook.example.toml` | `connectors` プロファイルの任意の `webhook` サービス |
+| `SYLVODE_COMPOSE_STAGED` | `0` | `1` にすると `scripts/start.sh` がサービスを1つずつ起動する（podman-compose向け） |
+
+旧来の `OPENPR_*` および `MCP_SERVER_PORT` という名前も、非推奨の警告付きで引き続き `scripts/start.sh` に読み込まれます。[OpenPR からの移行](../getting-started/migrating-from-openpr) を参照してください。
+
+## ロギング
+
+`[logging]` は `RUST_LOG` に代わるものです。ログレベルは周囲のシェルではなく、設定ファイルの一部です。
+
+```toml
+[logging]
+filter = "api=debug,tower_http=info,sea_orm=warn"
+format = "text"
+output = "stderr"
+```
+
+`filter` は `tracing-subscriber` のディレクティブを受け取り、起動時に検証されます。MCPサーバーのstdioトランスポートはJSON-RPCにstdoutを使用するため、常にstderrにログを出力し、`output = "stdout"` は上書きされた旨を報告します。
 
 ## 次のステップ
 
-- [Dockerデプロイメント](../deployment/docker) -- Docker Compose設定
-- [プロダクションデプロイメント](../deployment/production) -- Caddy、セキュリティ、スケーリング
+- [Dockerデプロイメント](../deployment/docker) -- Composeスタック
+- [プロダクションデプロイメント](../deployment/production) -- リバースプロキシ、シークレット、バックアップ
 - [インストール](../getting-started/installation) -- はじめに

@@ -1,100 +1,108 @@
 ---
 title: メンバーと権限
-description: "Sylvodeでワークスペースメンバー、ロール、ボットトークンを管理。オーナー、管理者、メンバーレベルのロールベースアクセス制御。"
+description: Sylvodeでワークスペースのメンバー、ロール、ボットトークンを管理します。ワークスペースロールはowner、admin、member。ボットトークンはread、write、adminの権限を持ち、1つのトランスポートに紐付きます。
 ---
 
 # メンバーと権限
 
-Sylvodeはワークスペースにスコープされたロールベースアクセス制御（RBAC）を使用します。各ワークスペースメンバーには権限を決定するロールがあります。
+Sylvodeには2層のロールがあります：
 
-## ロール
+- ユーザーアカウントの**システムロール**：`admin` または `user`。最初に作成されたアカウントが `admin` になります。システム管理者は **Admin → Users** でユーザーアカウントを管理します。
+- 各メンバーシップの**ワークスペースロール**：`owner`、`admin`、`member` のいずれか。
 
-| ロール | 説明 | 権限 |
-|------|-------------|-------------|
-| **Owner（オーナー）** | ワークスペース作成者または昇格されたオーナー | フルアクセス：ワークスペースの削除、すべての設定の管理、メンバーの昇格/降格 |
-| **Admin（管理者）** | ワークスペース管理者 | プロジェクト、メンバー（オーナーを除く）、設定、ガバナンス設定の管理 |
-| **Member（メンバー）** | 通常のチームメンバー | イシュー、コメント、ラベルの作成と管理；ガバナンスへの参加 |
+## ワークスペースロール
 
-## メンバーの招待
+| ロール | 割り当て方法 | できること |
+|------|--------------------|----------------|
+| **owner** | ワークスペースを作成したユーザー | adminができることすべてに加え、`admin` ロールの割り当てと変更。ownerのロールは変更できず、ownerを削除することもできません。 |
+| **admin** | メンバーの追加時または編集時に選択 | メンバーの追加と削除、`member` ロールの変更、ボットトークンの作成と取り消し、ワークスペース設定の更新。adminは `admin` ロールを割り当てることも、他のadminを変更することもできません。 |
+| **member** | メンバーの追加時または編集時に選択 | ワークスペースのプロジェクトでの作業。メンバーの追加や削除はできません。 |
 
-**Workspace Settings（ワークスペース設定）** > **Members（メンバー）** > **Invite（招待）**に移動：
+## メンバーの追加
 
-1. ユーザーのメールアドレスを入力。
-2. ロールを選択（Owner、Admin、またはMember）。
-3. **Invite（招待）**をクリック。
-
-招待されたユーザーはSylvodeアカウントを持っている必要があります。アカウントがない場合は、先に登録する必要があります。
+メンバーとして追加できるのは既存のユーザーアカウントです。Web UIにはメールによる招待機能はありません。**Workspace → Members** を開き、名前またはメールアドレスでユーザーを検索し、`admin` または `member` を選んで追加します。まだアカウントを持っていないユーザーは、先にシステム管理者が **Admin → Users** で作成する必要があります。
 
 ## メンバーの管理
 
-メンバーリストから以下ができます：
-
-- **ロールの変更** -- メンバーを昇格または降格（管理者はオーナーのロールを変更できない）。
-- **削除** -- ワークスペースからメンバーを削除。
+メンバー一覧から、メンバーのロールを `admin` と `member` の間で変更したり（上記のルールに従います）、メンバーを削除したりできます。
 
 ## ユーザータイプ
 
-Sylvodeは2つのエンティティタイプをサポートします：
+ユーザーアカウントにはエンティティタイプがあります：
 
-| タイプ | 説明 | 作成方法 |
-|------|-------------|-----------|
-| `human` | 通常の人間ユーザー | ユーザー登録 |
-| `bot` | ボット/AIアカウント | ボットトークン作成 |
+| タイプ | 説明 | 作成元 |
+|------|-------------|------------|
+| `human` | メールアドレスとパスワードでログインする人 | 最初の登録、またはシステム管理者 |
+| `bot` | ボットトークンの背後にあるアイデンティティ | ボットトークンの作成 |
 
-ボットユーザーはボットトークンが生成されると自動的に作成されます。アクティビティフィードや監査ログに表示名で表示されます。
+ボットトークンを作成すると、トークンの表示名を持つボットユーザーも作成されます。ボットユーザーはアクティビティフィードや監査ログに表示され、パスワードでログインすることはできません。
 
-## ボットトークン
+## ボットトークン {#bot-tokens}
 
-ボットトークンはAIアシスタントや外部ツールがMCPサーバーとAPIで認証することを可能にします。各トークンは：
+ボットトークンを使うと、AIアシスタント、MCPサーバー、`sylvode` CLI、その他のツールからAPIを呼び出せます。各トークンは次の特徴を持ちます：
 
-- `opr_`プレフィックスを持つ。
-- 1つのワークスペースにスコープされる。
-- 対応する`bot_mcp`ユーザーエンティティを作成する。
-- ワークスペースメンバーが利用可能なすべての読み書き操作をサポートする。
+- `opr_` プレフィックスを持ち、作成時に一度だけ表示される
+- 1つのワークスペースに属する
+- **権限**を持つ：`read`（安全なHTTPメソッド）、`write`（安全でないメソッドを追加）、`admin`（ワークスペース管理者としても扱われる）。各権限はそれより前の権限を含み、デフォルトは `read`
+- 1つの**トランスポートサーフェス**に紐付く：`rest`（デフォルト）、`mcp_http`、`mcp_sse`、`mcp_stdio`、`cli`、`cli_tools_call` のいずれか。作成時と異なるトランスポートで提示されたトークンはAPIによって拒否される
+- 有効期限を設定できる
+
+ボットトークンを作成・取り消しできるのは、ワークスペースのownerとadminのみです。
 
 ### ボットトークンの作成
 
-**Workspace Settings（ワークスペース設定）** > **Bot Tokens（ボットトークン）** > **Create（作成）**に移動：
+Web UIでは、**Workspace → Members** で表示名と権限を指定してトークンを作成します。これらのトークンはデフォルトの `rest` サーフェスを使うため、REST APIを直接呼び出すためのものです。
 
-1. 表示名を入力（例："Claude Assistant"）。
-2. **Create（作成）**をクリック。
-3. トークンをすぐにコピー -- 再表示されません。
+MCPサーバーやCLI用には、APIからトークンを作成し、使用するサーフェスを選びます。stdio MCPクライアントには `mcp_stdio`、共有MCPサーバーのクライアントには `mcp_http` または `mcp_sse`、`sylvode` CLI には `cli` を指定します：
+
+```bash
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token of a workspace owner or admin>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+```
+
+レスポンスには生の `token` が一度だけ含まれます。すぐにコピーしてください。
 
 ### ボットトークンの使用
 
-ボットトークンはMCPサーバーの設定に使用されます：
+MCP stdioトランスポートまたはCLI用のトークンは、設定ファイルの `[mcp]` セクションに記載します：
 
-```bash
-# Environment variable
-OPENPR_BOT_TOKEN=opr_your_token_here
+```toml
+[mcp]
+bot_token = "opr_your_token_here"
+workspace_id = "your-workspace-uuid"
 ```
 
-またはAPIリクエストで：
+共有HTTPまたはSSE MCPサーバーのクライアントは、自身のトークンを `Authorization: Bearer opr_...` で送信します。`rest` トークンはAPIに対して直接使用します：
 
 ```bash
 curl -H "Authorization: Bearer opr_your_token_here" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
 ## APIリファレンス
 
-```bash
-# List workspace members
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/members
-
-# List bot tokens
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/bots
-```
+| メソッド | エンドポイント | 説明 |
+|--------|----------|-------------|
+| GET | `/api/v1/workspaces/{workspace_id}/members` | メンバーを一覧表示 |
+| POST | `/api/v1/workspaces/{workspace_id}/members` | メンバーを追加（`user_id`、`role`） |
+| PATCH | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | メンバーのロールを変更（`role`） |
+| DELETE | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | メンバーを削除 |
+| GET | `/api/v1/workspaces/{workspace_id}/users` | 追加するユーザーを検索（`search`、`limit`） |
+| GET | `/api/v1/workspaces/{workspace_id}/bots` | ボットトークンを一覧表示 |
+| POST | `/api/v1/workspaces/{workspace_id}/bots` | ボットトークンを作成（`name`。任意で `permissions`、`transport_surface`、`expires_at`） |
+| DELETE | `/api/v1/workspaces/{workspace_id}/bots/{bot_id}` | ボットトークンを取り消し |
+| GET | `/api/v1/workspaces/{workspace_id}/bot-operation-logs` | ボット操作の記録（メタデータのみ）を一覧表示 |
 
 ## MCPツール
 
 | ツール | 説明 |
 |------|-------------|
-| `members.list` | すべてのワークスペースメンバーとそのロールをリスト |
+| `members.list` | ワークスペースのメンバーとそのロールを一覧表示 |
+| `bot_operation_logs.list` | ボット操作の記録（メタデータのみ）を一覧表示 |
 
 ## 次のステップ
 
 - [ワークスペース管理](./index) -- ワークスペースの設定
-- [MCPサーバー](../mcp-server/) -- ボットトークンでAIアシスタントを設定
+- [MCPサーバー](../mcp-server/) -- AIアシスタントでボットトークンを使用
