@@ -11,7 +11,7 @@ Sylvode can be installed with Docker Compose through `scripts/start.sh`, with Po
 `scripts/start.sh` generates the configuration, builds the release binaries and brings up all services (PostgreSQL, API, worker, MCP server, frontend) with `docker compose`.
 :::
 
-## Prerequisites
+## Prerequisites {#prerequisites}
 
 | Requirement | Needed for | Notes |
 |-------------|------------|-------|
@@ -22,7 +22,7 @@ Sylvode can be installed with Docker Compose through `scripts/start.sh`, with Po
 | Bun | Source build of the frontend | The compose frontend image builds with Bun inside the container |
 | PostgreSQL 16 | Source build | The compose stack runs the `postgres:16` image |
 
-## Method 1: Docker Compose (Recommended)
+## Method 1: Docker Compose (Recommended) {#method-1-docker-compose-recommended}
 
 Clone the repository and run the start script:
 

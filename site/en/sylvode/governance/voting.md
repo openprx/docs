@@ -42,7 +42,7 @@ Abstentions are counted but not weighted into the result. A proposal without any
 
 Each vote counts with the voter's vote weight, taken from their trust score in the proposal's project (and domains), between 0.5 and 2.0. See [Trust Scores](./trust-scores) for how the weight is derived.
 
-## Governance Configuration
+## Governance Configuration {#governance-configuration}
 
 Governance settings are stored **per project** and read or written with `GET` / `PUT /api/v1/governance/config` (with `project_id`), or on the **Governance → Config** page:
 

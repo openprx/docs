@@ -71,7 +71,7 @@ curl -H "Authorization: Bearer <token>" \
 | PUT | `/api/v1/workspaces/{id}` | Update `name` or `slug` |
 | DELETE | `/api/v1/workspaces/{id}` | Delete a workspace |
 
-## Webhooks
+## Webhooks {#webhooks}
 
 Workspace webhooks deliver events to an HTTP endpoint, signed with HMAC-SHA256 in `X-Webhook-Signature: sha256=<hex>`. They are managed under `/api/v1/workspaces/{workspace_id}/webhooks`.
 

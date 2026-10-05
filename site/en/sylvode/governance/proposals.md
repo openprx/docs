@@ -28,7 +28,7 @@ graph LR
 | `vetoed` | A vetoer of one of the proposal's domains vetoes it while it is `open` or `voting`. |
 | `archived` | The author or an administrator archives it (`POST /proposals/{id}/archive`). |
 
-### Cycle Templates
+### Cycle Templates {#cycle-templates}
 
 The cycle template sets the discussion and voting windows:
 

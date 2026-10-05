@@ -160,7 +160,7 @@ args = ["--format", "text"]  # Optional arguments placed before the message
 
 ---
 
-## cli
+## cli {#cli}
 
 Runs an AI coding agent on the issue. This is the most powerful executor type, designed for automated code changes and issue resolution.
 
@@ -323,7 +323,7 @@ When `skip_callback_state = true`, no callback carries a state: the start callba
 
 ---
 
-### MCP Closed-Loop Automation
+### MCP Closed-Loop Automation {#mcp-closed-loop-automation}
 
 When the AI agent has Sylvode MCP tools available, it can read the full issue context, fix the problem, and write results back itself, forming a closed loop.
 

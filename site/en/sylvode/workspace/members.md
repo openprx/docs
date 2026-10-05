@@ -37,7 +37,7 @@ User accounts have an entity type:
 
 Creating a bot token also creates a bot user with the token's display name. It appears in activity feeds and audit logs, and bot users cannot log in with a password.
 
-## Bot Tokens
+## Bot Tokens {#bot-tokens}
 
 Bot tokens let AI assistants, the MCP server, the `sylvode` CLI and other tools call the API. Each token:
 

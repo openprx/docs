@@ -36,7 +36,7 @@ If the block is missing, the dispatch result is `missing <type> config`. An unkn
 
 An agent can also have an optional `[agents.route]` table; see [Route Constraints](#route-constraints).
 
-## Message Templates
+## Message Templates {#message-templates}
 
 `message_template` is used by the `openclaw`, `openprx` and `custom` agents. The `webhook` agent forwards the payload itself and ignores it; the `cli` agent uses `prompt_template` instead (see [Executor Reference](executors.md#cli)).
 
@@ -80,7 +80,7 @@ With the issue delivery used in the [Quick Start](../getting-started/quickstart.
 alice | Trigger: unknown
 ```
 
-## Agent Matching Logic
+## Agent Matching Logic {#agent-matching-logic}
 
 A request is a bot task when either:
 
@@ -103,7 +103,7 @@ In every step an agent that has an `[agents.route]` table is only eligible when 
 
 For a delivery from the Sylvode API, the bot key is the bot user's name and the bot agent type is that user's agent type (`custom` when none is set). So the simplest setup is an agent whose `name` is the bot user's name.
 
-## Route Constraints
+## Route Constraints {#route-constraints}
 
 `[agents.route]` restricts when an agent may be selected. Each list is optional; an empty or omitted list means no constraint on that dimension. A non-empty list matches when the value read from the payload is present and equals one of the entries, ignoring ASCII case and surrounding whitespace.
 

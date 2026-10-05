@@ -81,7 +81,7 @@ workspace_id = "..."
 
 `mcp.api_url` must be reachable from where the MCP server runs: `http://localhost:8081` from the host, `http://api:8080` from inside the compose network.
 
-### Outbound requests
+### Outbound requests {#outbound-requests}
 
 Webhook and AI-task deliveries are validated when an endpoint is configured and again before every delivery. An endpoint whose host resolves to a loopback, private, link-local or otherwise internal address is refused, and redirects are not followed. `outbound.allowed_hosts` lists exemptions, matched literally and case-insensitively; wildcards, URLs and paths are rejected at startup. `outbound.allow_private = true` disables the check and is only for a closed network you control.
 
@@ -104,7 +104,7 @@ The configuration file is the only source of settings, but a few command-line fl
 
 A token passed on the command line is readable by other local processes; keep secrets in the file.
 
-## Docker Compose Files
+## Docker Compose Files {#docker-compose-files}
 
 `scripts/start.sh` generates two configuration files for the compose stack and mounts each one read-only at `/app/config/sylvode.toml` in its containers:
 
@@ -119,7 +119,7 @@ The compose file runs the MCP server with `--transport http --bind-addr 0.0.0.0:
 
 `scripts/start.sh` validates both files against the keys it knows before starting the stack (`bash scripts/start.sh --check-config` runs only the validation). Its check does not yet accept the `[flow]` section or `auth.allow_insecure_cookies`, so a compose file that uses them fails that check even though the binaries accept them.
 
-## Docker Compose Variables
+## Docker Compose Variables {#docker-compose-variables}
 
 `.env` is read only by `docker compose` and by the PostgreSQL image. It is not application configuration.
 

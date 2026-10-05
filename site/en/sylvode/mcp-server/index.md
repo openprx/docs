@@ -19,7 +19,7 @@ The server is the `mcp-server` binary started with `serve`. It holds no database
 
 The transport and listen address come from `mcp.transport` (default `stdio`) and `mcp.bind_addr` (default `127.0.0.1:8090`) in the configuration file, or from `--transport` and `--bind-addr`, which override the file. Only the HTTP transport serves all endpoints on one port. The bundled compose stack runs `serve --transport http --bind-addr 0.0.0.0:8090` and publishes port `8090`.
 
-## Authentication
+## Authentication {#authentication}
 
 **An HTTP or SSE request is made as its own caller.** `/mcp/rpc`, `/sse` and `/messages` require `Authorization: Bearer <opr_ bot token>` and answer `401` to anything else; only `/health` is open, so health checks keep working. The server forwards the token the request presented to the API unchanged, and the API authenticates it, so every call is made by a named bot and the audit trail records that bot. There is no shared inbound secret and no setting that relaxes this.
 
