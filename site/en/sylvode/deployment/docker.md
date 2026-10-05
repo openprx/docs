@@ -1,70 +1,73 @@
 ---
 title: Docker Deployment
-description: Deploy Sylvode with Docker Compose or Podman. Includes service configuration, networking, volumes, and health checks.
+description: Deploy Sylvode with Docker Compose or Podman. Services, configuration files, ports, volumes, health checks and common operations of the bundled docker-compose.yml.
 ---
 
 # Docker Deployment
 
-Sylvode provides a `docker-compose.yml` that brings up all required services with a single command.
+Sylvode ships a `docker-compose.yml` that runs PostgreSQL, the API, the worker, the MCP server and the frontend. `scripts/start.sh` prepares everything it needs and starts it.
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-# Edit .env with production values
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
+
+On first run the script writes `.env` and the two configuration files `config/sylvode.compose.toml` and `config/sylvode.compose.mcp.toml`, validates them, builds the release binaries on the host, and runs `docker compose up -d --build`. See [Installation](../getting-started/installation#method-1-docker-compose-recommended) for the details and [Configuration](../configuration/#docker-compose-files) for the files.
+
+## How the Images Are Built
+
+The `api`, `worker` and `mcp-server` images use `Dockerfile.prebuilt`, which copies a binary from `target/release` on the host (`APP_BIN`) into a runtime image (`RUNTIME_BASE`, from `SYLVODE_RUNTIME_BASE`). The runtime image must ship a glibc at least as new as the host's; on Debian hosts `scripts/start.sh` picks a matching `debian:<codename>-slim` and stores it in `.env`.
+
+The `frontend` image is built from `frontend/Dockerfile` with Bun inside the build container and served by nginx. `SYLVODE_FRONTEND_DOCKERFILE=Dockerfile.prebuilt` serves an existing `frontend/build` instead.
 
 ## Service Architecture
 
 ```mermaid
 graph LR
-    subgraph Docker["Docker Network (openpr-network)"]
-        PG["PostgreSQL<br/>:5432"]
-        API["API Server<br/>:8080"]
-        WORKER["Worker"]
-        MCP["MCP Server<br/>:8090"]
-        FE["Frontend<br/>:80"]
+    subgraph Docker["Compose network openpr-network"]
+        PG["postgres<br/>:5432"]
+        API["api<br/>:8080"]
+        WORKER["worker"]
+        MCP["mcp-server<br/>:8090"]
+        FE["frontend<br/>nginx :80"]
     end
 
-    PG --> API
-    PG --> WORKER
-    API --> MCP
-    API --> FE
+    API --> PG
+    WORKER --> PG
+    MCP --> API
+    FE -->|"/api"| API
 
-    USER["Users<br/>Browser"] -->|":3000"| FE
-    AIBOT["AI Assistants"] -->|":8090"| MCP
+    USER["Browser"] -->|"host :3000"| FE
+    AIBOT["AI assistants"] -->|"host :8090"| MCP
+    CLIENT["API clients"] -->|"host :8081"| API
 ```
+
+Ports inside the boxes are container ports. Host ports are published on `${SYLVODE_BIND_HOST:-127.0.0.1}`; PostgreSQL is not published.
 
 ## Services
 
-### PostgreSQL
+### postgres
 
 ```yaml
 postgres:
   image: postgres:16
-  container_name: openpr-postgres
   environment:
     POSTGRES_DB: openpr
     POSTGRES_USER: openpr
-    POSTGRES_PASSWORD: openpr
-  ports:
-    - "5432:5432"
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for PostgreSQL}
+  expose:
+    - "5432"
   volumes:
     - pgdata:/var/lib/postgresql/data
     - ./migrations:/docker-entrypoint-initdb.d
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U openpr -d openpr"]
-    interval: 5s
-    timeout: 3s
-    retries: 20
 ```
 
-Migrations in the `migrations/` directory are automatically executed on first start via the PostgreSQL `docker-entrypoint-initdb.d` mechanism.
+On the first start of an empty `pgdata` volume, the PostgreSQL image initializes the database and runs the files in `migrations/`. The API also applies any missing migration when it starts.
 
-### API Server
+### api
 
 ```yaml
 api:
@@ -72,135 +75,134 @@ api:
     context: .
     dockerfile: Dockerfile.prebuilt
     args:
+      RUNTIME_BASE: ${SYLVODE_RUNTIME_BASE:-debian:bookworm-slim}
       APP_BIN: api
-  container_name: openpr-api
-  environment:
-    BIND_ADDR: 0.0.0.0:8080
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-    JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-    UPLOAD_DIR: /app/uploads
+  command: ["/app/api", "--config", "/app/config/sylvode.toml"]
   ports:
-    - "8081:8080"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_API_PORT:-8081}:8080"
   volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
     - ./uploads:/app/uploads
   depends_on:
     postgres:
       condition: service_healthy
 ```
 
-### Worker
+The generated `config/sylvode.compose.toml` sets `bind_addr = "0.0.0.0:8080"` because the frontend's nginx proxies to `api:8080`.
+
+### worker
 
 ```yaml
 worker:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: worker
-  container_name: openpr-worker
-  environment:
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-  depends_on:
-    postgres:
-      condition: service_healthy
+  command: ["/app/worker", "--config", "/app/config/sylvode.toml"]
+  volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
+    - ./uploads:/app/uploads
 ```
 
-The worker has no exposed ports -- it connects to PostgreSQL directly to process background jobs.
+The worker reads the same file as the API and publishes no port.
 
-### MCP Server
+### mcp-server
 
 ```yaml
 mcp-server:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: mcp-server
-  container_name: openpr-mcp-server
-  environment:
-    OPENPR_API_URL: http://api:8080
-    OPENPR_BOT_TOKEN: opr_your_token
-    OPENPR_WORKSPACE_ID: your-workspace-uuid
-  command: ["./mcp-server", "serve", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
   depends_on:
     api:
       condition: service_healthy
 ```
 
-### Frontend
+Its file carries only `[logging]` and `[mcp]`, with `api_url = "http://api:8080"`. Every HTTP request must carry the caller's own bot token; see [MCP Server](../mcp-server/#authentication).
+
+### frontend
 
 ```yaml
 frontend:
   build:
     context: ./frontend
-    dockerfile: Dockerfile
-  container_name: openpr-frontend
+    dockerfile: ${SYLVODE_FRONTEND_DOCKERFILE:-Dockerfile}
   ports:
-    - "3000:80"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_FRONTEND_PORT:-3000}:80"
   depends_on:
     api:
       condition: service_healthy
 ```
 
+### webhook (optional)
+
+The `webhook` service runs a [Sylvode Webhook](/en/sylvode-webhook/) receiver and only starts with the `connectors` profile:
+
+```bash
+docker compose --profile connectors up -d webhook
+```
+
+It uses `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}`, mounts `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}` and publishes port `9090`.
+
 ## Volumes
 
 | Volume | Purpose |
 |--------|---------|
-| `pgdata` | PostgreSQL data persistence |
-| `./uploads` | File upload storage |
-| `./migrations` | Database migration scripts |
+| `pgdata` | PostgreSQL data |
+| `./uploads` | Uploaded files (`[storage] dir = "/app/uploads"` in the generated file) |
+| `./migrations` | SQL migrations for the first database initialization |
+| `./config/*.toml` | Configuration files, mounted read-only |
+
+The containers run as uid 1000; `scripts/start.sh` warns when `./uploads` or the configuration files are owned by another uid.
 
 ## Health Checks
 
-All services include health checks:
-
 | Service | Check | Interval |
 |---------|-------|----------|
-| PostgreSQL | `pg_isready` | 5s |
-| API | `curl /health` | 10s |
-| MCP Server | `curl /health` | 10s |
-| Frontend | `wget /health` | 30s |
+| `postgres` | `pg_isready -U openpr -d openpr` | 5s |
+| `api` | `curl -f http://localhost:8080/health` | 10s |
+| `mcp-server` | `curl -f http://localhost:8090/health` | 10s |
+| `frontend` | `wget --spider http://127.0.0.1/health` | 30s |
 
 ## Common Operations
 
 ```bash
 # View logs
-docker-compose logs -f api
-docker-compose logs -f mcp-server
+docker compose logs -f api
+docker compose logs -f mcp-server
 
 # Restart a service
-docker-compose restart api
+docker compose restart api
 
-# Rebuild and restart
-docker-compose up -d --build api
+# Rebuild the binaries and restart
+cargo build --workspace --release
+docker compose up -d --build api
 
 # Stop all services
-docker-compose down
+docker compose down
 
-# Stop and remove volumes (WARNING: deletes database)
-docker-compose down -v
+# Stop and remove volumes (WARNING: deletes the database)
+docker compose down -v
 
-# Connect to database
-docker exec -it openpr-postgres psql -U openpr -d openpr
+# Open psql in the database container
+docker compose exec postgres psql -U openpr -d openpr
+
+# Validate the configuration files without starting anything
+bash scripts/start.sh --check-config
 ```
 
 ## Podman
 
-For Podman users, the key differences are:
-
-1. Build with `--network=host` for DNS access:
-   ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-   ```
-
-2. Frontend Nginx uses `10.89.0.1` as DNS resolver (Podman default) instead of `127.0.0.11` (Docker default).
-
-3. Use `sudo podman-compose` instead of `docker-compose`.
+`scripts/start.sh` runs `docker compose`; on a Podman host, provide a `docker` command backed by Podman and a compose provider. With podman-compose, `SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh` builds once and starts the services in dependency order. The frontend's nginx takes its DNS resolver from the container's `/etc/resolv.conf` at start, so no Podman-specific resolver setting is needed. Under rootless Podman, fix the ownership of `./uploads` with `podman unshare chown -R 1000:1000 uploads`, as `scripts/start.sh` suggests.
 
 ## Next Steps
 
-- [Production Deployment](./production) -- Caddy reverse proxy, HTTPS, and security
-- [Configuration](../configuration/) -- Environment variable reference
-- [Troubleshooting](../troubleshooting/) -- Common Docker issues
+- [Production Deployment](./production) -- Reverse proxy, HTTPS and security
+- [Configuration](../configuration/) -- The configuration file and compose variables
+- [Troubleshooting](../troubleshooting/) -- Common issues

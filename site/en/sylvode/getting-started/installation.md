@@ -1,208 +1,184 @@
 ---
 title: Installation
-description: Install Sylvode using Docker Compose, Podman, or building from source with Rust and Node.js.
+description: Install Sylvode with Docker Compose (scripts/start.sh), with Podman, or by building the Rust binaries and the SvelteKit frontend from source.
 ---
 
 # Installation
 
-Sylvode supports three installation methods. Docker Compose is the fastest way to get a fully working instance.
+Sylvode can be installed with Docker Compose through `scripts/start.sh`, with Podman, or from source. The compose route is the fastest way to a complete instance.
 
 ::: tip Recommended
-**Docker Compose** brings up all services (API, frontend, worker, MCP server, PostgreSQL) with a single command. No Rust toolchain or Node.js required.
+`scripts/start.sh` generates the configuration, builds the release binaries and brings up all services (PostgreSQL, API, worker, MCP server, frontend) with `docker compose`.
 :::
 
 ## Prerequisites
 
-| Requirement | Minimum | Notes |
-|-------------|---------|-------|
-| Docker | 20.10+ | Or Podman 3.0+ with podman-compose |
-| Docker Compose | 2.0+ | Included with Docker Desktop |
-| Rust (source build) | 1.75.0 | Not needed for Docker install |
-| Node.js (source build) | 20+ | For building the SvelteKit frontend |
-| PostgreSQL (source build) | 15+ | Docker method includes PostgreSQL |
-| Disk Space | 500 MB | Images + database |
-| RAM | 1 GB | 2 GB+ recommended for production |
+| Requirement | Needed for | Notes |
+|-------------|------------|-------|
+| Docker with the `docker compose` plugin, or Podman | Compose install | `scripts/start.sh` calls `docker compose` |
+| Rust toolchain | Compose install and source build | `scripts/start.sh` runs `cargo build --workspace --release` on the host, and `Dockerfile.prebuilt` copies those binaries into the images. `rust-toolchain.toml` pins Rust 1.97.1 |
+| Python 3 with `tomllib` (3.11+) | Compose install | `scripts/start.sh` validates the generated files with it |
+| `curl` | Compose install | Used to wait for the services to answer |
+| Bun | Source build of the frontend | The compose frontend image builds with Bun inside the container |
+| PostgreSQL 16 | Source build | The compose stack runs the `postgres:16` image |
 
 ## Method 1: Docker Compose (Recommended)
 
-Clone the repository and start all services:
+Clone the repository and run the start script:
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-This starts five services:
+On its first run the script:
 
-| Service | Container | Port | Description |
-|---------|-----------|------|-------------|
-| PostgreSQL | `openpr-postgres` | 5432 | Database with auto-migration |
-| API | `openpr-api` | 8081 (maps to 8080) | REST API server |
-| Worker | `openpr-worker` | -- | Background task processor |
-| MCP Server | `openpr-mcp-server` | 8090 | MCP tool server |
-| Frontend | `openpr-frontend` | 3000 | SvelteKit web UI |
+1. Creates `.env` from `.env.example` with a random `POSTGRES_PASSWORD`. This file is read only by `docker compose` and the PostgreSQL image.
+2. Generates `config/sylvode.compose.toml` (read by the API and the worker) and `config/sylvode.compose.mcp.toml` (read by the MCP server) with random local bootstrap secrets, without printing them.
+3. Validates both files and `.env`.
+4. Builds the release binaries and runs `docker compose up -d --build`.
+5. Waits until the API, the MCP server and the frontend answer, then prints their URLs.
 
-Verify all services are running:
+The generated files hold real secrets: replace the bootstrap values before production use and never commit them.
+
+The compose file defines these services:
+
+| Service | Published port | Description |
+|---------|----------------|-------------|
+| `postgres` | none (compose network only) | PostgreSQL 16; database and role `openpr` |
+| `api` | `8081` (container port `8080`) | REST API |
+| `worker` | none | Background pipelines |
+| `mcp-server` | `8090` | MCP server, HTTP transport |
+| `frontend` | `3000` (container port `80`) | Web UI on nginx; proxies `/api` to the API |
+| `webhook` | `9090`, only with the `connectors` profile | Optional [Sylvode Webhook](/en/sylvode-webhook/) receiver |
+
+Ports are published on `127.0.0.1` unless `SYLVODE_BIND_HOST` says otherwise; see [Configuration](../configuration/#docker-compose-variables) for the compose variables.
+
+Check the services:
 
 ```bash
-docker-compose ps
+docker compose ps
 ```
 
-::: warning First User
-The first user to register automatically becomes the **admin**. Make sure to register your admin account before sharing the URL with others.
-:::
+The script also accepts one option:
 
-### Environment Variables
+| Option | Effect |
+|--------|--------|
+| `--check-config` | Generate missing files, validate the configuration files and `.env`, then exit without starting anything |
+| `--pull` | Run `docker compose pull` before building |
+| `--no-build` | Skip `cargo build` and use binaries already present in `target/release` (`api`, `worker`, `mcp-server`) |
 
-Edit `.env` to customize your deployment:
-
-```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (change in production!)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
-```
-
-::: danger Security
-Always change `JWT_SECRET` and database passwords before deploying to production. Use strong, random values.
+::: warning First account
+The web UI has no sign-up page. The first account is created with `POST /api/v1/auth/register` while the database has no users, and it becomes the system administrator. Do this before the API is reachable by others; see the [Quick Start](./quickstart).
 :::
 
 ## Method 2: Podman
 
-Sylvode works with Podman as a Docker alternative. The key difference is that Podman requires `--network=host` for builds due to DNS resolution:
+`scripts/start.sh` runs `docker compose`, so on a Podman host provide a `docker` command that drives Podman (for example the `podman-docker` compatibility package) together with a compose provider. With podman-compose, setting `SYLVODE_COMPOSE_STAGED=1` makes the script build once and then start the services one by one in dependency order:
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-
-# Build images with network access
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
-
-# Start services
-sudo podman-compose up -d
+SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ```
 
-::: tip Podman DNS
-The frontend Nginx container uses `10.89.0.1` as the DNS resolver (Podman's default network DNS), not `127.0.0.11` (Docker's default). This is already configured in the included Nginx config.
+::: tip DNS inside the frontend container
+The frontend's nginx resolves the `api` service at request time. Its resolver is written at container start from the container's own `/etc/resolv.conf`, so it works on Docker and on Podman networks without editing the image.
 :::
+
+Under rootless Podman, `scripts/start.sh` warns when `./uploads` is not owned by uid 1000 inside the container and prints the `podman unshare chown` command that fixes it.
 
 ## Method 3: Build from Source
 
 ### Backend
 
 ```bash
-# Prerequisites: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-
-# Configure
-cp .env.example .env
-# Edit .env with your PostgreSQL connection string
-
-# Build all binaries
-cargo build --release -p api -p worker -p mcp-server
+git clone https://github.com/openprx/openpr.git
+cd openpr
+cargo build --workspace --release
 ```
 
-The binaries are located at:
-- `target/release/api` -- REST API server
-- `target/release/worker` -- Background worker
-- `target/release/mcp-server` -- MCP tool server
+The binaries are placed in `target/release/`:
+
+- `api` -- REST API server
+- `worker` -- background worker
+- `mcp-server` -- MCP server (and the legacy CLI name)
+- `sylvode` -- the command-line tool
+- `list-tools` -- prints the MCP tool registry
+
+### Database
+
+`scripts/dev-up.sh` starts only the compose PostgreSQL service and publishes it on `127.0.0.1:5432`. You can also use your own PostgreSQL 16 with a database and role named `openpr`.
+
+The SQL files in `migrations/` are compiled into the API binary, and the API applies any that are missing, in order, when it starts. No manual migration step is needed.
+
+### Configuration
+
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+Set at least `database.url` and `auth.jwt_secret` for the API and the worker, and the `[mcp]` section for the MCP server. A host-side run reaches PostgreSQL through the published port, so `database.url` must name `localhost`, not the compose host name `postgres`. See the [Configuration Reference](../configuration/).
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install    # or: bun install
-npm run build  # or: bun run build
+bun install
+bun run build
 ```
 
-The build output is in `frontend/build/`. Serve it with Nginx or any static file server.
-
-### Database Setup
-
-Create the database and run migrations:
-
-```bash
-# Create database
-createdb -U postgres openpr
-
-# Migrations run automatically on first API start
-# Or apply manually:
-psql -U openpr -d openpr -f migrations/0001_initial.sql
-# ... apply remaining migrations in order
-```
+The build output is a static single-page app in `frontend/build/`. Serve it with a web server that also proxies `/api` to the API, as the bundled `frontend/nginx.conf` does.
 
 ### Start Services
 
 ```bash
-# Terminal 1: API server
-./target/release/api
+# Terminal 1: API server (listens on server.bind_addr, default 0.0.0.0:8081)
+./target/release/api --config config/sylvode.toml
 
-# Terminal 2: Worker
-./target/release/worker
+# Terminal 2: worker
+./target/release/worker --config config/sylvode.toml
 
-# Terminal 3: MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+# Terminal 3: MCP server over HTTP (default bind address 127.0.0.1:8090)
+./target/release/mcp-server serve --config config/sylvode.toml --transport http
 ```
+
+`--config` is optional: every binary looks for `config/sylvode.toml` relative to its working directory.
 
 ## Verify Installation
 
-Once all services are running, verify each endpoint:
-
 ```bash
 # API health check
-curl http://localhost:8080/health
+curl http://localhost:8081/health
 
-# MCP server health
+# MCP server health check (the only MCP path that needs no bot token)
 curl http://localhost:8090/health
 
 # Frontend
 curl -s http://localhost:3000 | head -5
 ```
 
-Open http://localhost:3000 in your browser to access the web UI.
+Then open `http://localhost:3000` in your browser.
 
 ## Uninstalling
 
 ### Docker Compose
 
 ```bash
-cd sylvode
-docker-compose down -v  # -v removes volumes (database data)
-docker rmi $(docker images 'sylvode*' -q)
+cd openpr
+bash scripts/stop.sh     # docker compose down
+bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```
 
 ### Source Build
 
 ```bash
-# Stop running services (Ctrl+C in each terminal)
-# Remove binaries
-rm -f target/release/api target/release/worker target/release/mcp-server
-
-# Drop database (optional)
-dropdb -U postgres openpr
+# Stop the running processes, then remove the build output
+cargo clean
 ```
 
 ## Next Steps
 
-- [Quick Start](./quickstart) -- Create your first workspace and project in 5 minutes
-- [Docker Deployment](../deployment/docker) -- Production Docker configuration
-- [Production Deployment](../deployment/production) -- Caddy, PostgreSQL, and security hardening
+- [Quick Start](./quickstart) -- Create the first administrator, workspace and project
+- [Docker Deployment](../deployment/docker) -- The compose stack in detail
+- [Production Deployment](../deployment/production) -- Reverse proxy, secrets and backups

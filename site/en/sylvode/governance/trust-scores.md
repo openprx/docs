@@ -1,99 +1,97 @@
 ---
 title: Trust Scores
-description: Sylvode's trust scoring system tracks per-user reputation based on participation, decision quality, and team feedback. Trust scores influence voting weight.
+description: Sylvode trust scores track each participant's governance record per project and domain. The score sets a trust level and the vote weight used in weighted voting.
 ---
 
 # Trust Scores
 
-Trust scores are a per-user reputation metric in Sylvode that tracks participation quality and decision-making history. When weighted voting is enabled, trust scores directly influence voting power.
+Trust scores record each participant's governance track record. A score is kept per user, per project and per domain (with `global` as the project-wide domain), for human and AI participants alike. The score determines a **trust level** and the **vote weight** used when votes are tallied.
 
-## How Trust Scores Work
+## How Scores Change
 
-Each workspace member has a trust score that reflects their governance participation:
+New scores start at **100**. Scores change on these events:
 
-| Factor | Impact | Description |
-|--------|--------|-------------|
-| Proposal quality | Positive | Proposals that get approved increase score |
-| Voting participation | Positive | Regular voting increases score |
-| Aligned decisions | Positive | Voting with the eventual majority |
-| Rejected proposals | Negative | Proposals that get rejected decrease score |
-| Vetoed decisions | Negative | Having proposals vetoed |
-| Appeals | Variable | Successful appeals restore score |
+| Event | Effect |
+|-------|--------|
+| A proposal is approved | The author gains 2 points |
+| A proposal is rejected | The author loses 1 point |
+| An appeal is accepted | The appealed change is reversed |
+| An impact review is completed | The score changes by the review's delta |
 
-## Score Range
+A score never drops below 0. Every change is written to `trust_score_logs`.
 
-Trust scores are normalized to a numeric range. Higher scores indicate more reliable governance participation:
+## Levels and Vote Weight
 
-| Range | Level | Voting Weight |
-|-------|-------|---------------|
-| 80-100 | High Trust | 1.5x weight |
-| 50-79 | Normal | 1.0x weight |
-| 20-49 | Low Trust | 0.75x weight |
-| 0-19 | Minimal | 0.5x weight |
+| Score | Level |
+|-------|-------|
+| below 50 | `observer` |
+| 50 to 99 | `advisor` |
+| 100 to 199 | `voter` |
+| 200 to 299 | `vetoer` |
+| 300 and above | `autonomous` |
 
-::: tip Weighted Voting
-Trust score weighting only applies when **weighted voting** is enabled in the workspace governance configuration. Otherwise, all votes have equal weight.
-:::
+The vote weight is `1 + (score - 100) / 200`, clamped to the range 0.5 to 2.0. A score of 100 gives a weight of 1.0, a score of 0 gives 0.5, and a score of 300 or more gives 2.0.
+
+When a vote is settled, each voter's weight is looked up from their trust score in the proposal's project, using the proposal's domains when it has any and the `global` score otherwise. See [Voting & Decisions](./voting).
 
 ## Viewing Trust Scores
 
 ### Via the Web UI
 
-Navigate to **Workspace Settings** > **Governance** > **Trust Scores** to see all member scores and history.
+The **Trust board** page lists scores, and each user's trust page shows their score and history.
 
 ### Via the API
 
 ```bash
-# Get trust scores for the workspace
+# List trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores
+  http://localhost:8081/api/v1/trust-scores
 
-# Get a specific user's trust score history
+# One user's trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores/<user_id>/history
+  http://localhost:8081/api/v1/trust-scores/<user_id>
+
+# One user's score history
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/trust-scores/<user_id>/history
 ```
+
+`GET /api/v1/trust-scores/{user_id}/{domain}` returns the score in one domain.
 
 ## Trust Score History
 
-Every change to a trust score is recorded in the `trust_score_logs` table with:
-
-- The user affected
-- Previous and new score values
-- The reason for the change
-- Timestamp
-- Related proposal or decision (if applicable)
-
-This history provides transparency into how scores evolve over time.
+Each entry in `trust_score_logs` records the user, the old and new score, the reason, and the time of the change. Appeals refer to these entries.
 
 ## Appeals
 
-If a member believes their trust score was unfairly affected, they can file an appeal:
+A participant who thinks a score change was wrong can appeal it:
 
-1. Navigate to their trust score history.
-2. Click **Appeal** on a specific score change.
-3. Provide a reason for the appeal.
-4. Workspace admins review and decide on the appeal.
-
-Successful appeals restore the score change. Appeal records are preserved in the audit log.
+1. Find the change in the score history; each entry has an id.
+2. File an appeal with that `log_id`, a reason and optional evidence.
+3. A reviewer sets the appeal to `accepted` or `rejected`, with an optional note. An accepted appeal reverses the appealed score change.
 
 ```bash
 # File an appeal
-curl -X POST http://localhost:8080/api/trust-scores/<user_id>/appeals \
+curl -X POST http://localhost:8081/api/v1/trust-scores/appeals \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"reason": "Score decreased due to a test proposal that was not meant for production."}'
+  -d '{"log_id": 123, "reason": "The rejected proposal was a test entry."}'
+
+# Review an appeal
+curl -X PATCH http://localhost:8081/api/v1/trust-scores/appeals/<appeal_id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"status": "accepted", "review_note": "Confirmed."}'
 ```
+
+Appeals are listed with `GET /api/v1/trust-scores/appeals` (filters `status` and `mine`) and on the **Appeals** page.
 
 ## Impact Reviews
 
-Trust scores are one input into **impact reviews** -- assessments of how a proposal or decision affects the project. Impact reviews include:
-
-- Quantitative metrics (estimated effort, risk level, scope)
-- Qualitative assessments from review participants
-- Historical data from similar decisions
+An impact review assesses a decided proposal after the fact. It becomes due a configurable number of days after voting ends (`auto_review_days` in the [governance configuration](./voting#governance-configuration)), has participants and metrics, and its completion can change trust scores. Impact reviews are managed under `/api/v1/proposals/{id}/impact-review` and `/api/v1/impact-reviews`.
 
 ## Next Steps
 
-- [Voting & Decisions](./voting) -- How trust scores influence voting outcomes
-- [Proposals](./proposals) -- Create proposals that affect trust scores
-- [Governance Overview](./index) -- Full governance module reference
+- [Voting & Decisions](./voting) -- How weights are applied
+- [Proposals](./proposals) -- The proposal lifecycle
+- [Governance Overview](./index) -- All governance modules

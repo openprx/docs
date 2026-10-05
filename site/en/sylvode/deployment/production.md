@@ -1,63 +1,62 @@
 ---
 title: Production Deployment
-description: Deploy Sylvode in production with Caddy reverse proxy, automatic HTTPS, PostgreSQL hardening, and security best practices.
+description: Deploy Sylvode in production behind a reverse proxy with HTTPS, with real secrets in the configuration files, PostgreSQL backups and a security checklist.
 ---
 
 # Production Deployment
 
-This guide covers deploying Sylvode in a production environment with HTTPS, a reverse proxy, database hardening, and security best practices.
+This guide covers running the bundled compose stack in production with HTTPS, a reverse proxy, real secrets and backups.
 
 ## Architecture
 
 ```mermaid
 graph LR
-    INTERNET["Internet<br/>:443"] --> CADDY["Caddy<br/>Auto HTTPS"]
-    CADDY --> FE["Frontend<br/>Nginx :3000"]
-    FE --> API["API :8080"]
-    FE --> MCP["MCP :8090"]
-    API --> PG["PostgreSQL :5432"]
-    WORKER["Worker"] --> PG
+    INTERNET["Internet<br/>:443"] --> PROXY["Reverse proxy<br/>(Caddy or nginx), TLS"]
+    PROXY --> FE["frontend<br/>127.0.0.1:3000"]
+    FE -->|"/api"| API["api<br/>container :8080"]
+    PROXY -.->|"optional"| MCP["mcp-server<br/>127.0.0.1:8090"]
+    MCP --> API
+    API --> PG["postgres"]
+    WORKER["worker"] --> PG
 ```
+
+The frontend's nginx serves the web UI and proxies `/api` to the API, so one public host name in front of port `3000` serves both. The compose stack publishes its ports on `127.0.0.1` by default, which keeps them reachable only through the reverse proxy on the same host.
 
 ## Prerequisites
 
-- A server with at least 2 CPU cores and 2 GB RAM
-- A domain name pointing to your server's IP address
-- Docker and Docker Compose (or Podman)
+- A host with Docker and the `docker compose` plugin (or Podman), a Rust toolchain and Python 3.11+, as listed under [Installation](../getting-started/installation#prerequisites)
+- A domain name pointing to the host
 
-## Step 1: Configure the Environment
-
-Create a production `.env` file:
+## Step 1: Generate and Review the Configuration
 
 ```bash
-# Database (use strong passwords)
-DATABASE_URL=postgres://openpr:STRONG_PASSWORD_HERE@postgres:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=STRONG_PASSWORD_HERE
-
-# JWT (generate a random secret)
-JWT_SECRET=$(openssl rand -hex 32)
-JWT_ACCESS_TTL_SECONDS=86400
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Logging
-RUST_LOG=info
+git clone https://github.com/openprx/openpr.git /opt/sylvode
+cd /opt/sylvode
+bash scripts/start.sh --check-config
 ```
+
+This writes `.env`, `config/sylvode.compose.toml` and `config/sylvode.compose.mcp.toml` with random bootstrap values and validates them, without starting anything. Before going live:
+
+- Review `config/sylvode.compose.toml`: `[auth] jwt_secret` is a random 64-hex value; replace it if you need a specific one (`openssl rand -hex 32`). Rotating it later invalidates every issued token.
+- `POSTGRES_PASSWORD` in `.env` and the password inside `database.url` must stay identical; `scripts/start.sh` refuses to continue when they differ. The PostgreSQL image applies the password only when it initializes an empty volume.
+- `config/sylvode.compose.mcp.toml` holds placeholder `bot_token` and `workspace_id` values that only satisfy validation. Replace `workspace_id` with your workspace's UUID once it exists; the HTTP transport serves every request as the caller's own bot token, so `bot_token` is not used there.
+- Set `[logging] format = "json"` (the generated default) for log shippers.
 
 ::: danger Secrets
-Never commit `.env` files to version control. Use `chmod 600 .env` to restrict file permissions.
+The generated files contain secrets and are not committed. They are mode `644` so the containers can read them; restrict the deployment directory instead (for example `chmod 750 /opt/sylvode`).
 :::
 
-## Step 2: Set Up Caddy
-
-Install Caddy on the host system:
+## Step 2: Start the Stack
 
 ```bash
-sudo apt install -y caddy
+bash scripts/start.sh
 ```
 
-Configure the Caddyfile:
+The script builds the binaries, starts the services and waits until the API, the MCP server and the frontend answer on `127.0.0.1`.
+
+## Step 3: Set Up the Reverse Proxy
+
+With Caddy on the host:
 
 ```
 # /etc/caddy/Caddyfile
@@ -66,138 +65,104 @@ your-domain.example.com {
 }
 ```
 
-Caddy automatically obtains and renews Let's Encrypt TLS certificates.
+Caddy obtains and renews TLS certificates automatically. With nginx, proxy the host name to `127.0.0.1:3000` and obtain certificates with your usual tool.
 
-Start Caddy:
+## Step 4: Create the Administrator
 
-```bash
-sudo systemctl enable --now caddy
-```
-
-::: tip Alternative: Nginx
-If you prefer Nginx, configure it with a proxy pass to port 3000 and use certbot for TLS certificates.
-:::
-
-## Step 3: Deploy with Docker Compose
+The first account is created with `POST /api/v1/auth/register` while no user exists; it becomes the system administrator. Do it right after the first start, before the URL is shared:
 
 ```bash
-cd /opt/sylvode
-docker-compose up -d
+curl -X POST https://your-domain.example.com/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "name": "Admin", "password": "<a strong password>"}'
 ```
 
-Verify all services are healthy:
+After that, registration requires an administrator's token.
 
-```bash
-docker-compose ps
-curl -k https://your-domain.example.com/health
-```
+## Exposing the MCP Server
 
-## Step 4: Create Admin Account
+The MCP server is published on `127.0.0.1:8090`. If remote AI clients need it, put it behind the reverse proxy on its own host name or path. Every request except `/health` must carry the caller's own `Authorization: Bearer opr_...` token, and the server holds no identity of its own, so an unauthenticated caller reaches nothing but `/health`.
 
-Open `https://your-domain.example.com` in your browser and register the admin account.
-
-::: warning First User
-The first registered user becomes admin. Register your admin account before sharing the URL.
-:::
+For SSE through a proxy, disable response buffering on `/sse`, for example with Caddy's `flush_interval -1`.
 
 ## Security Checklist
 
 ### Authentication
 
-- [ ] Change `JWT_SECRET` to a random 32+ character value
-- [ ] Set appropriate token TTL values (shorter for access, longer for refresh)
-- [ ] Create the admin account immediately after deployment
+- [ ] `auth.jwt_secret` is a random value of at least 16 characters (64 hex recommended)
+- [ ] Token lifetimes (`access_ttl_seconds`, `refresh_ttl_seconds`) fit your policy
+- [ ] The first administrator account was created immediately after deployment
+- [ ] Bot tokens have the narrowest permissions (`read`, `write`, `admin`) and the right transport surface
 
 ### Database
 
-- [ ] Use a strong password for PostgreSQL
-- [ ] Do not expose PostgreSQL port (5432) to the internet
-- [ ] Enable PostgreSQL SSL for connections (if database is remote)
-- [ ] Set up regular database backups
+- [ ] A strong `POSTGRES_PASSWORD`, identical to the password in `database.url`
+- [ ] PostgreSQL is not published (the compose file only `expose`s it on the compose network)
+- [ ] Regular backups (below)
 
 ### Network
 
-- [ ] Use Caddy or Nginx with HTTPS (TLS 1.3)
-- [ ] Only expose ports 443 (HTTPS) and optionally 8090 (MCP) to the internet
-- [ ] Use a firewall (ufw, iptables) to restrict access
-- [ ] Consider restricting MCP server access to known IP ranges
+- [ ] HTTPS through the reverse proxy
+- [ ] `SYLVODE_BIND_HOST` left at `127.0.0.1` unless something outside the host must reach the ports directly
+- [ ] A firewall that allows only the proxy's ports
+- [ ] `[outbound] allowed_hosts` lists only the internal webhook receivers you need, and `allow_private` stays `false`
 
 ### Application
 
-- [ ] Set `RUST_LOG=info` (not debug or trace in production)
-- [ ] Monitor disk usage for uploads directory
-- [ ] Set up log rotation for container logs
+- [ ] `[logging] filter` without `debug` or `trace` directives in production
+- [ ] Disk usage of `./uploads` monitored, or `[storage] backend = "s3"`
+- [ ] Container log rotation configured
 
 ## Database Backups
 
-Set up automated PostgreSQL backups:
+`scripts/backup-db.sh` writes a gzipped `pg_dump` of the `openpr` database to `backups/openpr_backup_<timestamp>.sql.gz` and keeps the last 7 backups:
 
 ```bash
-#!/bin/bash
-# /opt/sylvode/backup.sh
-BACKUP_DIR="/opt/sylvode/backups"
-DATE=$(date +%Y%m%d_%H%M%S)
-mkdir -p "$BACKUP_DIR"
-
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
-
-# Keep only last 30 days
-find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
+bash scripts/backup-db.sh
 ```
 
-Add to cron:
+Run it from cron, for example daily at 2 AM:
 
 ```bash
-# Daily backup at 2 AM
-0 2 * * * /opt/sylvode/backup.sh
+0 2 * * * cd /opt/sylvode && bash scripts/backup-db.sh
 ```
+
+`scripts/restore-db.sh` restores a backup: it drops and recreates the `openpr` database, so restart `api`, `worker` and `mcp-server` afterwards.
 
 ## Monitoring
 
-### Health Checks
-
-Monitor service health endpoints:
-
 ```bash
-# API
-curl -f http://localhost:8080/health
+# API liveness and readiness (readiness pings the database)
+curl -f http://127.0.0.1:8081/health
+curl -f http://127.0.0.1:8081/ready
 
-# MCP Server
-curl -f http://localhost:8090/health
-```
+# MCP server
+curl -f http://127.0.0.1:8090/health
 
-### Log Monitoring
-
-```bash
-# Follow all logs
-docker-compose logs -f
-
-# Follow specific service
-docker-compose logs -f api --tail=100
+# Logs
+docker compose logs -f
+docker compose logs -f api --tail=100
 ```
 
 ## Scaling Considerations
 
-- **API Server**: Can run multiple replicas behind a load balancer. All instances connect to the same PostgreSQL database.
-- **Worker**: Run a single instance to avoid duplicate job processing.
-- **MCP Server**: Can run multiple replicas. Each instance is stateless.
-- **PostgreSQL**: For high availability, consider PostgreSQL replication or a managed database service.
+- **Worker**: queue-backed pipelines pick rows with `SELECT ... FOR UPDATE SKIP LOCKED`, and governance settlement takes a database advisory lock, so several worker instances can share one database.
+- **MCP server**: holds no database connection and no identity of its own; every call is forwarded to the API.
+- **PostgreSQL**: for high availability, use PostgreSQL replication or a managed database and point `database.url` at it.
 
 ## Updating
 
-To update Sylvode:
-
 ```bash
 cd /opt/sylvode
-git pull origin main
-docker-compose down
-docker-compose up -d --build
+bash scripts/backup-db.sh
+git pull
+bash scripts/start.sh
 ```
 
-Database migrations are applied automatically on API server startup.
+`scripts/start.sh` keeps the existing configuration files, rebuilds the binaries and recreates the containers. The API applies new migrations when it starts. When upgrading from an OpenPR-named release, read [Migrating from OpenPR](../getting-started/migrating-from-openpr) first.
 
 ## Next Steps
 
-- [Docker Deployment](./docker) -- Docker Compose reference
-- [Configuration](../configuration/) -- Environment variable reference
-- [Troubleshooting](../troubleshooting/) -- Common production issues
+- [Docker Deployment](./docker) -- The compose stack in detail
+- [Configuration](../configuration/) -- Every configuration key
+- [Troubleshooting](../troubleshooting/) -- Common issues

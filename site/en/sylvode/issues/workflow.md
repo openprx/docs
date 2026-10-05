@@ -1,152 +1,146 @@
 ---
 title: Workflow States
-description: Sylvode issues follow a customizable workflow. Learn about default states, custom workflows, the 3-tier resolution system, and kanban board integration.
+description: Sylvode issues follow a workflow. Learn about the built-in states, custom workflows, how the effective workflow is resolved, and the kanban board.
 ---
 
 # Workflow States
 
-Every issue in Sylvode has a **state** that represents its position in the workflow. The kanban board columns map directly to these states.
+Every issue in Sylvode has a **state** that represents its position in a workflow. The kanban board shows one column per state.
 
-Sylvode ships with four default states, but supports fully **custom workflow states** through a 3-tier resolution system. You can define different workflows per project, per workspace, or rely on the system defaults.
+Sylvode ships with a built-in system workflow of four states and supports custom workflows. The workflow that applies to a project -- its **effective workflow** -- is resolved from the project, then the workspace, then the system default.
 
-## Default States
+## Built-in States
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["To Do"]
+    BL["Backlog"] --> TD["Todo"]
     TD --> IP["In Progress"]
     IP --> DN["Done"]
-
-    IP -.->|"blocked"| TD
-    DN -.->|"reopened"| IP
-    BL -.->|"prioritized"| IP
 ```
 
-| State | Value | Description |
-|-------|-------|-------------|
-| **Backlog** | `backlog` | Ideas, future work, and unplanned items. Not yet scheduled. |
-| **To Do** | `todo` | Planned and prioritized. Ready to be picked up. |
-| **In Progress** | `in_progress` | Actively being worked on by an assignee. |
-| **Done** | `done` | Completed and verified. |
+| State | Key | Category | Initial | Terminal |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `active` | yes | no |
+| Todo | `todo` | `active` | no | no |
+| In Progress | `in_progress` | `active` | no | no |
+| Done | `done` | `done` | no | yes |
 
-These are the built-in states that every new workspace starts with. You can customize them or add additional states as described in [Custom Workflows](#custom-workflows) below.
+The system default workflow cannot be modified. Create a custom workflow to change states.
 
-## State Transitions
+## State Changes
 
-Sylvode allows flexible state transitions. There are no enforced constraints -- any state can transition to any other state. Common patterns include:
+The API checks only that the new state belongs to the project's effective workflow; it does not restrict which state may follow which. Any state can be set from any other.
 
-| Transition | Trigger | Example |
-|-----------|---------|---------|
-| Backlog -> To Do | Sprint planning, prioritization | Issue pulled into upcoming sprint |
-| To Do -> In Progress | Developer picks up work | Assignee starts implementation |
-| In Progress -> Done | Work completed | Pull request merged |
-| In Progress -> To Do | Work blocked or paused | Waiting on external dependency |
-| Done -> In Progress | Issue reopened | Bug regression discovered |
-| Backlog -> In Progress | Urgent hotfix | Critical production issue |
+If a state that is not part of the effective workflow is sent, the request is rejected with an error envelope whose `code` is `400` and whose message lists the allowed states (`state must be one of: ...`).
 
 ## Custom Workflows
 
-Sylvode supports custom workflow states through a **3-tier resolution** system. When the API validates a state for a work item, it resolves the effective workflow by checking three levels in order:
+The effective workflow of a project is resolved in this order:
 
 ```
-Project workflow  >  Workspace workflow  >  System defaults
+Project workflow  >  Workspace workflow  >  System default
 ```
 
-If a project defines its own workflow, that takes precedence. Otherwise the workspace-level workflow is used. If neither exists, the four system default states apply.
+Workflows are created per workspace and assigned to projects; the REST API has no endpoint that assigns a workflow to a whole workspace. Custom workflows are stored in the `workflows` and `workflow_states` tables (migration `0024_workflow_config.sql`).
 
-### Database Schema
-
-Custom workflows are stored in two tables (introduced in migration `0024_workflow_config.sql`):
-
-- **`workflows`** -- Defines a named workflow attached to a project or workspace.
-- **`workflow_states`** -- The individual states within a workflow.
-
-Each state has the following properties:
+Each state has these properties:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `key` | string | Machine-readable identifier (e.g. `in_review`) |
-| `display_name` | string | Human-readable name (e.g. "In Review") |
-| `category` | string | Grouping category for the state |
-| `position` | integer | Display order on the kanban board |
-| `color` | string | Hex color code for the state badge |
+| `key` | string | Machine-readable identifier (for example `in_review`), unique within the workflow |
+| `display_name` | string | Human-readable name (for example "In Review") |
+| `category` | string | `unstarted`, `active`, `completed` or `cancelled` (default `active`) |
+| `position` | integer | Display order, unique within the workflow |
+| `color` | string | Color of the state badge |
 | `is_initial` | boolean | Whether this is the default state for new issues |
 | `is_terminal` | boolean | Whether this state represents completion |
 
 ### Creating a Custom Workflow via API
 
-**Step 1 -- Create a workflow for a project:**
+**Step 1 -- Create a workflow in the workspace:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/workflows \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "name": "Engineering Flow",
-    "project_id": "<project_uuid>"
+    "description": "Adds review and QA states"
   }'
 ```
 
 **Step 2 -- Add states to the workflow:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows/<workflow_id>/states \
+curl -X POST http://localhost:8081/api/v1/workflows/<workflow_id>/states \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "key": "in_review",
     "display_name": "In Review",
     "category": "active",
-    "position": 3,
+    "position": 4,
     "color": "#f59e0b",
     "is_initial": false,
     "is_terminal": false
   }'
 ```
 
+**Step 3 -- Assign the workflow to a project:**
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/projects/<project_id>/workflow \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"workflow_id": "<workflow_id>"}'
+```
+
+Sending `"workflow_id": null` removes the project's own workflow, so the workspace or system workflow applies again.
+
+### Workflow Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/workflows` | Create a workflow (`name`, optional `description`) |
+| GET | `/api/v1/workspaces/{workspace_id}/workflows` | List workflows |
+| GET / PUT / DELETE | `/api/v1/workflows/{workflow_id}` | Read, update or delete a workflow |
+| GET / POST | `/api/v1/workflows/{workflow_id}/states` | List or add states |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | Reorder states (`state_ids`) |
+| PUT / DELETE | `/api/v1/workflow-states/{state_id}` | Update or delete a state |
+| PUT | `/api/v1/projects/{project_id}/workflow` | Assign a workflow to a project (`workflow_id`) |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | Read the project's effective workflow |
+
+The web UI manages workflows under **Workspace → Workflows**.
+
 ### Example: 6-State Engineering Workflow
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["To Do"]
+    BL["Backlog"] --> TD["Todo"]
     TD --> IP["In Progress"]
     IP --> IR["In Review"]
     IR --> QA["QA"]
     QA --> DN["Done"]
-
-    IR -.->|"changes requested"| IP
-    QA -.->|"failed"| IP
 ```
 
 | State | Key | Category | Initial | Terminal |
 |-------|-----|----------|---------|----------|
-| Backlog | `backlog` | backlog | yes | no |
-| To Do | `todo` | planned | no | no |
-| In Progress | `in_progress` | active | no | no |
-| In Review | `in_review` | active | no | no |
-| QA | `qa` | active | no | no |
-| Done | `done` | completed | no | yes |
-
-### Dynamic Validation
-
-When a work item's state is updated, the API validates the new state against the **effective workflow** for that project. If you set a state key that does not exist in the resolved workflow, the API returns a `422 Unprocessable Entity` error. States are not hardcoded -- they are looked up dynamically at request time.
+| Backlog | `backlog` | `unstarted` | yes | no |
+| Todo | `todo` | `unstarted` | no | no |
+| In Progress | `in_progress` | `active` | no | no |
+| In Review | `in_review` | `active` | no | no |
+| QA | `qa` | `active` | no | no |
+| Done | `done` | `completed` | no | yes |
 
 ## Kanban Board
 
-The board view displays issues as cards in columns corresponding to the workflow states. Drag and drop a card between columns to change its state. When custom workflows are active, the board automatically reflects the custom states and their configured order.
-
-Each card shows:
-- Issue identifier (e.g., `API-42`)
-- Title
-- Priority indicator
-- Assignee avatar
-- Label badges
+The project's **Board** view shows the issues as cards in one column per state of the effective workflow, in state order. `GET /api/v1/projects/{project_id}/board` returns the board data.
 
 ## Updating State via API
 
 ```bash
-# Move issue to "in_progress"
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+# Move an issue to "in_progress"
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"state": "in_progress"}'
@@ -169,21 +163,15 @@ curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
 
 ## Priority Levels
 
-In addition to states, each issue can have a priority level:
-
-| Priority | Value | Description |
-|----------|-------|-------------|
-| Low | `low` | Nice to have, no time pressure |
-| Medium | `medium` | Standard priority, planned work |
-| High | `high` | Important, should be addressed soon |
-| Urgent | `urgent` | Critical, needs immediate attention |
-
-## Activity Tracking
-
-Every state change is recorded in the issue's activity feed with the actor, timestamp, and old/new values. This provides a complete audit trail.
+| Priority | Value |
+|----------|-------|
+| Low | `low` |
+| Medium | `medium` (default) |
+| High | `high` |
+| Urgent | `urgent` |
 
 ## Next Steps
 
-- [Sprint Planning](./sprints) -- Organize issues into time-boxed iterations
-- [Labels](./labels) -- Add categorization to issues
-- [Issues Overview](./index) -- Full issue field reference
+- [Sprint Planning](./sprints) -- Organize issues into sprints
+- [Labels](./labels) -- Categorize issues
+- [Issues Overview](./index) -- Issue fields

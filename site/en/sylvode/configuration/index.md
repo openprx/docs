@@ -1,159 +1,158 @@
 ---
 title: Configuration Reference
-description: Complete reference for all Sylvode environment variables and configuration options for API, worker, MCP server, frontend, and database.
+description: Sylvode reads every setting from one TOML file (config/sylvode.toml) and no environment variables. Reference for every section, the compose files, the compose variables and logging.
 ---
 
 # Configuration Reference
 
-Sylvode is configured through environment variables. All services read from the same `.env` file when using Docker Compose, or individual environment variables when running directly.
+**One TOML file, no environment variables.** The `api`, `worker`, `mcp-server` and `sylvode` binaries read every setting from a single configuration file and no environment variable at all.
 
-## API Server
+- The path comes from `--config <PATH>` and defaults to `config/sylvode.toml`, relative to the process working directory.
+- A legacy `config/openpr.toml` is used when the new file is absent, with a deprecation warning. If both exist, startup fails until `--config` selects one.
+- A missing file is a startup error. The binaries never invent a database URL or a signing key.
+- Unknown keys are rejected, so a misspelled setting fails startup instead of being ignored.
+- Every value that is present is shape-checked at startup; whether a required value must be present is decided by the binary that needs it. An MCP-only deployment therefore needs no `[database]` and no `[auth]` section. Validation reports all problems in one error.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `APP_NAME` | `api` | Application identifier for logging |
-| `BIND_ADDR` | `0.0.0.0:8080` | Address and port the API listens on |
-| `DATABASE_URL` | -- | PostgreSQL connection string |
-| `JWT_SECRET` | `change-me-in-production` | Secret key for signing JWT tokens |
-| `JWT_ACCESS_TTL_SECONDS` | `2592000` (30 days) | Access token lifetime in seconds |
-| `JWT_REFRESH_TTL_SECONDS` | `604800` (7 days) | Refresh token lifetime in seconds |
-| `RUST_LOG` | `info` | Log level (trace, debug, info, warn, error) |
-| `UPLOAD_DIR` | `/app/uploads` | Directory for file uploads |
+`config/sylvode.example.toml` in the repository is the annotated reference:
 
-::: danger Security
-Always change `JWT_SECRET` to a strong, random value in production. Use at least 32 characters of random data:
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+Values that still contain `replace_with_`, empty strings and unexpanded `${...}` templates are rejected.
+
+## Sections
+
+| Section | Read by | Keys (defaults in parentheses) |
+|---------|---------|--------------------------------|
+| `[server]` | api, worker | `app_name` (the binary's name), `bind_addr` (each binary's own default; the API listens on `0.0.0.0:8081`) |
+| `[database]` | api, worker | `url` (**required**; full URL including the password, never logged), `max_connections` (`20`), `min_connections` (`2`), `connect_timeout_seconds` (`5`), `idle_timeout_seconds` (`30`), `acquire_timeout_seconds` (`5`) |
+| `[auth]` | api, worker | `jwt_secret` (**required**; at least 16 characters, 64 hex characters recommended), `access_ttl_seconds` (`1296000`, 15 days), `refresh_ttl_seconds` (`1728000`, 20 days), `default_author_id` (optional; a real, non-nil user UUID), `allow_insecure_cookies` (`false`; only accepted when `server.bind_addr` is a loopback address) |
+| `[logging]` | all | `filter` (`tracing` directives; default `<service>=info,tower_http=info`), `format` -- `json` or `text` (`json`), `output` -- `stderr` or `stdout` (`stderr`) |
+| `[storage]` | api, worker | `backend` -- `local` or `s3` (`local`), `dir` (`./uploads`); `[storage.s3]` with `endpoint`, `bucket`, `region` (`us-east-1`), `access_key_id`, `secret_access_key`, `session_token`, required only when `backend = "s3"` |
+| `[audit]` | worker | `operation_log_retention_days` (`30`, range `1` to `3650`) |
+| `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); escape hatches of the migration runner, to be turned on deliberately and off again |
+| `[outbound]` | api, worker | `allowed_hosts` -- array of `"host"` or `"host:port"` strings (`[]`), `allow_private` (`false`) |
+| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- array of `scheme://host[:port]` origins allowed to open a real-time collaboration session (`[]`) |
+| `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (`opr_` prefix; **required** for the stdio transport and the CLI, unused by `http` and `sse`), `workspace_id` (**required**; a real, non-nil UUID), `transport` -- `stdio`, `http` or `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
+
+Generate a signing key with:
+
 ```bash
 openssl rand -hex 32
 ```
+
+Rotating `auth.jwt_secret` invalidates every issued access and refresh token.
+
+::: warning Retired key
+`mcp.auth_token`, the old shared inbound secret of the MCP server, has been removed. A file that still contains it is refused at startup: delete the line. HTTP and SSE callers now authenticate with their own bot token (see [MCP Server](../mcp-server/#authentication)).
 :::
 
-## Database
+### Example: API and worker
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DATABASE_URL` | -- | Full PostgreSQL connection string |
-| `POSTGRES_DB` | `openpr` | Database name |
-| `POSTGRES_USER` | `openpr` | Database user |
-| `POSTGRES_PASSWORD` | `openpr` | Database password |
+```toml
+[server]
+bind_addr = "0.0.0.0:8081"
 
-Connection string format:
+[database]
+url = "postgres://openpr:<password>@localhost:5432/openpr"
 
-```
-postgres://user:password@host:port/database
-```
+[auth]
+jwt_secret = "<64 hex characters>"
 
-::: tip Docker Compose
-When using Docker Compose, the database service is named `postgres`, so the connection string is:
-```
-postgres://openpr:openpr@postgres:5432/openpr
-```
-:::
+[logging]
+format = "text"
 
-## Worker
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `APP_NAME` | `worker` | Application identifier |
-| `DATABASE_URL` | -- | PostgreSQL connection string |
-| `JWT_SECRET` | -- | Must match the API server value |
-| `RUST_LOG` | `info` | Log level |
-
-The worker processes background tasks from the `job_queue` and `scheduled_jobs` tables.
-
-## MCP Server
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `APP_NAME` | `mcp-server` | Application identifier |
-| `OPENPR_API_URL` | -- | API server URL (including proxy if applicable) |
-| `OPENPR_BOT_TOKEN` | -- | Bot token with `opr_` prefix |
-| `OPENPR_WORKSPACE_ID` | -- | Default workspace UUID |
-| `DATABASE_URL` | -- | PostgreSQL connection string |
-| `JWT_SECRET` | -- | Must match the API server value |
-| `DEFAULT_AUTHOR_ID` | -- | Fallback author UUID for MCP operations |
-| `RUST_LOG` | `info` | Log level |
-
-### MCP Transport Options
-
-The MCP server binary accepts command-line arguments:
-
-```bash
-# HTTP mode (default)
-mcp-server --transport http --bind-addr 0.0.0.0:8090
-
-# stdio mode (for Claude Desktop, Codex)
-mcp-server --transport stdio
-
-# Subcommand form
-mcp-server serve --transport http --bind-addr 0.0.0.0:8090
+[storage]
+backend = "local"
+dir = "./uploads"
 ```
 
-## Frontend
+### Example: MCP server only
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `VITE_API_URL` | `http://localhost:8080` | API server URL for the frontend to connect to |
+A complete MCP-only configuration is three lines:
 
-::: tip Reverse Proxy
-In production with a reverse proxy (Caddy/Nginx), `VITE_API_URL` should point to the proxy URL that routes to the API server.
-:::
-
-## Docker Compose Ports
-
-| Service | Internal Port | External Port | Purpose |
-|---------|---------------|---------------|---------|
-| PostgreSQL | 5432 | 5432 | Database |
-| API | 8080 | 8081 | REST API |
-| Worker | -- | -- | Background tasks (no port) |
-| MCP Server | 8090 | 8090 | MCP tools |
-| Frontend | 80 | 3000 | Web UI |
-
-## Example .env File
-
-```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (CHANGE IN PRODUCTION)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# API Server
-APP_NAME=api
-BIND_ADDR=0.0.0.0:8080
-RUST_LOG=info
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
+```toml
+[mcp]
+bot_token = "opr_..."
+workspace_id = "..."
 ```
 
-## Log Levels
+`mcp.api_url` must be reachable from where the MCP server runs: `http://localhost:8081` from the host, `http://api:8080` from inside the compose network.
 
-Sylvode uses the `tracing` crate for structured logging. Set `RUST_LOG` to control verbosity:
+### Outbound requests
 
-| Level | Description |
-|-------|-------------|
-| `error` | Only errors |
-| `warn` | Errors and warnings |
-| `info` | Normal operational messages (default) |
-| `debug` | Detailed debugging information |
-| `trace` | Very verbose, includes all internal operations |
+Webhook and AI-task deliveries are validated when an endpoint is configured and again before every delivery. An endpoint whose host resolves to a loopback, private, link-local or otherwise internal address is refused, and redirects are not followed. `outbound.allowed_hosts` lists exemptions, matched literally and case-insensitively; wildcards, URLs and paths are rejected at startup. `outbound.allow_private = true` disables the check and is only for a closed network you control.
 
-Per-module filtering is supported:
-
-```bash
-RUST_LOG=info,api=debug,mcp_server=trace
+```toml
+[outbound]
+allowed_hosts = ["webhook:9090", "api:8080", "mcp-server:8090", "frontend:80"]
+allow_private = false
 ```
+
+## Command-Line Overrides
+
+The configuration file is the only source of settings, but a few command-line flags override it:
+
+| Binary | Flags |
+|--------|-------|
+| `api` | `--config`, `--build-info` (print build provenance as JSON and exit) |
+| `worker` | `--config`, `--concurrency` (default `4`; a batch-size multiplier per poll) |
+| `mcp-server` | `--config`, `--api-url`, `--bot-token`, `--workspace-id`, `--format`; `serve` adds `--transport`, `--bind-addr` |
+| `sylvode` | `--config`, `--api-url`, `--bot-token`, `--format`; workspace commands add `--workspace-id` |
+
+A token passed on the command line is readable by other local processes; keep secrets in the file.
+
+## Docker Compose Files
+
+`scripts/start.sh` generates two configuration files for the compose stack and mounts each one read-only at `/app/config/sylvode.toml` in its containers:
+
+| File | Mounted into | Contents |
+|------|--------------|----------|
+| `config/sylvode.compose.toml` | `api`, `worker` | `[server] bind_addr = "0.0.0.0:8080"`, `[database]` pointing at the `postgres` service, a random `[auth] jwt_secret`, `[logging]`, `[storage] dir = "/app/uploads"`, `[migrations]`, `[outbound]` |
+| `config/sylvode.compose.mcp.toml` | `mcp-server` | `[logging]` and `[mcp]` only, with `api_url = "http://api:8080"`; no database URL and no signing key |
+
+Both files hold generated secrets. They are written with mode `644` so the container user can read them; protect the deployment directory instead, and never commit them.
+
+The compose file runs the MCP server with `--transport http --bind-addr 0.0.0.0:8090`, which override the file.
+
+`scripts/start.sh` validates both files against the keys it knows before starting the stack (`bash scripts/start.sh --check-config` runs only the validation). Its check does not yet accept the `[flow]` section or `auth.allow_insecure_cookies`, so a compose file that uses them fails that check even though the binaries accept them.
+
+## Docker Compose Variables
+
+`.env` is read only by `docker compose` and by the PostgreSQL image. It is not application configuration.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `POSTGRES_PASSWORD` | generated by `scripts/start.sh` | PostgreSQL bootstrap password; must match the password in `database.url` |
+| `SYLVODE_BIND_HOST` | `127.0.0.1` | Host interface the ports are published on |
+| `SYLVODE_API_PORT` | `8081` | Published API port (container port `8080`) |
+| `SYLVODE_FRONTEND_PORT` | `3000` | Published frontend port (container port `80`) |
+| `SYLVODE_MCP_PORT` | `8090` | Published MCP port |
+| `SYLVODE_RUNTIME_BASE` | `debian:bookworm-slim`; `scripts/start.sh` matches it to a Debian host | Runtime base image of `Dockerfile.prebuilt`; must ship a glibc at least as new as the host's |
+| `SYLVODE_FRONTEND_DOCKERFILE` | `Dockerfile` | `Dockerfile.prebuilt` serves an existing `frontend/build` instead of building |
+| `SYLVODE_APP_CONFIG_PATH`, `SYLVODE_MCP_CONFIG_PATH` | `./config/sylvode.compose.toml`, `./config/sylvode.compose.mcp.toml` | Configuration files to mount; `scripts/start.sh` sets them |
+| `SYLVODE_WEBHOOK_PORT`, `SYLVODE_WEBHOOK_IMAGE`, `SYLVODE_WEBHOOK_CONFIG` | `9090`, `ghcr.io/openprx/openpr-webhook:latest`, `./config/openpr-webhook.example.toml` | Optional `webhook` service of the `connectors` profile |
+| `SYLVODE_COMPOSE_STAGED` | `0` | `1` makes `scripts/start.sh` start the services one at a time (for podman-compose) |
+
+The legacy `OPENPR_*` and `MCP_SERVER_PORT` names are still read by `scripts/start.sh`, with a deprecation warning; see [Migrating from OpenPR](../getting-started/migrating-from-openpr).
+
+## Logging
+
+`[logging]` replaces `RUST_LOG`: the level is part of the configuration file, not of the surrounding shell.
+
+```toml
+[logging]
+filter = "api=debug,tower_http=info,sea_orm=warn"
+format = "text"
+output = "stderr"
+```
+
+`filter` takes `tracing-subscriber` directives and is validated at startup. The MCP server's stdio transport uses stdout for JSON-RPC, so it always logs to stderr and reports `output = "stdout"` as overridden.
 
 ## Next Steps
 
-- [Docker Deployment](../deployment/docker) -- Docker Compose configuration
-- [Production Deployment](../deployment/production) -- Caddy, security, and scaling
+- [Docker Deployment](../deployment/docker) -- The compose stack
+- [Production Deployment](../deployment/production) -- Reverse proxy, secrets and backups
 - [Installation](../getting-started/installation) -- Getting started

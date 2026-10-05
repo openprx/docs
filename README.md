@@ -9,7 +9,8 @@ Official documentation for the [OpenPRX](https://github.com/openprx) ecosystem.
 | Product | Path | Status |
 |---------|------|--------|
 | PRX | `/prx/` | In progress |
-| Sylvode | `/sylvode/` | Planned |
+| Sylvode | `/sylvode/` | Available (10 languages) |
+| Sylvode Webhook | `/sylvode-webhook/` | Available (10 languages) |
 | PRX-SD | `/prx-sd/` | Planned |
 | PRX-WAF | `/prx-waf/` | Planned |
 | Fenfa | `/fenfa/` | Planned |

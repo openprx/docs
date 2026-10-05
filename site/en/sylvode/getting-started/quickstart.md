@@ -1,70 +1,76 @@
 ---
 title: Quick Start
-description: Get Sylvode running and create your first workspace, project, and issues in 5 minutes.
+description: Start Sylvode, create the first administrator, and create your first workspace, project and issues.
 ---
 
 # Quick Start
 
-This guide walks you through setting up Sylvode and creating your first workspace, project, and issues. It assumes you have already completed the [installation](./installation).
+This guide walks you through starting Sylvode and creating your first workspace, project and issues. It assumes you have completed the [installation](./installation) with Docker Compose, so the API is published on `http://localhost:8081` and the web UI on `http://localhost:3000`.
 
 ## Step 1: Start Sylvode
 
-If you haven't already, start the services:
+From the repository directory:
 
 ```bash
-cd sylvode
-docker-compose up -d
+bash scripts/start.sh
 ```
 
-Wait for all services to be healthy:
+The script waits until the API, the MCP server and the frontend answer, then prints the service URLs and the output of `docker compose ps`. You can check the services again at any time:
 
 ```bash
-docker-compose ps
+docker compose ps
 ```
 
-## Step 2: Register Your Admin Account
+## Step 2: Create the First Administrator
 
-Open http://localhost:3000 in your browser. Click **Register** and create your account.
+The web UI has a login page but no sign-up page. While the database has no users at all, `POST /api/v1/auth/register` creates the first account without authentication and gives it the system `admin` role:
 
-::: tip First User is Admin
-The first registered user automatically receives the **admin** role. This user can manage all workspaces, projects, and system settings.
+```bash
+curl -X POST http://localhost:8081/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@example.com",
+    "name": "Admin",
+    "password": "a-long-password"
+  }'
+```
+
+`email`, `name` and `password` are required, and the password must be at least 8 characters.
+
+::: warning Only the first account is open
+Once one user exists, the same endpoint requires the bearer token of a system administrator and creates ordinary `user` accounts. Create the first account before the API is reachable by anyone else. Administrators create further accounts in the web UI under **Admin → Users**.
 :::
 
-## Step 3: Create a Workspace
+For a populated demo instead, `scripts/bootstrap-restaurant-demo.sh` creates a demo account, a workspace, a `restaurant_ordering_default` project with sample records, and a workspace bot token. It refuses non-local API URLs unless `OPENPR_DEMO_ALLOW_REMOTE=1` is set.
 
-After logging in, create your first workspace:
+## Step 3: Log In and Create a Workspace
 
-1. Click **Create Workspace** on the dashboard.
-2. Enter a name (e.g., "My Team") and a slug (e.g., "my-team").
-3. Click **Create**.
+Open `http://localhost:3000`, log in with the account from step 2, and create a workspace:
 
-A workspace is the top-level container for all your projects and members.
+1. Open **Workspace** and choose to create a workspace.
+2. Enter a name. The slug is generated from the name and can be edited.
+3. Confirm.
+
+A workspace is the top-level container for projects, members, labels and bot tokens. The user who creates it becomes its **owner**.
 
 ## Step 4: Create a Project
 
-Inside your workspace:
+Inside the workspace, create a project:
 
-1. Click **New Project**.
-2. Enter a name (e.g., "Backend API") and a project key (e.g., "API"). The key is used as a prefix for issue identifiers (e.g., API-1, API-2).
-3. Click **Create**.
+1. Enter a name and a project key (for example `API`). The key may contain only uppercase letters and digits.
+2. Pick a project type.
+3. Confirm.
+
+Issue identifiers combine the project key and a per-project sequence number, for example `API-1`, `API-2`.
 
 ## Step 5: Create Issues
 
-Navigate to your project and create issues:
-
-1. Click **New Issue**.
-2. Enter a title and description.
-3. Set the state (backlog, todo, in_progress, or done).
-4. Optionally set priority (low, medium, high, urgent), assignee, and labels.
-5. Click **Create**.
-
-Issues can also be created via the API or MCP server:
+Open the project and create an issue with a title and, optionally, a description, state, priority, assignee and due date. Issues can also be created through the REST API:
 
 ```bash
-# Create an issue via REST API
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your_token>" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
     "title": "Set up CI pipeline",
     "state": "todo",
@@ -72,66 +78,75 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
   }'
 ```
 
-## Step 6: Set Up the Kanban Board
+The `access_token` is returned by `POST /api/v1/auth/login` (see [Authentication](../api/authentication)). When `state` is omitted, the project's default state is used; when `priority` is omitted, it is `medium`.
 
-Navigate to the **Board** view in your project. Issues are organized into columns by state:
+## Step 6: Use the Kanban Board
 
-| Column | State | Description |
-|--------|-------|-------------|
-| Backlog | `backlog` | Ideas and future work |
-| To Do | `todo` | Planned for current cycle |
-| In Progress | `in_progress` | Actively being worked on |
-| Done | `done` | Completed work |
+Open the project's **Board** view. Issues are arranged in one column per workflow state. With the built-in workflow these are:
 
-Drag and drop issues between columns to update their state.
+| Column | State |
+|--------|-------|
+| Backlog | `backlog` |
+| Todo | `todo` |
+| In Progress | `in_progress` |
+| Done | `done` |
 
-## Step 7: Invite Team Members
+Projects can use a custom workflow instead; see [Workflow States](../issues/workflow).
 
-Go to **Workspace Settings** > **Members**:
+## Step 7: Add Team Members
 
-1. Click **Invite Member**.
-2. Enter the email address.
-3. Select a role: **Owner**, **Admin**, or **Member**.
+Members are existing user accounts. Open **Workspace → Members**, search for a user, choose a role and add them.
 
-| Role | Permissions |
-|------|------------|
-| Owner | Full access, can delete workspace |
-| Admin | Manage projects, members, settings |
-| Member | Create and manage issues, comments |
+| Role | Assigned how |
+|------|--------------|
+| `owner` | The workspace creator. The owner's role cannot be changed. |
+| `admin` | Chosen when adding or editing a member. Admins manage members and workspace settings. |
+| `member` | Chosen when adding or editing a member. |
 
-## Step 8: Connect AI Assistants (Optional)
+See [Members & Permissions](../workspace/members) for the exact rules.
 
-Set up the MCP server to let AI assistants manage your projects:
+## Step 8: Connect an AI Assistant (Optional)
 
-1. Go to **Workspace Settings** > **Bot Tokens**.
-2. Create a new bot token. It will have the `opr_` prefix.
-3. Configure your AI assistant with the token.
+1. Create a bot token for the MCP stdio transport. A bot token is bound to the transport it is used through, and tokens created in the web UI are for direct REST use, so create this one with the API as a workspace owner or admin:
 
-Example Claude Desktop configuration:
+   ```bash
+   curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer <access_token>" \
+     -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+   ```
 
-```json
-{
-  "mcpServers": {
-    "sylvode": {
-      "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
-    }
-  }
-}
-```
+   The response contains the raw `token` once; copy it.
+2. Put the token and the workspace ID into the `[mcp]` section of a Sylvode configuration file:
 
-The AI assistant can now list projects, create issues, manage sprints, and more through 34 MCP tools.
+   ```toml
+   [mcp]
+   api_url = "http://localhost:8081"
+   bot_token = "opr_your_token_here"
+   workspace_id = "your-workspace-uuid"
+   ```
+
+3. Point your MCP client at the `mcp-server` binary with that file. For Claude Desktop:
+
+   ```json
+   {
+     "mcpServers": {
+       "sylvode": {
+         "command": "/path/to/mcp-server",
+         "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+       }
+     }
+   }
+   ```
+
+The `mcp-server` binary reads no environment variables, so there is no `env` block; use an absolute path because the client decides the working directory. The assistant can then list projects, create issues, manage sprints and call the other MCP tools. See [MCP Server](../mcp-server/) for the HTTP and SSE transports.
 
 ## What's Next?
 
-- [Workspace Management](../workspace/) -- Learn about workspace organization and member roles
-- [Issues & Workflow](../issues/) -- Deep dive into issue tracking and state management
-- [Sprint Planning](../issues/sprints) -- Set up sprint cycles
-- [Governance Center](../governance/) -- Enable proposals, voting, and trust scores
-- [API Reference](../api/) -- Integrate with external tools
-- [MCP Server](../mcp-server/) -- Full MCP tool reference for AI assistants
+- [Workspace Management](../workspace/) -- Workspaces, projects and members
+- [Issues & Workflow](../issues/) -- Issue fields and states
+- [Sprint Planning](../issues/sprints) -- Sprints
+- [Governance Center](../governance/) -- Proposals, voting and trust scores
+- [API Reference](../api/) -- REST API
+- [MCP Server](../mcp-server/) -- MCP transports and tools
+- [CLI](../cli/) -- The `sylvode` command-line tool
