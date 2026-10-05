@@ -24,7 +24,8 @@ npm install
 # Start dev server
 npm run dev
 
-# Build for production
+# Build for production (the script raises the Node.js heap limit to 8 GB;
+# the build peaks at about 7 GB of resident memory)
 npm run build
 
 # Preview production build

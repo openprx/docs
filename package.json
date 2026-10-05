@@ -6,9 +6,9 @@
   "description": "OpenPRX Documentation",
   "scripts": {
     "dev": "vitepress dev site",
-    "build": "vitepress build site",
+    "build": "node --max-old-space-size=8192 node_modules/vitepress/bin/vitepress.js build site",
     "preview": "vitepress preview site",
-    "deploy": "vitepress build site && wrangler pages deploy site/.vitepress/dist --project-name=openprx-docs"
+    "deploy": "npm run build && wrangler pages deploy site/.vitepress/dist --project-name=openprx-docs"
   },
   "devDependencies": {
     "vitepress": "^1.6.4",
