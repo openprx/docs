@@ -1,11 +1,11 @@
 ---
 title: Inicio Rápido
-description: Configura OpenPR-Webhook con un agente de reenvío de webhook simple y pruébalo con un evento simulado.
+description: Configura Sylvode Webhook con un agente de reenvío de webhook simple y pruébalo con un evento simulado.
 ---
 
 # Inicio Rápido
 
-Esta guía te lleva por la configuración de OpenPR-Webhook con un agente de reenvío de webhook simple, y luego lo prueba con un evento simulado.
+Esta guía te lleva por la configuración de Sylvode Webhook con un agente de reenvío de webhook simple, y luego lo prueba con un evento simulado.
 
 ## Paso 1: Crear la Configuración
 
@@ -36,7 +36,7 @@ Esta configuración:
 ## Paso 2: Iniciar el Servicio
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 Deberías ver:

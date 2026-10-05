@@ -1,18 +1,18 @@
 ---
 title: Démarrage rapide
-description: "Démarrer OpenPR et créer votre premier espace de travail, projet et problèmes en 5 minutes."
+description: "Démarrer Sylvode et créer votre premier espace de travail, projet et problèmes en 5 minutes."
 ---
 
 # Démarrage rapide
 
-Ce guide vous accompagne dans la configuration d'OpenPR et la création de votre premier espace de travail, projet et problèmes. Il suppose que vous avez déjà effectué l'[installation](./installation).
+Ce guide vous accompagne dans la configuration de Sylvode et la création de votre premier espace de travail, projet et problèmes. Il suppose que vous avez déjà effectué l'[installation](./installation).
 
-## Étape 1 : Démarrer OpenPR
+## Étape 1 : Démarrer Sylvode
 
 Si ce n'est pas déjà fait, démarrez les services :
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Exemple de configuration Claude Desktop :
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

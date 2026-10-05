@@ -1,11 +1,11 @@
 ---
 title: استكشاف الأخطاء وإصلاحها
-description: "حلول للمشكلات الشائعة في OpenPR بما فيها اتصالات قاعدة البيانات وأخطاء المصادقة ومشكلات Docker وإعداد خادم MCP."
+description: "حلول للمشكلات الشائعة في Sylvode بما فيها اتصالات قاعدة البيانات وأخطاء المصادقة ومشكلات Docker وإعداد خادم MCP."
 ---
 
 # استكشاف الأخطاء وإصلاحها
 
-تغطي هذه الصفحة المشكلات الشائعة وحلولها عند تشغيل OpenPR.
+تغطي هذه الصفحة المشكلات الشائعة وحلولها عند تشغيل Sylvode.
 
 ## اتصال قاعدة البيانات
 
@@ -86,7 +86,7 @@ docker exec -it openpr-postgres psql -U openpr -d openpr \
 **الحل**: استخدم دائماً `--network=host` عند بناء الصور مع Podman:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### الواجهة الأمامية تُظهر "502 Bad Gateway"
@@ -96,7 +96,7 @@ sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt 
 **الحل**: تحقق من أن:
 1. حاوية API تعمل: `docker-compose ps`
 2. فحص صحة API يجتاز: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. كلا الحاويتين على نفس الشبكة: `docker network inspect openpr_openpr-network`
+3. كلا الحاويتين على نفس الشبكة: `docker network inspect sylvode_openpr-network`
 
 ### تعارضات المنافذ
 
@@ -136,7 +136,7 @@ docker exec openpr-mcp-server env | grep OPENPR
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ SELECT indexname FROM pg_indexes WHERE tablename = 'work_items';
 
 إذا لم تُغطَّ مشكلتك هنا:
 
-1. تحقق من [مشكلات GitHub](https://github.com/openprx/openpr/issues) للمشكلات المعروفة.
+1. تحقق من [مشكلات GitHub](https://github.com/openprx/sylvode/issues) للمشكلات المعروفة.
 2. راجع سجلات API وخادم MCP لرسائل الخطأ.
 3. افتح مشكلة جديدة مع سجلات الخطأ وتفاصيل البيئة وخطوات إعادة الإنتاج.

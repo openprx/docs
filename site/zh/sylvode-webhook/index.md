@@ -1,10 +1,10 @@
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook 是 [OpenPR](https://github.com/openprx/openpr) 平台的 Webhook 事件分发服务。它接收来自 OpenPR 的 Webhook 事件，根据机器人上下文过滤后，将事件路由到一个或多个已配置的代理（Agent）进行处理。
+Sylvode Webhook 是 [Sylvode](https://github.com/openprx/sylvode) 平台的 Webhook 事件分发服务。它接收来自 Sylvode 的 Webhook 事件，根据机器人上下文过滤后，将事件路由到一个或多个已配置的代理（Agent）进行处理。
 
 ## 核心功能
 
-当 OpenPR 平台发生事件（如创建或更新工单）时，平台会向本服务发送 Webhook POST 请求。OpenPR-Webhook 随后执行以下流程：
+当 Sylvode 平台发生事件（如创建或更新工单）时，平台会向本服务发送 Webhook POST 请求。Sylvode Webhook 随后执行以下流程：
 
 1. **验证请求** -- 使用 HMAC-SHA256 签名校验请求合法性
 2. **过滤事件** -- 仅处理 `bot_context.is_bot_task = true` 的事件
@@ -14,12 +14,12 @@ OpenPR-Webhook 是 [OpenPR](https://github.com/openprx/openpr) 平台的 Webhook
 ## 架构概览
 
 ```
-OpenPR 平台
+Sylvode 平台
     |
     | POST /webhook (HMAC-SHA256 签名)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | 签名验证          |
 | 事件过滤          |
@@ -40,7 +40,7 @@ OpenPR 平台
 - **消息模板** -- 支持占位符变量的灵活通知格式化
 - **状态转换** -- 任务开始、成功或失败时自动更新工单状态
 - **WSS 隧道**（Phase B） -- 与控制面建立持久 WebSocket 连接，支持推送式任务下发
-- **MCP 闭环自动化** -- AI 代理读取完整工单上下文，并通过 OpenPR MCP 工具将结果写回
+- **MCP 闭环自动化** -- AI 代理读取完整工单上下文，并通过 Sylvode MCP 工具将结果写回
 - **代理级环境变量** -- 为每个代理单独注入 `OPENPR_BOT_TOKEN`、`OPENPR_API_URL` 等环境变量
 - **安全优先的默认值** -- 危险功能（隧道、CLI、回调）默认关闭，需显式开启特性标志
 

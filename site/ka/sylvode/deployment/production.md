@@ -1,11 +1,11 @@
 ---
 title: წარმოებ-განასახება
-description: OpenPR-ის Caddy-reverse proxy-ით, ავტო-HTTPS-ით, PostgreSQL-გამაგრებითა და უსაფრთხოებ-საუკეთესო-პრაქტიკებით წარმოებ-გარემოში განასახება.
+description: Sylvode-ის Caddy-reverse proxy-ით, ავტო-HTTPS-ით, PostgreSQL-გამაგრებითა და უსაფრთხოებ-საუკეთესო-პრაქტიკებით წარმოებ-გარემოში განასახება.
 ---
 
 # წარმოებ-განასახება
 
-ეს სახელმძღვანელო HTTPS-ით, reverse proxy-ით, მონაცემ-ბაზ-გამაგრებითა და უსაფრთხოებ-საუკეთ-პრაქ-ით წარმოებ-გარემოში OpenPR-ის განასახებას მოიცავს.
+ეს სახელმძღვანელო HTTPS-ით, reverse proxy-ით, მონაცემ-ბაზ-გამაგრებითა და უსაფრთხოებ-საუკეთ-პრაქ-ით წარმოებ-გარემოში Sylvode-ის განასახებას მოიცავს.
 
 ## არქიტექტურა
 
@@ -81,7 +81,7 @@ Nginx-ის გამოყენების შემთხვევაში
 ## ნაბიჯი 3: Docker Compose-ით განასახება
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ curl -k https://your-domain.example.com/health
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # Keep only last 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ Cron-ში დამატება:
 
 ```bash
 # Daily backup at 2 AM
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## მონიტორინგი
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## განახლება
 
-OpenPR-ის განახლება:
+Sylvode-ის განახლება:
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

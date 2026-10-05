@@ -1,13 +1,13 @@
 ---
 title: Workflow-Zustände
-description: "OpenPR-Issues folgen einem anpassbaren Workflow. Erfahren Sie mehr über Standardzustände, benutzerdefinierte Workflows, das 3-Ebenen-Auflösungssystem und die Kanban-Board-Integration."
+description: "Sylvode-Issues folgen einem anpassbaren Workflow. Erfahren Sie mehr über Standardzustände, benutzerdefinierte Workflows, das 3-Ebenen-Auflösungssystem und die Kanban-Board-Integration."
 ---
 
 # Workflow-Zustände
 
-Jedes Issue in OpenPR hat einen **Zustand**, der seine Position im Workflow repräsentiert. Die Kanban-Board-Spalten werden direkt diesen Zuständen zugeordnet.
+Jedes Issue in Sylvode hat einen **Zustand**, der seine Position im Workflow repräsentiert. Die Kanban-Board-Spalten werden direkt diesen Zuständen zugeordnet.
 
-OpenPR wird mit vier Standardzuständen ausgeliefert, unterstützt aber vollständig **benutzerdefinierte Workflow-Zustände** durch ein 3-Ebenen-Auflösungssystem. Sie können verschiedene Workflows pro Projekt, pro Arbeitsbereich oder die Systemstandards verwenden.
+Sylvode wird mit vier Standardzuständen ausgeliefert, unterstützt aber vollständig **benutzerdefinierte Workflow-Zustände** durch ein 3-Ebenen-Auflösungssystem. Sie können verschiedene Workflows pro Projekt, pro Arbeitsbereich oder die Systemstandards verwenden.
 
 ## Standardzustände
 
@@ -33,7 +33,7 @@ Dies sind die eingebauten Zustände, mit denen jeder neue Arbeitsbereich beginnt
 
 ## Zustandsübergänge
 
-OpenPR erlaubt flexible Zustandsübergänge. Es gibt keine erzwungenen Einschränkungen -- jeder Zustand kann zu jedem anderen übergehen. Häufige Muster sind:
+Sylvode erlaubt flexible Zustandsübergänge. Es gibt keine erzwungenen Einschränkungen -- jeder Zustand kann zu jedem anderen übergehen. Häufige Muster sind:
 
 | Übergang | Auslöser | Beispiel |
 |----------|---------|---------|
@@ -46,7 +46,7 @@ OpenPR erlaubt flexible Zustandsübergänge. Es gibt keine erzwungenen Einschrä
 
 ## Benutzerdefinierte Workflows
 
-OpenPR unterstützt benutzerdefinierte Workflow-Zustände durch ein **3-Ebenen-Auflösungs**-System. Wenn die API einen Zustand für ein Work Item validiert, löst sie den effektiven Workflow auf, indem drei Ebenen der Reihe nach geprüft werden:
+Sylvode unterstützt benutzerdefinierte Workflow-Zustände durch ein **3-Ebenen-Auflösungs**-System. Wenn die API einen Zustand für ein Work Item validiert, löst sie den effektiven Workflow auf, indem drei Ebenen der Reihe nach geprüft werden:
 
 ```
 Projekt-Workflow  >  Arbeitsbereichs-Workflow  >  Systemstandards

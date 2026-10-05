@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: 'その他',
     items: [
-      { text: 'OpenPR', link: '/ja/sylvode/' },
-      { text: 'OpenPR-Webhook', link: '/ja/sylvode-webhook/' },
+      { text: 'Sylvode', link: '/ja/sylvode/' },
+      { text: 'Sylvode Webhook', link: '/ja/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/ja/prx-memory/' },
       { text: 'PRX-Email', link: '/ja/prx-email/' },
       { text: 'Fenfa', link: '/ja/fenfa/' },

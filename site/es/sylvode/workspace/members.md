@@ -1,11 +1,11 @@
 ---
 title: Miembros y Permisos
-description: "Gestiona miembros del espacio de trabajo, roles y tokens de bot en OpenPR. Control de acceso basado en roles con niveles de propietario, administrador y miembro."
+description: "Gestiona miembros del espacio de trabajo, roles y tokens de bot en Sylvode. Control de acceso basado en roles con niveles de propietario, administrador y miembro."
 ---
 
 # Miembros y Permisos
 
-OpenPR utiliza control de acceso basado en roles (RBAC) con ámbito de espacio de trabajo. Cada miembro del espacio de trabajo tiene un rol que determina sus permisos.
+Sylvode utiliza control de acceso basado en roles (RBAC) con ámbito de espacio de trabajo. Cada miembro del espacio de trabajo tiene un rol que determina sus permisos.
 
 ## Roles
 
@@ -23,7 +23,7 @@ Navega a **Configuración del Espacio de Trabajo** > **Miembros** > **Invitar**:
 2. Selecciona un rol (Propietario, Administrador o Miembro).
 3. Haz clic en **Invitar**.
 
-El usuario invitado debe tener una cuenta OpenPR. Si no tiene una, necesita registrarse primero.
+El usuario invitado debe tener una cuenta Sylvode. Si no tiene una, necesita registrarse primero.
 
 ## Gestionar Miembros
 
@@ -34,7 +34,7 @@ Desde la lista de miembros, puedes:
 
 ## Tipos de Usuario
 
-OpenPR soporta dos tipos de entidad:
+Sylvode soporta dos tipos de entidad:
 
 | Tipo | Descripción | Creado Por |
 |------|-------------|-----------|

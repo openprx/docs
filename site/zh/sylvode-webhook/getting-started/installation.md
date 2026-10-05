@@ -3,7 +3,7 @@
 ## 前置要求
 
 - Rust 工具链（2024 edition 或更高版本）
-- 一个能发送 Webhook 事件的 OpenPR 实例
+- 一个能发送 Webhook 事件的 Sylvode 实例
 
 ## 从源码构建
 
@@ -15,11 +15,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-构建产物位于 `target/release/openpr-webhook`。
+构建产物位于 `target/release/sylvode-webhook`。
 
 ## 核心依赖
 
-OpenPR-Webhook 基于以下核心库构建：
+Sylvode Webhook 基于以下核心库构建：
 
 | Crate | 用途 |
 |-------|------|
@@ -57,10 +57,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # 默认加载当前目录下的 config.toml
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # 指定自定义配置文件路径
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## 日志配置
@@ -69,10 +69,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # 调试级别日志
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # 追踪级别日志（非常详细）
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## 健康检查
@@ -90,12 +90,12 @@ curl http://localhost:9000/health
 
 ```ini
 [Unit]
-Description=OpenPR Webhook 事件分发器
+Description=Sylvode Webhook 事件分发器
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

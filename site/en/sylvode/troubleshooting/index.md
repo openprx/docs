@@ -1,11 +1,11 @@
 ---
 title: Troubleshooting
-description: Solutions for common OpenPR issues including database connections, authentication errors, Docker problems, and MCP server configuration.
+description: Solutions for common Sylvode issues including database connections, authentication errors, Docker problems, and MCP server configuration.
 ---
 
 # Troubleshooting
 
-This page covers common issues and their solutions when running OpenPR.
+This page covers common issues and their solutions when running Sylvode.
 
 ## Database Connection
 
@@ -86,7 +86,7 @@ Podman's default network does not have DNS access during builds.
 **Solution**: Always use `--network=host` when building images with Podman:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### Frontend shows "502 Bad Gateway"
@@ -96,7 +96,7 @@ The Nginx container cannot reach the API server.
 **Solution**: Check that:
 1. The API container is running: `docker-compose ps`
 2. The API health check passes: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. Both containers are on the same network: `docker network inspect openpr_openpr-network`
+3. Both containers are on the same network: `docker network inspect sylvode_openpr-network`
 
 ### Port conflicts
 
@@ -136,7 +136,7 @@ The MCP binary needs to be configured as a command in your AI client.
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ The API server processes file uploads in memory.
 
 If your issue is not covered here:
 
-1. Check the [GitHub Issues](https://github.com/openprx/openpr/issues) for known problems.
+1. Check the [GitHub Issues](https://github.com/openprx/sylvode/issues) for known problems.
 2. Review the API and MCP server logs for error messages.
 3. Open a new issue with your error logs, environment details, and steps to reproduce.

@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: "OpenPR 플랫폼용 웹훅 이벤트 디스패처 서비스. HMAC-SHA256 서명 검증, 봇 태스크 필터링, 5가지 에이전트 타입 지원."
+title: Sylvode Webhook
+description: "Sylvode 플랫폼용 웹훅 이벤트 디스패처 서비스. HMAC-SHA256 서명 검증, 봇 태스크 필터링, 5가지 에이전트 타입 지원."
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook은 [OpenPR](https://github.com/openprx/openpr)을 위한 웹훅 이벤트 디스패처 서비스입니다. OpenPR 플랫폼으로부터 웹훅 이벤트를 수신하고, 봇 컨텍스트를 기반으로 필터링하며, 처리를 위해 하나 이상의 설정 가능한 에이전트로 라우팅합니다.
+Sylvode Webhook은 [Sylvode](https://github.com/openprx/sylvode)을 위한 웹훅 이벤트 디스패처 서비스입니다. Sylvode 플랫폼으로부터 웹훅 이벤트를 수신하고, 봇 컨텍스트를 기반으로 필터링하며, 처리를 위해 하나 이상의 설정 가능한 에이전트로 라우팅합니다.
 
 ## 동작 방식
 
-OpenPR에서 이벤트가 발생하면 (예: 이슈 생성 또는 업데이트), 플랫폼은 이 서비스로 웹훅 POST 요청을 보냅니다. OpenPR-Webhook은 다음을 수행합니다:
+Sylvode에서 이벤트가 발생하면 (예: 이슈 생성 또는 업데이트), 플랫폼은 이 서비스로 웹훅 POST 요청을 보냅니다. Sylvode Webhook은 다음을 수행합니다:
 
 1. **요청 검증** -- HMAC-SHA256 서명 검증 사용
 2. **이벤트 필터링** -- `bot_context.is_bot_task = true`인 이벤트만 처리
@@ -19,12 +19,12 @@ OpenPR에서 이벤트가 발생하면 (예: 이슈 생성 또는 업데이트),
 ## 아키텍처 개요
 
 ```
-OpenPR Platform
+Sylvode Platform
     |
     | POST /webhook (HMAC-SHA256 signed)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Signature verify  |
 | Event filter      |
@@ -45,7 +45,7 @@ OpenPR Platform
 - 유연한 알림 형식을 위한 플레이스홀더 변수가 있는 **메시지 템플릿**
 - **상태 전환** -- 태스크 시작, 성공, 실패 시 이슈 상태 자동 업데이트
 - **WSS 터널** (Phase B) -- 푸시 기반 태스크 디스패치를 위해 컨트롤 플레인과의 능동적 WebSocket 연결
-- **MCP 폐루프 자동화** -- AI 에이전트가 전체 이슈 컨텍스트를 읽고 OpenPR MCP 도구를 통해 결과를 다시 기록
+- **MCP 폐루프 자동화** -- AI 에이전트가 전체 이슈 컨텍스트를 읽고 Sylvode MCP 도구를 통해 결과를 다시 기록
 - **에이전트별 환경 변수** -- 에이전트별로 `OPENPR_BOT_TOKEN`, `OPENPR_API_URL` 등을 주입
 - **안전 우선 기본값** -- 위험한 기능(터널, cli, 콜백)은 기본적으로 비활성화되며, 기능 플래그와 안전 모드로 제어
 

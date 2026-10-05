@@ -1,10 +1,10 @@
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook is a webhook event dispatcher service for [OpenPR](https://github.com/openprx/openpr). It receives webhook events from the OpenPR platform, filters them based on bot context, and routes them to one or more configurable agents for processing.
+Sylvode Webhook is a webhook event dispatcher service for [Sylvode](https://github.com/openprx/sylvode). It receives webhook events from the Sylvode platform, filters them based on bot context, and routes them to one or more configurable agents for processing.
 
 ## What It Does
 
-When an event occurs in OpenPR (e.g., an issue is created or updated), the platform sends a webhook POST request to this service. OpenPR-Webhook then:
+When an event occurs in Sylvode (e.g., an issue is created or updated), the platform sends a webhook POST request to this service. Sylvode Webhook then:
 
 1. **Verifies the request** using HMAC-SHA256 signature validation
 2. **Filters events** -- only events with `bot_context.is_bot_task = true` are processed
@@ -14,12 +14,12 @@ When an event occurs in OpenPR (e.g., an issue is created or updated), the platf
 ## Architecture Overview
 
 ```
-OpenPR Platform
+Sylvode Platform
     |
     | POST /webhook (HMAC-SHA256 signed)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Signature verify  |
 | Event filter      |
@@ -40,7 +40,7 @@ OpenPR Platform
 - **Message templates** with placeholder variables for flexible notification formatting
 - **State transitions** -- automatically update issue state on task start, success, or failure
 - **WSS Tunnel** (Phase B) -- active WebSocket connection to a control plane for push-based task dispatch
-- **MCP closed-loop automation** -- AI agents read full issue context and write results back via OpenPR MCP tools
+- **MCP closed-loop automation** -- AI agents read full issue context and write results back via Sylvode MCP tools
 - **Per-agent environment variables** -- inject `OPENPR_BOT_TOKEN`, `OPENPR_API_URL`, etc. per agent
 - **Safety-first defaults** -- dangerous features (tunnel, cli, callback) are OFF by default, gated behind feature flags and safe mode
 

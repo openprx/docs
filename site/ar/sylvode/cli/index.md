@@ -1,15 +1,15 @@
 ---
 title: مرجع أوامر CLI
-description: "مرجع CLI لـ OpenPR المدمج في ثنائي openpr-mcp. إدارة المشاريع وعناصر العمل والتعليقات والوسوم والسبرينت مباشرةً من الطرفية."
+description: "مرجع CLI لـ Sylvode المدمج في ثنائي mcp-server. إدارة المشاريع وعناصر العمل والتعليقات والوسوم والسبرينت مباشرةً من الطرفية."
 ---
 
 # مرجع أوامر CLI
 
-يتضمن OpenPR واجهة سطر أوامر مدمجة في ثنائي `openpr-mcp`. بالإضافة إلى تشغيل خادم MCP، توفر أوامر لإدارة المشاريع وعناصر العمل والتعليقات والوسوم والسبرينت والمزيد مباشرةً من الطرفية.
+يتضمن Sylvode واجهة سطر أوامر مدمجة في ثنائي `mcp-server`. بالإضافة إلى تشغيل خادم MCP، توفر أوامر لإدارة المشاريع وعناصر العمل والتعليقات والوسوم والسبرينت والمزيد مباشرةً من الطرفية.
 
 ## التثبيت
 
-واجهة CLI متاحة كجزء من حزمة `mcp-server`. بعد البناء، الثنائي يُسمى `openpr-mcp`.
+واجهة CLI متاحة كجزء من حزمة `mcp-server`. بعد البناء، الثنائي يُسمى `mcp-server`.
 
 ```bash
 cargo build --release -p mcp-server
@@ -42,86 +42,86 @@ export OPENPR_WORKSPACE_ID=your-workspace-uuid
 
 ```bash
 # HTTP transport (default)
-openpr-mcp serve --transport http --port 8090
+mcp-server serve --transport http --port 8090
 
 # Stdio transport (for direct integration)
-openpr-mcp serve --transport stdio
+mcp-server serve --transport stdio
 ```
 
 ### projects -- إدارة المشاريع
 
 ```bash
 # List all projects in the workspace
-openpr-mcp projects list --format table
+mcp-server projects list --format table
 
 # Get details of a specific project
-openpr-mcp projects get <project_id>
+mcp-server projects get <project_id>
 
 # Create a new project
-openpr-mcp projects create --name "My Project" --key "MP"
+mcp-server projects create --name "My Project" --key "MP"
 ```
 
 ### work-items -- إدارة عناصر العمل
 
 ```bash
 # List work items with filters
-openpr-mcp work-items list --project-id <id> --state todo
-openpr-mcp work-items list --project-id <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items list --project-id <id> --state todo
+mcp-server work-items list --project-id <id> --state in_progress --assignee-id <user_id>
 
 # Get a specific work item
-openpr-mcp work-items get <id>
+mcp-server work-items get <id>
 
 # Create a work item
-openpr-mcp work-items create --project-id <id> --title "Fix bug" --state todo
-openpr-mcp work-items create --project-id <id> --title "New feature" --state backlog --priority high
+mcp-server work-items create --project-id <id> --title "Fix bug" --state todo
+mcp-server work-items create --project-id <id> --title "New feature" --state backlog --priority high
 
 # Update a work item
-openpr-mcp work-items update <id> --state in_progress --assignee-id <user_id>
-openpr-mcp work-items update <id> --state done --priority low
+mcp-server work-items update <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items update <id> --state done --priority low
 
 # Search work items by text
-openpr-mcp work-items search --query "authentication"
+mcp-server work-items search --query "authentication"
 ```
 
 ### comments -- إدارة التعليقات
 
 ```bash
 # List comments on a work item
-openpr-mcp comments list --work-item-id <id>
+mcp-server comments list --work-item-id <id>
 
 # Add a comment
-openpr-mcp comments create --work-item-id <id> --content "Fixed in commit abc123"
+mcp-server comments create --work-item-id <id> --content "Fixed in commit abc123"
 ```
 
 ### labels -- إدارة الوسوم
 
 ```bash
 # List workspace-level labels
-openpr-mcp labels list --workspace
+mcp-server labels list --workspace
 
 # List project-level labels
-openpr-mcp labels list --project-id <id>
+mcp-server labels list --project-id <id>
 ```
 
 ### sprints -- إدارة السبرينت
 
 ```bash
 # List sprints for a project
-openpr-mcp sprints list --project-id <id>
+mcp-server sprints list --project-id <id>
 ```
 
 ### search -- بحث عام
 
 ```bash
 # Search across all entities
-openpr-mcp search --query "bug"
+mcp-server search --query "bug"
 ```
 
 ### files -- مرفقات الملفات
 
 ```bash
 # Upload a file to a work item
-openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
+mcp-server files upload --work-item-id <id> --path ./screenshot.png
 ```
 
 ## أمثلة الاستخدام
@@ -130,24 +130,24 @@ openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
 
 ```bash
 # Set up credentials
-export OPENPR_API_URL=https://openpr.example.com
+export OPENPR_API_URL=https://sylvode.example.com
 export OPENPR_BOT_TOKEN=opr_abc123
 export OPENPR_WORKSPACE_ID=550e8400-e29b-41d4-a716-446655440000
 
 # List projects
-openpr-mcp projects list
+mcp-server projects list
 
 # View todo items for a project
-openpr-mcp work-items list --project-id <id> --state todo --format table
+mcp-server work-items list --project-id <id> --state todo --format table
 
 # Pick up a work item
-openpr-mcp work-items update <item_id> --state in_progress --assignee-id <your_user_id>
+mcp-server work-items update <item_id> --state in_progress --assignee-id <your_user_id>
 
 # Add a comment when done
-openpr-mcp comments create --work-item-id <item_id> --content "Completed. See PR #42."
+mcp-server comments create --work-item-id <item_id> --content "Completed. See PR #42."
 
 # Mark as done
-openpr-mcp work-items update <item_id> --state done
+mcp-server work-items update <item_id> --state done
 ```
 
 ### مخرجات JSON للبرمجة النصية
@@ -156,10 +156,10 @@ openpr-mcp work-items update <item_id> --state done
 
 ```bash
 # Get all in-progress items as JSON
-openpr-mcp work-items list --project-id <id> --state in_progress --format json
+mcp-server work-items list --project-id <id> --state in_progress --format json
 
 # Count items by state
-openpr-mcp work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
+mcp-server work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
 ```
 
 ## راجع أيضاً

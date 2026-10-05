@@ -1,6 +1,6 @@
 # WSS 隧道
 
-WSS 隧道（Phase B）提供从 OpenPR-Webhook 到控制面服务器的持久 WebSocket 连接。与等待入站 HTTP Webhook 不同，隧道允许控制面通过持久连接主动推送任务到代理。
+WSS 隧道（Phase B）提供从 Sylvode Webhook 到控制面服务器的持久 WebSocket 连接。与等待入站 HTTP Webhook 不同，隧道允许控制面通过持久连接主动推送任务到代理。
 
 当 Webhook 服务运行在 NAT 或防火墙后方、无法接收入站 HTTP 请求时，隧道模式尤为实用。
 
@@ -12,7 +12,7 @@ WSS 隧道（Phase B）提供从 OpenPR-Webhook 到控制面服务器的持久 W
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   隧道客户端      |
 |                   |
 | task.ack  ------->|
@@ -24,7 +24,7 @@ WSS 隧道（Phase B）提供从 OpenPR-Webhook 到控制面服务器的持久 W
   CLI 代理 (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook 向控制面 URL 建立 WebSocket 连接
+1. Sylvode Webhook 向控制面 URL 建立 WebSocket 连接
 2. 通过 `Authorization` 请求头中的 Bearer Token 进行认证
 3. 定期发送心跳消息保持连接活跃
 4. 接收来自控制面的 `task.dispatch` 消息
@@ -99,7 +99,7 @@ heartbeat_secs = 20
 ## 任务下发流程
 
 ```
-控制面                           openpr-webhook
+控制面                          sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack（立即回复）

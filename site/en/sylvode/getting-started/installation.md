@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Install OpenPR using Docker Compose, Podman, or building from source with Rust and Node.js.
+description: Install Sylvode using Docker Compose, Podman, or building from source with Rust and Node.js.
 ---
 
 # Installation
 
-OpenPR supports three installation methods. Docker Compose is the fastest way to get a fully working instance.
+Sylvode supports three installation methods. Docker Compose is the fastest way to get a fully working instance.
 
 ::: tip Recommended
 **Docker Compose** brings up all services (API, frontend, worker, MCP server, PostgreSQL) with a single command. No Rust toolchain or Node.js required.
@@ -28,8 +28,8 @@ OpenPR supports three installation methods. Docker Compose is the fastest way to
 Clone the repository and start all services:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -83,18 +83,18 @@ Always change `JWT_SECRET` and database passwords before deploying to production
 
 ## Method 2: Podman
 
-OpenPR works with Podman as a Docker alternative. The key difference is that Podman requires `--network=host` for builds due to DNS resolution:
+Sylvode works with Podman as a Docker alternative. The key difference is that Podman requires `--network=host` for builds due to DNS resolution:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 
 # Build images with network access
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t openpr_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t openpr_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t openpr_frontend frontend/
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
+sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
+sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
+sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
 
 # Start services
 sudo podman-compose up -d
@@ -110,8 +110,8 @@ The frontend Nginx container uses `10.89.0.1` as the DNS resolver (Podman's defa
 
 ```bash
 # Prerequisites: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 
 # Configure
 cp .env.example .env
@@ -185,9 +185,9 @@ Open http://localhost:3000 in your browser to access the web UI.
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose down -v  # -v removes volumes (database data)
-docker rmi $(docker images 'openpr*' -q)
+docker rmi $(docker images 'sylvode*' -q)
 ```
 
 ### Source Build

@@ -1,21 +1,21 @@
 ---
-title: OpenPR Übersicht
-description: "OpenPR ist eine Open-Source-Projektmanagementplattform mit eingebautem Governance-System, KI-Agenten-Integration und MCP-Unterstützung. Entwickelt mit Rust (Axum + SeaORM), SvelteKit und PostgreSQL."
+title: Sylvode Übersicht
+description: "Sylvode ist eine Open-Source-Projektmanagementplattform mit eingebautem Governance-System, KI-Agenten-Integration und MCP-Unterstützung. Entwickelt mit Rust (Axum + SeaORM), SvelteKit und PostgreSQL."
 ---
 
-# OpenPR
+# Sylvode
 
-**OpenPR** ist eine Open-Source-Projektmanagementplattform für Teams, die transparente Governance, KI-unterstützte Workflows und volle Kontrolle über ihre Projektdaten benötigen. Sie kombiniert Issue-Tracking, Sprint-Planung, Kanban-Boards und ein vollständiges Governance-Center -- Vorschläge, Abstimmungen, Vertrauenspunkte, Veto-Mechanismen -- in einer einzigen selbst-gehosteten Plattform.
+**Sylvode** ist eine Open-Source-Projektmanagementplattform für Teams, die transparente Governance, KI-unterstützte Workflows und volle Kontrolle über ihre Projektdaten benötigen. Sie kombiniert Issue-Tracking, Sprint-Planung, Kanban-Boards und ein vollständiges Governance-Center -- Vorschläge, Abstimmungen, Vertrauenspunkte, Veto-Mechanismen -- in einer einzigen selbst-gehosteten Plattform.
 
-OpenPR ist mit **Rust** (Axum + SeaORM) im Backend und **SvelteKit** im Frontend entwickelt, gestützt auf **PostgreSQL**. Es bietet eine REST-API und einen eingebauten MCP-Server mit 34 Tools über drei Transport-Protokolle und ist damit ein erstklassiger Tool-Provider für KI-Assistenten wie Claude, Codex und andere MCP-kompatible Clients.
+Sylvode ist mit **Rust** (Axum + SeaORM) im Backend und **SvelteKit** im Frontend entwickelt, gestützt auf **PostgreSQL**. Es bietet eine REST-API und einen eingebauten MCP-Server mit 34 Tools über drei Transport-Protokolle und ist damit ein erstklassiger Tool-Provider für KI-Assistenten wie Claude, Codex und andere MCP-kompatible Clients.
 
-## Warum OpenPR?
+## Warum Sylvode?
 
-Die meisten Projektmanagement-Tools sind entweder Closed-Source-SaaS-Plattformen mit begrenzter Anpassbarkeit oder Open-Source-Alternativen ohne Governance-Funktionen. OpenPR verfolgt einen anderen Ansatz:
+Die meisten Projektmanagement-Tools sind entweder Closed-Source-SaaS-Plattformen mit begrenzter Anpassbarkeit oder Open-Source-Alternativen ohne Governance-Funktionen. Sylvode verfolgt einen anderen Ansatz:
 
 - **Selbst-gehostet und prüfbar.** Ihre Projektdaten bleiben auf Ihrer Infrastruktur. Jede Funktion, jeder Entscheidungsdatensatz, jedes Auditprotokoll liegt unter Ihrer Kontrolle.
 - **Governance eingebaut.** Vorschläge, Abstimmungen, Vertrauenspunkte, Veto-Recht und Eskalation sind keine Nachgedanken -- sie sind Kernmodule mit vollständiger API-Unterstützung.
-- **KI-nativ.** Ein eingebauter MCP-Server macht OpenPR zum Tool-Provider für KI-Agenten. Bot-Tokens, KI-Aufgabenzuweisung und Webhook-Callbacks ermöglichen vollautomatisierte Workflows.
+- **KI-nativ.** Ein eingebauter MCP-Server macht Sylvode zum Tool-Provider für KI-Agenten. Bot-Tokens, KI-Aufgabenzuweisung und Webhook-Callbacks ermöglichen vollautomatisierte Workflows.
 - **Rust-Performance.** Das Backend verarbeitet Tausende von gleichzeitigen Anfragen mit minimalem Ressourcenverbrauch. PostgreSQL-Volltextsuche ermöglicht sofortige Suchen über alle Entitäten.
 
 ## Hauptfunktionen
@@ -78,8 +78,8 @@ graph TB
 ## Schnellstart
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -98,7 +98,7 @@ Weitere Installationsmethoden finden Sie im [Installationsleitfaden](./getting-s
 | Abschnitt | Beschreibung |
 |-----------|-------------|
 | [Installation](./getting-started/installation) | Docker Compose, Quellcode-Build und Bereitstellungsoptionen |
-| [Schnellstart](./getting-started/quickstart) | OpenPR in 5 Minuten zum Laufen bringen |
+| [Schnellstart](./getting-started/quickstart) | Sylvode in 5 Minuten zum Laufen bringen |
 | [Arbeitsbereiche](./workspace/) | Arbeitsbereiche, Projekte und Mitglieder-Rollen |
 | [Issues & Tracking](./issues/) | Issues, Workflow-Zustände, Sprints und Labels |
 | [Governance-Center](./governance/) | Vorschläge, Abstimmungen, Entscheidungen und Vertrauenspunkte |
@@ -112,15 +112,15 @@ Weitere Installationsmethoden finden Sie im [Installationsleitfaden](./getting-s
 
 | Repository | Beschreibung |
 |------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | Kernplattform (dieses Projekt) |
+| [sylvode](https://github.com/openprx/sylvode) | Kernplattform (dieses Projekt) |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | Webhook-Empfänger für externe Integrationen |
-| [prx](https://github.com/openprx/prx) | KI-Assistenten-Framework mit eingebautem OpenPR MCP |
+| [prx](https://github.com/openprx/prx) | KI-Assistenten-Framework mit eingebautem Sylvode MCP |
 | [prx-memory](https://github.com/openprx/prx-memory) | Local-First MCP-Speicher für Coding-Agenten |
 
 ## Projektinformationen
 
 - **Lizenz:** MIT OR Apache-2.0
 - **Sprache:** Rust (2024-Edition)
-- **Repository:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Repository:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **Mindest-Rust:** 1.75.0
 - **Frontend:** SvelteKit

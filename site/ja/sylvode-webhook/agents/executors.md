@@ -1,6 +1,6 @@
 ---
 title: エグゼキュータリファレンス
-description: "OpenPR-Webhookの5つのエグゼキュータタイプ（openclaw、openprx、webhook、custom、cli）の詳細なドキュメント。設定フィールド、動作、例。"
+description: "Sylvode Webhookの5つのエグゼキュータタイプ（openclaw、openprx、webhook、custom、cli）の詳細なドキュメント。設定フィールド、動作、例。"
 ---
 
 # エグゼキュータリファレンス
@@ -284,11 +284,11 @@ CLIツール実行（timeout_secsまで）
 
 ### MCP クローズドループ自動化
 
-AIエージェントがOpenPR MCPツールを利用できる場合、イシューのフルコンテキストを自律的に読み取り、問題を修正し、結果を書き戻すことができます。これにより完全なクローズドループが形成されます。
+AIエージェントがSylvode MCPツールを利用できる場合、イシューのフルコンテキストを自律的に読み取り、問題を修正し、結果を書き戻すことができます。これにより完全なクローズドループが形成されます。
 
 **動作の仕組み：**
 
-1. openpr-webhookがボットタスクのWebhookイベントを受信する
+1. sylvode-webhookがボットタスクのWebhookイベントを受信する
 2. `prompt_template`からプロンプトを構築し、MCPの指示（デフォルトまたはカスタム）を追記する
 3. CLIエグゼキュータが注入された`env_vars`（例：`OPENPR_BOT_TOKEN`）付きで実行される
 4. AIエージェントがMCPツールを使用してイシューの詳細を読み取り、コードを修正し、コメントを投稿し、状態を更新する
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 `claude-code`エグゼキュータで、エージェントがグローバルでないMCP設定を必要とする場合、パスを指定します：
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-これにより`--mcp-config /etc/openpr-webhook/mcp-config.json`がclaudeコマンドに追加されます。
+これにより`--mcp-config /etc/sylvode-webhook/mcp-config.json`がclaudeコマンドに追加されます。

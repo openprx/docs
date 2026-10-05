@@ -1,11 +1,11 @@
 ---
 title: Incidencias y Seguimiento
-description: Las incidencias de OpenPR son la unidad central de trabajo. Realiza el seguimiento de tareas, errores y funcionalidades con estados, prioridades, responsables, etiquetas y comentarios.
+description: Las incidencias de Sylvode son la unidad central de trabajo. Realiza el seguimiento de tareas, errores y funcionalidades con estados, prioridades, responsables, etiquetas y comentarios.
 ---
 
 # Incidencias y Seguimiento
 
-Las incidencias (también llamadas elementos de trabajo) son la unidad central de trabajo en OpenPR. Representan tareas, errores, funcionalidades o cualquier pieza de trabajo rastreable dentro de un proyecto.
+Las incidencias (también llamadas elementos de trabajo) son la unidad central de trabajo en Sylvode. Representan tareas, errores, funcionalidades o cualquier pieza de trabajo rastreable dentro de un proyecto.
 
 ## Campos de una Incidencia
 
@@ -128,7 +128,7 @@ Tipos de archivo soportados: imágenes (PNG, JPG, GIF, WebP), documentos (PDF, T
 
 ## Búsqueda
 
-OpenPR proporciona búsqueda de texto completo en todas las incidencias, comentarios y propuestas usando PostgreSQL FTS:
+Sylvode proporciona búsqueda de texto completo en todas las incidencias, comentarios y propuestas usando PostgreSQL FTS:
 
 ```bash
 # Search via API

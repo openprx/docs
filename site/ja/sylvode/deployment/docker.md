@@ -1,17 +1,17 @@
 ---
 title: Dockerデプロイメント
-description: "Docker ComposeまたはPodmanでOpenPRをデプロイ。サービス設定、ネットワーク、ボリューム、ヘルスチェックを含む。"
+description: "Docker ComposeまたはPodmanでSylvodeをデプロイ。サービス設定、ネットワーク、ボリューム、ヘルスチェックを含む。"
 ---
 
 # Dockerデプロイメント
 
-OpenPRは単一のコマンドで必要なすべてのサービスを起動する`docker-compose.yml`を提供します。
+Sylvodeは単一のコマンドで必要なすべてのサービスを起動する`docker-compose.yml`を提供します。
 
 ## クイックスタート
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Edit .env with production values
 docker-compose up -d
@@ -192,7 +192,7 @@ Podmanユーザーの場合、主な違いは：
 
 1. DNS アクセスのために`--network=host`でビルド：
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. フロントエンドNginxは`127.0.0.11`（Dockerデフォルト）ではなく`10.89.0.1`（Podmanデフォルト）をDNSリゾルバとして使用。

@@ -1,11 +1,11 @@
 ---
 title: Propositions
-description: "Créer, discuter et voter sur des propositions de gouvernance dans OpenPR. Lier les propositions aux problèmes, utiliser des modèles et suivre les décisions."
+description: "Créer, discuter et voter sur des propositions de gouvernance dans Sylvode. Lier les propositions aux problèmes, utiliser des modèles et suivre les décisions."
 ---
 
 # Propositions
 
-Les propositions sont le point d'entrée pour les décisions de gouvernance dans OpenPR. Une proposition décrit un changement, une amélioration ou une décision qui nécessite l'avis de l'équipe, et suit un cycle de vie structuré depuis la création jusqu'au vote et à une décision finale.
+Les propositions sont le point d'entrée pour les décisions de gouvernance dans Sylvode. Une proposition décrit un changement, une amélioration ou une décision qui nécessite l'avis de l'équipe, et suit un cycle de vie structuré depuis la création jusqu'au vote et à une décision finale.
 
 ## Cycle de vie d'une proposition
 

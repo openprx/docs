@@ -1,6 +1,6 @@
 ---
 title: Instalación
-description: Compilar OpenPR-Webhook desde fuente con Rust y configurarlo para recibir webhooks de OpenPR.
+description: Compilar Sylvode Webhook desde fuente con Rust y configurarlo para recibir webhooks de Sylvode.
 ---
 
 # Instalación
@@ -8,7 +8,7 @@ description: Compilar OpenPR-Webhook desde fuente con Rust y configurarlo para r
 ## Requisitos Previos
 
 - Toolchain de Rust (edición 2024 o posterior)
-- Una instancia de OpenPR en ejecución que pueda enviar eventos webhook
+- Una instancia de Sylvode en ejecución que pueda enviar eventos webhook
 
 ## Compilar desde Fuente
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-El binario se produce en `target/release/openpr-webhook`.
+El binario se produce en `target/release/sylvode-webhook`.
 
 ## Dependencias
 
-OpenPR-Webhook está construido sobre las siguientes librerías principales:
+Sylvode Webhook está construido sobre las siguientes librerías principales:
 
 | Crate | Propósito |
 |-------|---------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Default: loads config.toml from the current directory
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Specify a custom config path
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## Registro
@@ -74,10 +74,10 @@ El registro se controla mediante la variable de entorno `RUST_LOG`. El nivel pre
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## Verificación de Estado
@@ -95,12 +95,12 @@ Para despliegues de producción en Linux:
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

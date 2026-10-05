@@ -1,6 +1,6 @@
 ---
 title: 설치
-description: "Rust 툴체인으로 소스에서 OpenPR-Webhook 빌드. 의존성, 설정 파일, 실행, 로깅, systemd 서비스 설정."
+description: "Rust 툴체인으로 소스에서 Sylvode Webhook 빌드. 의존성, 설정 파일, 실행, 로깅, systemd 서비스 설정."
 ---
 
 # 설치
@@ -8,7 +8,7 @@ description: "Rust 툴체인으로 소스에서 OpenPR-Webhook 빌드. 의존성
 ## 사전 요구사항
 
 - Rust 툴체인 (edition 2024 이상)
-- 웹훅 이벤트를 전송할 수 있는 실행 중인 OpenPR 인스턴스
+- 웹훅 이벤트를 전송할 수 있는 실행 중인 Sylvode 인스턴스
 
 ## 소스에서 빌드
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-바이너리는 `target/release/openpr-webhook`에 생성됩니다.
+바이너리는 `target/release/sylvode-webhook`에 생성됩니다.
 
 ## 의존성
 
-OpenPR-Webhook은 다음 핵심 라이브러리를 기반으로 합니다:
+Sylvode Webhook은 다음 핵심 라이브러리를 기반으로 합니다:
 
 | 크레이트 | 목적 |
 |---------|------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # 기본: 현재 디렉토리에서 config.toml 로드
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # 커스텀 설정 경로 지정
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## 로깅
@@ -74,10 +74,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # 디버그 로깅
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # 트레이스 레벨 로깅 (매우 자세함)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## 헬스 체크
@@ -95,12 +95,12 @@ Linux 프로덕션 배포의 경우:
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

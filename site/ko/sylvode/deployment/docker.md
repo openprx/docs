@@ -1,17 +1,17 @@
 ---
 title: Docker 배포
-description: "Docker Compose 또는 Podman으로 OpenPR 배포. 서비스 설정, 네트워킹, 볼륨, 헬스 체크 포함."
+description: "Docker Compose 또는 Podman으로 Sylvode 배포. 서비스 설정, 네트워킹, 볼륨, 헬스 체크 포함."
 ---
 
 # Docker 배포
 
-OpenPR은 단일 명령어로 모든 필요한 서비스를 실행하는 `docker-compose.yml`을 제공합니다.
+Sylvode은 단일 명령어로 모든 필요한 서비스를 실행하는 `docker-compose.yml`을 제공합니다.
 
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Edit .env with production values
 docker-compose up -d
@@ -192,7 +192,7 @@ Podman 사용자의 경우 주요 차이점은 다음과 같습니다:
 
 1. DNS 접근을 위해 `--network=host`로 빌드:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. 프론트엔드 Nginx는 `127.0.0.11`(Docker 기본값) 대신 `10.89.0.1`(Podman 기본값)을 DNS 리졸버로 사용합니다.

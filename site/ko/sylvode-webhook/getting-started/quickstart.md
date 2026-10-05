@@ -1,11 +1,11 @@
 ---
 title: 빠른 시작
-description: "간단한 웹훅 전달 에이전트로 OpenPR-Webhook을 설정하고 시뮬레이션 이벤트로 테스트하는 단계별 가이드."
+description: "간단한 웹훅 전달 에이전트로 Sylvode Webhook을 설정하고 시뮬레이션 이벤트로 테스트하는 단계별 가이드."
 ---
 
 # 빠른 시작
 
-이 가이드는 간단한 웹훅 전달 에이전트로 OpenPR-Webhook을 설정하고 시뮬레이션 이벤트로 엔드투엔드 테스트하는 과정을 안내합니다.
+이 가이드는 간단한 웹훅 전달 에이전트로 Sylvode Webhook을 설정하고 시뮬레이션 이벤트로 엔드투엔드 테스트하는 과정을 안내합니다.
 
 ## 1단계: 설정 파일 생성
 
@@ -36,7 +36,7 @@ url = "https://httpbin.org/post"
 ## 2단계: 서비스 시작
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 다음이 표시되어야 합니다:

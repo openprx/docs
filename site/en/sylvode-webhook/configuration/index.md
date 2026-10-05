@@ -1,6 +1,6 @@
 # Configuration Reference
 
-OpenPR-Webhook uses a single TOML configuration file. By default, it looks for `config.toml` in the current directory. You can specify a custom path as the first command-line argument.
+Sylvode Webhook uses a single TOML configuration file. By default, it looks for `config.toml` in the current directory. You can specify a custom path as the first command-line argument.
 
 ## Full Schema
 
@@ -137,9 +137,10 @@ skip_callback_state = false               # Set true when AI manages state via M
 | `webhook_secrets` | Array of strings | No | `[]` | List of valid HMAC-SHA256 secrets for inbound verification. Multiple secrets support key rotation. |
 | `allow_unsigned` | Boolean | No | `false` | Accept unsigned requests without signature verification. **Not recommended for production.** |
 
-**Signature verification** checks two headers in order:
+**Signature verification** checks three headers in order:
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (legacy name, accepted throughout 1.x)
 
 The header value should be in the format `sha256={hex-digest}`. The service tries each secret in `webhook_secrets` until one matches.
 
@@ -182,7 +183,7 @@ CLI agents support injecting custom environment variables via `[agents.cli.env_v
 
 | Variable | Description |
 |----------|-------------|
-| `OPENPR_API_URL` | OpenPR API base URL (used by MCP server) |
+| `OPENPR_API_URL` | Sylvode API base URL (used by MCP server) |
 | `OPENPR_BOT_TOKEN` | Bot authentication token (`opr_` prefix) |
 | `OPENPR_WORKSPACE_ID` | Target workspace UUID |
 
@@ -197,7 +198,7 @@ Setting `OPENPR_WEBHOOK_SAFE_MODE=1` disables:
 Non-dangerous agents (openclaw, openprx, webhook, custom) continue to function normally. This allows you to quickly lock down the service without modifying the config file.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## Minimal Configuration

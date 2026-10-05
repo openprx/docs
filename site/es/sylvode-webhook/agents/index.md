@@ -1,11 +1,11 @@
 ---
 title: Tipos de Agentes
-description: "Los agentes son las unidades de despacho centrales en OpenPR-Webhook. Aprende sobre los 5 tipos: openclaw, openprx, webhook, custom y cli."
+description: "Los agentes son las unidades de despacho centrales en Sylvode Webhook. Aprende sobre los 5 tipos: openclaw, openprx, webhook, custom y cli."
 ---
 
 # Tipos de Agentes
 
-Los agentes son las unidades de despacho centrales en OpenPR-Webhook. Cada agente define cómo manejar un evento webhook coincidente. Puedes configurar múltiples agentes en un único despliegue, y los eventos se enrutan al agente apropiado basándose en el `bot_context` del payload webhook.
+Los agentes son las unidades de despacho centrales en Sylvode Webhook. Cada agente define cómo manejar un evento webhook coincidente. Puedes configurar múltiples agentes en un único despliegue, y los eventos se enrutan al agente apropiado basándose en el `bot_context` del payload webhook.
 
 ## Descripción General
 
@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-En esta configuración, OpenPR puede enrutar diferentes eventos a diferentes agentes estableciendo el campo `bot_name` en el payload webhook.
+En esta configuración, Sylvode puede enrutar diferentes eventos a diferentes agentes estableciendo el campo `bot_name` en el payload webhook.
 
 ## Próximos Pasos
 

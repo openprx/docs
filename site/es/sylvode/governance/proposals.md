@@ -1,11 +1,11 @@
 ---
 title: Propuestas
-description: Crea, discute y vota en propuestas de gobernanza en OpenPR. Vincula propuestas a incidencias, usa plantillas y realiza el seguimiento de decisiones.
+description: Crea, discute y vota en propuestas de gobernanza en Sylvode. Vincula propuestas a incidencias, usa plantillas y realiza el seguimiento de decisiones.
 ---
 
 # Propuestas
 
-Las propuestas son el punto de entrada para las decisiones de gobernanza en OpenPR. Una propuesta describe un cambio, mejora o decisión que necesita la opinión del equipo, y sigue un ciclo de vida estructurado desde la creación hasta la votación hasta una decisión final.
+Las propuestas son el punto de entrada para las decisiones de gobernanza en Sylvode. Una propuesta describe un cambio, mejora o decisión que necesita la opinión del equipo, y sigue un ciclo de vida estructurado desde la creación hasta la votación hasta una decisión final.
 
 ## Ciclo de Vida de una Propuesta
 

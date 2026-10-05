@@ -1,15 +1,15 @@
 ---
 title: CLI 레퍼런스
-description: "openpr-mcp 바이너리에 내장된 OpenPR CLI 레퍼런스. 프로젝트, 작업 항목, 댓글, 레이블, 스프린트 관리 명령어 및 전역 플래그."
+description: "mcp-server 바이너리에 내장된 Sylvode CLI 레퍼런스. 프로젝트, 작업 항목, 댓글, 레이블, 스프린트 관리 명령어 및 전역 플래그."
 ---
 
 # CLI 레퍼런스
 
-OpenPR에는 `openpr-mcp` 바이너리에 내장된 CLI(명령줄 인터페이스)가 포함되어 있습니다. MCP 서버 실행 외에도 프로젝트, 작업 항목, 댓글, 레이블, 스프린트 등을 터미널에서 직접 관리하는 명령어를 제공합니다.
+Sylvode에는 `mcp-server` 바이너리에 내장된 CLI(명령줄 인터페이스)가 포함되어 있습니다. MCP 서버 실행 외에도 프로젝트, 작업 항목, 댓글, 레이블, 스프린트 등을 터미널에서 직접 관리하는 명령어를 제공합니다.
 
 ## 설치
 
-CLI는 `mcp-server` 크레이트의 일부로 제공됩니다. 빌드 후 바이너리 이름은 `openpr-mcp`입니다.
+CLI는 `mcp-server` 크레이트의 일부로 제공됩니다. 빌드 후 바이너리 이름은 `mcp-server`입니다.
 
 ```bash
 cargo build --release -p mcp-server
@@ -42,86 +42,86 @@ AI 도구 통합을 위한 MCP 서버를 실행합니다.
 
 ```bash
 # HTTP 전송 (기본값)
-openpr-mcp serve --transport http --port 8090
+mcp-server serve --transport http --port 8090
 
 # stdio 전송 (직접 통합용)
-openpr-mcp serve --transport stdio
+mcp-server serve --transport stdio
 ```
 
 ### projects -- 프로젝트 관리
 
 ```bash
 # 워크스페이스의 모든 프로젝트 나열
-openpr-mcp projects list --format table
+mcp-server projects list --format table
 
 # 특정 프로젝트 상세 조회
-openpr-mcp projects get <project_id>
+mcp-server projects get <project_id>
 
 # 새 프로젝트 생성
-openpr-mcp projects create --name "My Project" --key "MP"
+mcp-server projects create --name "My Project" --key "MP"
 ```
 
 ### work-items -- 작업 항목 관리
 
 ```bash
 # 필터와 함께 작업 항목 나열
-openpr-mcp work-items list --project-id <id> --state todo
-openpr-mcp work-items list --project-id <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items list --project-id <id> --state todo
+mcp-server work-items list --project-id <id> --state in_progress --assignee-id <user_id>
 
 # 특정 작업 항목 조회
-openpr-mcp work-items get <id>
+mcp-server work-items get <id>
 
 # 작업 항목 생성
-openpr-mcp work-items create --project-id <id> --title "Fix bug" --state todo
-openpr-mcp work-items create --project-id <id> --title "New feature" --state backlog --priority high
+mcp-server work-items create --project-id <id> --title "Fix bug" --state todo
+mcp-server work-items create --project-id <id> --title "New feature" --state backlog --priority high
 
 # 작업 항목 업데이트
-openpr-mcp work-items update <id> --state in_progress --assignee-id <user_id>
-openpr-mcp work-items update <id> --state done --priority low
+mcp-server work-items update <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items update <id> --state done --priority low
 
 # 텍스트로 작업 항목 검색
-openpr-mcp work-items search --query "authentication"
+mcp-server work-items search --query "authentication"
 ```
 
 ### comments -- 댓글 관리
 
 ```bash
 # 작업 항목의 댓글 나열
-openpr-mcp comments list --work-item-id <id>
+mcp-server comments list --work-item-id <id>
 
 # 댓글 추가
-openpr-mcp comments create --work-item-id <id> --content "Fixed in commit abc123"
+mcp-server comments create --work-item-id <id> --content "Fixed in commit abc123"
 ```
 
 ### labels -- 레이블 관리
 
 ```bash
 # 워크스페이스 수준 레이블 나열
-openpr-mcp labels list --workspace
+mcp-server labels list --workspace
 
 # 프로젝트 수준 레이블 나열
-openpr-mcp labels list --project-id <id>
+mcp-server labels list --project-id <id>
 ```
 
 ### sprints -- 스프린트 관리
 
 ```bash
 # 프로젝트의 스프린트 나열
-openpr-mcp sprints list --project-id <id>
+mcp-server sprints list --project-id <id>
 ```
 
 ### search -- 전역 검색
 
 ```bash
 # 모든 엔티티에 걸쳐 검색
-openpr-mcp search --query "bug"
+mcp-server search --query "bug"
 ```
 
 ### files -- 파일 첨부
 
 ```bash
 # 작업 항목에 파일 업로드
-openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
+mcp-server files upload --work-item-id <id> --path ./screenshot.png
 ```
 
 ## 사용 예제
@@ -130,24 +130,24 @@ openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
 
 ```bash
 # 자격 증명 설정
-export OPENPR_API_URL=https://openpr.example.com
+export OPENPR_API_URL=https://sylvode.example.com
 export OPENPR_BOT_TOKEN=opr_abc123
 export OPENPR_WORKSPACE_ID=550e8400-e29b-41d4-a716-446655440000
 
 # 프로젝트 나열
-openpr-mcp projects list
+mcp-server projects list
 
 # 프로젝트의 할 일 항목 보기
-openpr-mcp work-items list --project-id <id> --state todo --format table
+mcp-server work-items list --project-id <id> --state todo --format table
 
 # 작업 항목 시작
-openpr-mcp work-items update <item_id> --state in_progress --assignee-id <your_user_id>
+mcp-server work-items update <item_id> --state in_progress --assignee-id <your_user_id>
 
 # 완료 시 댓글 추가
-openpr-mcp comments create --work-item-id <item_id> --content "Completed. See PR #42."
+mcp-server comments create --work-item-id <item_id> --content "Completed. See PR #42."
 
 # 완료 처리
-openpr-mcp work-items update <item_id> --state done
+mcp-server work-items update <item_id> --state done
 ```
 
 ### 스크립팅을 위한 JSON 출력
@@ -156,10 +156,10 @@ openpr-mcp work-items update <item_id> --state done
 
 ```bash
 # 진행 중인 항목을 JSON으로 조회
-openpr-mcp work-items list --project-id <id> --state in_progress --format json
+mcp-server work-items list --project-id <id> --state in_progress --format json
 
 # 상태별 항목 수 세기
-openpr-mcp work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
+mcp-server work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
 ```
 
 ## 참고

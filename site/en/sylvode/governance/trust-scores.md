@@ -1,11 +1,11 @@
 ---
 title: Trust Scores
-description: OpenPR's trust scoring system tracks per-user reputation based on participation, decision quality, and team feedback. Trust scores influence voting weight.
+description: Sylvode's trust scoring system tracks per-user reputation based on participation, decision quality, and team feedback. Trust scores influence voting weight.
 ---
 
 # Trust Scores
 
-Trust scores are a per-user reputation metric in OpenPR that tracks participation quality and decision-making history. When weighted voting is enabled, trust scores directly influence voting power.
+Trust scores are a per-user reputation metric in Sylvode that tracks participation quality and decision-making history. When weighted voting is enabled, trust scores directly influence voting power.
 
 ## How Trust Scores Work
 

@@ -8,7 +8,7 @@
 
 **可能原因：**
 
-1. **缺少签名请求头。** 请求必须携带 `X-Webhook-Signature` 或 `X-OpenPR-Signature` 请求头，格式为 `sha256={hex摘要}`。
+1. **缺少签名请求头。** 请求必须携带 `X-Webhook-Signature`、`X-Sylvode-Signature` 或旧名称 `X-OpenPR-Signature` 请求头，格式为 `sha256={hex摘要}`。
 
 2. **密钥不匹配。** HMAC-SHA256 摘要必须与 `security.webhook_secrets` 中的某个密钥匹配。检查发送端和接收端是否使用相同的密钥字符串。
 
@@ -18,7 +18,7 @@
 
 ```bash
 # 启用调试级别日志
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # 临时允许未签名请求以排除签名问题
 # (config.toml)
@@ -30,9 +30,9 @@ allow_unsigned = true
 
 **现象：** 响应为 `{"status": "ignored", "reason": "not_bot_task"}`。
 
-**原因：** Webhook 负载中没有包含 `bot_context.is_bot_task = true`。OpenPR-Webhook 只处理明确标记为机器人任务的事件。
+**原因：** Webhook 负载中没有包含 `bot_context.is_bot_task = true`。Sylvode Webhook 只处理明确标记为机器人任务的事件。
 
-**解决方法：** 确保 OpenPR 平台配置了在 Webhook 负载中包含机器人上下文：
+**解决方法：** 确保 Sylvode 平台配置了在 Webhook 负载中包含机器人上下文：
 
 ```json
 {
@@ -148,7 +148,7 @@ tunnel_reconnect_backoff_max_secs = 120  # 最大退避时间
 **可能原因：**
 
 1. **找不到二进制文件。** 验证 `command` 路径存在且可执行。
-2. **权限不足。** openpr-webhook 进程必须有执行权限。
+2. **权限不足。** sylvode-webhook 进程必须有执行权限。
 3. **缺少依赖。** CLI 工具可能依赖其他程序或库。
 
 **排查方法：**
@@ -171,7 +171,7 @@ tunnel_reconnect_backoff_max_secs = 120  # 最大退避时间
 
 3. **启用调试日志：**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **手动验证签名：**

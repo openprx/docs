@@ -1,11 +1,11 @@
 ---
 title: Issues & Tracking
-description: OpenPR issues are the core work unit. Track tasks, bugs, and features with states, priorities, assignees, labels, and comments.
+description: Sylvode issues are the core work unit. Track tasks, bugs, and features with states, priorities, assignees, labels, and comments.
 ---
 
 # Issues & Tracking
 
-Issues (also called work items) are the core work unit in OpenPR. They represent tasks, bugs, features, or any trackable piece of work within a project.
+Issues (also called work items) are the core work unit in Sylvode. They represent tasks, bugs, features, or any trackable piece of work within a project.
 
 ## Issue Fields
 
@@ -128,7 +128,7 @@ Supported file types: images (PNG, JPG, GIF, WebP), documents (PDF, TXT), data (
 
 ## Search
 
-OpenPR provides full-text search across all issues, comments, and proposals using PostgreSQL FTS:
+Sylvode provides full-text search across all issues, comments, and proposals using PostgreSQL FTS:
 
 ```bash
 # Search via API

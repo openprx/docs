@@ -1,6 +1,6 @@
 ---
 title: Resolución de Problemas
-description: "Soluciones para problemas comunes de OpenPR-Webhook incluyendo errores de firma, filtrado de eventos, agentes CLI, túnel y callbacks."
+description: "Soluciones para problemas comunes de Sylvode Webhook incluyendo errores de firma, filtrado de eventos, agentes CLI, túnel y callbacks."
 ---
 
 # Resolución de Problemas
@@ -13,7 +13,7 @@ description: "Soluciones para problemas comunes de OpenPR-Webhook incluyendo err
 
 **Causas:**
 
-1. **Encabezado de firma faltante.** La solicitud debe incluir `X-Webhook-Signature` o `X-OpenPR-Signature` con el formato `sha256={hex-digest}`.
+1. **Encabezado de firma faltante.** La solicitud debe incluir `X-Webhook-Signature`, `X-Sylvode-Signature` o el heredado `X-OpenPR-Signature` con el formato `sha256={hex-digest}`.
 
 2. **Secreto incorrecto.** El digest HMAC-SHA256 debe coincidir con uno de los secretos en `security.webhook_secrets`. Verifica que el lado emisor y el receptor usen el mismo string de secreto.
 
@@ -23,7 +23,7 @@ description: "Soluciones para problemas comunes de OpenPR-Webhook incluyendo err
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **Síntoma:** La respuesta es `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**Causa:** El payload webhook no contiene `bot_context.is_bot_task = true`. OpenPR-Webhook solo procesa eventos marcados explícitamente como tareas de bot.
+**Causa:** El payload webhook no contiene `bot_context.is_bot_task = true`. Sylvode Webhook solo procesa eventos marcados explícitamente como tareas de bot.
 
-**Solución:** Asegúrate de que la plataforma OpenPR esté configurada para incluir el contexto de bot en los payloads webhook:
+**Solución:** Asegúrate de que la plataforma Sylvode esté configurada para incluir el contexto de bot en los payloads webhook:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **Causas:**
 
 1. **Binario no encontrado.** Verifica que la ruta del `command` exista y sea ejecutable.
-2. **Permiso denegado.** El proceso openpr-webhook debe tener permiso de ejecución.
+2. **Permiso denegado.** El proceso sylvode-webhook debe tener permiso de ejecución.
 3. **Dependencias faltantes.** La herramienta CLI puede requerir otros programas o librerías.
 
 **Depuración:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **Habilita el registro de depuración:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **Verifica la firma manualmente:**

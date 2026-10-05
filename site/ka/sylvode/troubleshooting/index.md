@@ -1,11 +1,11 @@
 ---
 title: პრობლემების მოგვარება
-description: OpenPR-ის გავრცელებული პრობლემების გადაწყვეტა მონაცემ-ბაზ-კავშირების, ავთ-შეცდომების, Docker-პრობლემებისა და MCP სერვ-კონფ-ის ჩათვლით.
+description: Sylvode-ის გავრცელებული პრობლემების გადაწყვეტა მონაცემ-ბაზ-კავშირების, ავთ-შეცდომების, Docker-პრობლემებისა და MCP სერვ-კონფ-ის ჩათვლით.
 ---
 
 # პრობლემების მოგვარება
 
-ეს გვერდი OpenPR-ის მუშაობისას გავრცელებულ პრობლემებს და მათ გადაწყვეტებს მოიცავს.
+ეს გვერდი Sylvode-ის მუშაობისას გავრცელებულ პრობლემებს და მათ გადაწყვეტებს მოიცავს.
 
 ## მონაცემ-ბაზ-კავშირი
 
@@ -86,7 +86,7 @@ Podman-ის ნ-ქ build-ებ-ს DNS-წვ-ს არ აქვს.
 **გადაწყვეტა**: Podman-ის სურ-ბ-ისას ყოვ `--network=host`-ის გ:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### Frontend "502 Bad Gateway"-ს გ
@@ -96,7 +96,7 @@ Nginx-კ-ი API სერვ-ს ვ-მ.
 **გადაწყვეტა**: შ-მ:
 1. API-კ-ი მ: `docker-compose ps`
 2. API-ჯ-შ-გ: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. ორი კ-ი ერ-ქ-ია: `docker network inspect openpr_openpr-network`
+3. ორი კ-ი ერ-ქ-ია: `docker network inspect sylvode_openpr-network`
 
 ### პ-კ
 
@@ -136,7 +136,7 @@ MCP-ბ-ი AI-კლ-ში ბ-ად კ-ს.
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ API-სერვ-ი ფ-ატ-ებს მ-ში ამ.
 
 issue-ი აქ ვ-მ-ისას:
 
-1. ც-პრ-ს [GitHub Issues](https://github.com/openprx/openpr/issues)-ში შ.
+1. ც-პრ-ს [GitHub Issues](https://github.com/openprx/sylvode/issues)-ში შ.
 2. API-ისა და MCP-სერვ-ლოგ-ების შ-მ.
 3. ახ-issue-ის გ-ი-ს, გ-ლ, გ-და გ-ნ.

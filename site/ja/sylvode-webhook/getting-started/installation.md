@@ -1,6 +1,6 @@
 ---
 title: インストール
-description: "OpenPR-WebhookをRustのソースからビルドし、設定してサービスとして実行。"
+description: "Sylvode WebhookをRustのソースからビルドし、設定してサービスとして実行。"
 ---
 
 # インストール
@@ -8,7 +8,7 @@ description: "OpenPR-WebhookをRustのソースからビルドし、設定して
 ## 前提条件
 
 - Rustツールチェーン（エディション2024以降）
-- Webhookイベントを送信できる実行中のOpenPRインスタンス
+- Webhookイベントを送信できる実行中のSylvodeインスタンス
 
 ## ソースからビルド
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-バイナリは`target/release/openpr-webhook`に生成されます。
+バイナリは`target/release/sylvode-webhook`に生成されます。
 
 ## 依存関係
 
-OpenPR-Webhookは以下のコアライブラリで構築されています：
+Sylvode Webhookは以下のコアライブラリで構築されています：
 
 | クレート | 目的 |
 |-------|---------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Default: loads config.toml from the current directory
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Specify a custom config path
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## ログ
@@ -74,10 +74,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## ヘルスチェック
@@ -95,12 +95,12 @@ Linux上のプロダクションデプロイメント向け：
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

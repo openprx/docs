@@ -1,10 +1,10 @@
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook est un service de dispatch d'événements webhook pour [OpenPR](https://github.com/openprx/openpr). Il reçoit les événements webhook de la plateforme OpenPR, les filtre selon le contexte bot, et les achemine vers un ou plusieurs agents configurables pour traitement.
+Sylvode Webhook est un service de dispatch d'événements webhook pour [Sylvode](https://github.com/openprx/sylvode). Il reçoit les événements webhook de la plateforme Sylvode, les filtre selon le contexte bot, et les achemine vers un ou plusieurs agents configurables pour traitement.
 
 ## Ce qu'il fait
 
-Lorsqu'un événement se produit dans OpenPR (par exemple, un ticket est créé ou mis à jour), la plateforme envoie une requête POST webhook à ce service. OpenPR-Webhook effectue alors les opérations suivantes :
+Lorsqu'un événement se produit dans Sylvode (par exemple, un ticket est créé ou mis à jour), la plateforme envoie une requête POST webhook à ce service. Sylvode Webhook effectue alors les opérations suivantes :
 
 1. **Vérifie la requête** via la validation de signature HMAC-SHA256
 2. **Filtre les événements** -- seuls les événements avec `bot_context.is_bot_task = true` sont traités
@@ -14,12 +14,12 @@ Lorsqu'un événement se produit dans OpenPR (par exemple, un ticket est créé 
 ## Architecture générale
 
 ```
-Plateforme OpenPR
+Plateforme Sylvode
     |
     | POST /webhook (signé HMAC-SHA256)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Vérif. signature  |
 | Filtrage événem.  |
@@ -40,7 +40,7 @@ Plateforme OpenPR
 - **Modèles de messages** avec variables de substitution pour un formatage flexible des notifications
 - **Transitions d'état** -- met à jour automatiquement l'état du ticket au démarrage, au succès ou à l'échec de la tâche
 - **Tunnel WSS** (Phase B) -- connexion WebSocket active vers un plan de contrôle pour le dispatch de tâches en mode push
-- **Automatisation en boucle fermée MCP** -- les agents IA lisent le contexte complet du ticket et écrivent les résultats via les outils MCP OpenPR
+- **Automatisation en boucle fermée MCP** -- les agents IA lisent le contexte complet du ticket et écrivent les résultats via les outils MCP Sylvode
 - **Variables d'environnement par agent** -- injecter `OPENPR_BOT_TOKEN`, `OPENPR_API_URL`, etc. par agent
 - **Sécurité par défaut** -- les fonctionnalités dangereuses (tunnel, cli, callback) sont DÉSACTIVÉES par défaut, conditionnées par des flags de fonctionnalité et le mode sécurisé
 

@@ -1,11 +1,11 @@
 ---
 title: Workspace Management
-description: Workspaces are the top-level organizational unit in OpenPR. Learn how to create, configure, and manage workspaces.
+description: Workspaces are the top-level organizational unit in Sylvode. Learn how to create, configure, and manage workspaces.
 ---
 
 # Workspace Management
 
-A **workspace** is the top-level organizational unit in OpenPR. It provides multi-tenant isolation -- each workspace has its own projects, members, labels, bot tokens, and governance settings. Users can belong to multiple workspaces.
+A **workspace** is the top-level organizational unit in Sylvode. It provides multi-tenant isolation -- each workspace has its own projects, members, labels, bot tokens, and governance settings. Users can belong to multiple workspaces.
 
 ## Creating a Workspace
 

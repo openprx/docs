@@ -1,11 +1,11 @@
 ---
 title: MCP 서버
-description: "OpenPR에는 HTTP, stdio, SSE 전송을 통해 34개의 도구를 갖춘 내장 MCP 서버가 포함되어 있습니다. Claude, Codex, Cursor 같은 AI 어시스턴트를 프로젝트 관리와 통합합니다."
+description: "Sylvode에는 HTTP, stdio, SSE 전송을 통해 34개의 도구를 갖춘 내장 MCP 서버가 포함되어 있습니다. Claude, Codex, Cursor 같은 AI 어시스턴트를 프로젝트 관리와 통합합니다."
 ---
 
 # MCP 서버
 
-OpenPR에는 AI 어시스턴트가 프로젝트, 이슈, 스프린트, 레이블, 댓글, 제안, 파일을 관리하기 위한 34개의 도구를 노출하는 내장 **MCP(Model Context Protocol) 서버**가 포함되어 있습니다. 서버는 세 가지 전송 프로토콜을 동시에 지원합니다.
+Sylvode에는 AI 어시스턴트가 프로젝트, 이슈, 스프린트, 레이블, 댓글, 제안, 파일을 관리하기 위한 34개의 도구를 노출하는 내장 **MCP(Model Context Protocol) 서버**가 포함되어 있습니다. 서버는 세 가지 전송 프로토콜을 동시에 지원합니다.
 
 ## 전송 프로토콜
 
@@ -36,7 +36,7 @@ MCP 클라이언트 설정에 추가합니다:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

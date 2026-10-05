@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: "OpenPR-Webhook خدمة إرسال أحداث webhook لـ OpenPR. تستقبل الأحداث وتصفيها وتوجهها إلى وكلاء مُعيَّنين مع التحقق من HMAC-SHA256 ودعم 5 أنواع منفذ."
+title: Sylvode Webhook
+description: "Sylvode Webhook خدمة إرسال أحداث webhook لـ Sylvode. تستقبل الأحداث وتصفيها وتوجهها إلى وكلاء مُعيَّنين مع التحقق من HMAC-SHA256 ودعم 5 أنواع منفذ."
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook خدمة إرسال أحداث webhook لـ [OpenPR](https://github.com/openprx/openpr). تستقبل أحداث webhook من منصة OpenPR وتصفيها بناءً على سياق البوت وتوجهها إلى وكيل واحد أو أكثر من الوكلاء المُهيَّئين للمعالجة.
+Sylvode Webhook خدمة إرسال أحداث webhook لـ [Sylvode](https://github.com/openprx/sylvode). تستقبل أحداث webhook من منصة Sylvode وتصفيها بناءً على سياق البوت وتوجهها إلى وكيل واحد أو أكثر من الوكلاء المُهيَّئين للمعالجة.
 
 ## ما تفعله
 
-عند وقوع حدث في OpenPR (مثل إنشاء مهمة أو تحديثها)، ترسل المنصة طلب POST لـ webhook إلى هذه الخدمة. تقوم OpenPR-Webhook بعد ذلك بـ:
+عند وقوع حدث في Sylvode (مثل إنشاء مهمة أو تحديثها)، ترسل المنصة طلب POST لـ webhook إلى هذه الخدمة. تقوم Sylvode Webhook بعد ذلك بـ:
 
 1. **التحقق من الطلب** باستخدام التحقق من توقيع HMAC-SHA256
 2. **تصفية الأحداث** -- تُعالج فقط الأحداث التي تحتوي على `bot_context.is_bot_task = true`
@@ -19,12 +19,12 @@ OpenPR-Webhook خدمة إرسال أحداث webhook لـ [OpenPR](https://gith
 ## نظرة عامة على البنية المعمارية
 
 ```
-OpenPR Platform
+Sylvode Platform
     |
     | POST /webhook (HMAC-SHA256 signed)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Signature verify  |
 | Event filter      |
@@ -45,7 +45,7 @@ OpenPR Platform
 - **قوالب الرسائل** مع متغيرات placeholder لتنسيق الإشعارات بمرونة
 - **انتقالات الحالة** -- تحديث حالة المهمة تلقائياً عند بدء المهمة أو نجاحها أو فشلها
 - **نفق WSS** (المرحلة B) -- اتصال WebSocket فعّال بطائرة التحكم لإرسال المهام القائم على الدفع
-- **أتمتة الحلقة المغلقة عبر MCP** -- تقرأ وكلاء الذكاء الاصطناعي السياق الكامل للمهمة وتكتب النتائج مباشرة عبر أدوات OpenPR MCP
+- **أتمتة الحلقة المغلقة عبر MCP** -- تقرأ وكلاء الذكاء الاصطناعي السياق الكامل للمهمة وتكتب النتائج مباشرة عبر أدوات Sylvode MCP
 - **متغيرات بيئة لكل وكيل** -- إدخال `OPENPR_BOT_TOKEN` و`OPENPR_API_URL` وغيرها لكل وكيل على حدة
 - **الإعدادات الافتراضية الآمنة أولاً** -- الميزات الخطيرة (النفق، cli، استدعاء الرجوع) معطلة افتراضياً، محاطة بعلامات ميزة ووضع آمن
 

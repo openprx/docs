@@ -1,11 +1,11 @@
 ---
 title: WSS Tunnel
-description: "OpenPR-Webhook-ის WSS Tunnel-ის დოკუმენტაცია: ჩართვა, შეტყობინებების კონვერტი, HMAC ხელმოწერა, ხელახალი კავშირის ქცევა და კონკურენტობის კონტროლი."
+description: "Sylvode Webhook-ის WSS Tunnel-ის დოკუმენტაცია: ჩართვა, შეტყობინებების კონვერტი, HMAC ხელმოწერა, ხელახალი კავშირის ქცევა და კონკურენტობის კონტროლი."
 ---
 
 # WSS Tunnel
 
-WSS Tunnel (ფაზა B) უზრუნველყოფს აქტიური WebSocket კავშირს OpenPR-Webhook-დან კონტროლ-პლანის სერვერამდე. HTTP webhook-ების შემოსვლის მოლოდინის ნაცვლად, tunnel-ი კონტროლ-პლანს საშუალებას აძლევს ამოცანები პირდაპირ agent-ზე მიწოდოს მუდმივი კავშირის მეშვეობით.
+WSS Tunnel (ფაზა B) უზრუნველყოფს აქტიური WebSocket კავშირს Sylvode Webhook-დან კონტროლ-პლანის სერვერამდე. HTTP webhook-ების შემოსვლის მოლოდინის ნაცვლად, tunnel-ი კონტროლ-პლანს საშუალებას აძლევს ამოცანები პირდაპირ agent-ზე მიწოდოს მუდმივი კავშირის მეშვეობით.
 
 ეს განსაკუთრებით სასარგებლოა, როდესაც webhook სერვისი NAT-ის ან firewall-ის მიღმა მუშაობს და შემომავალი HTTP მოთხოვნების მიღება არ შეუძლია.
 
@@ -17,7 +17,7 @@ Control Plane (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook ხსნის WebSocket კავშირს კონტროლ-პლანის URL-ზე
+1. Sylvode Webhook ხსნის WebSocket კავშირს კონტროლ-პლანის URL-ზე
 2. ავთენტიფიკაცია Bearer ტოკენის მეშვეობით `Authorization` header-ში
 3. პერიოდულ heartbeat შეტყობინებებს გზავნის კავშირის ცოცხალი შესანარჩუნებლად
 4. `task.dispatch` შეტყობინებებს იღებს კონტროლ-პლანიდან
@@ -104,7 +104,7 @@ heartbeat_secs = 20
 ## ამოცანის dispatch-ის ნაკადი
 
 ```
-Control Plane                    openpr-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immediate)

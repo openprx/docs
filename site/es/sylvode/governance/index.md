@@ -1,15 +1,15 @@
 ---
 title: Centro de Gobernanza
-description: "El centro de gobernanza de OpenPR proporciona propuestas, votación, registros de decisiones, puntuaciones de confianza, mecanismos de veto y registros de auditoría para la toma de decisiones transparente del equipo."
+description: "El centro de gobernanza de Sylvode proporciona propuestas, votación, registros de decisiones, puntuaciones de confianza, mecanismos de veto y registros de auditoría para la toma de decisiones transparente del equipo."
 ---
 
 # Centro de Gobernanza
 
-El centro de gobernanza es un módulo central en OpenPR que trae toma de decisiones transparente y estructurada a la gestión de proyectos. Proporciona propuestas, votación, registros de decisiones, puntuaciones de confianza, mecanismos de veto y registros de auditoría completos.
+El centro de gobernanza es un módulo central en Sylvode que trae toma de decisiones transparente y estructurada a la gestión de proyectos. Proporciona propuestas, votación, registros de decisiones, puntuaciones de confianza, mecanismos de veto y registros de auditoría completos.
 
 ## ¿Por Qué Gobernanza?
 
-Las herramientas tradicionales de gestión de proyectos se centran en el seguimiento de tareas pero dejan la toma de decisiones sin estructurar. El centro de gobernanza de OpenPR garantiza que:
+Las herramientas tradicionales de gestión de proyectos se centran en el seguimiento de tareas pero dejan la toma de decisiones sin estructurar. El centro de gobernanza de Sylvode garantiza que:
 
 - **Las decisiones están documentadas.** Cada propuesta, voto y decisión se registra con registros de auditoría completos.
 - **Los procesos son transparentes.** Los umbrales de votación, las reglas de quórum y las puntuaciones de confianza son visibles para todos los miembros.

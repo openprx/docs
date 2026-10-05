@@ -1,6 +1,6 @@
 ---
 title: 项目管理
-description: 项目在工作区内组织 Issue、Sprint 和标签。了解如何在 OpenPR 中创建和管理项目。
+description: 项目在工作区内组织 Issue、Sprint 和标签。了解如何在 Sylvode 中创建和管理项目。
 ---
 
 # 项目管理

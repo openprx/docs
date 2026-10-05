@@ -1,11 +1,11 @@
 ---
 title: 設定リファレンス
-description: "OpenPR-WebhookのTOML設定ファイルの完全リファレンス。サーバー、セキュリティ、フィーチャーフラグ、ランタイム、トンネル、エージェントの全フィールド。"
+description: "Sylvode WebhookのTOML設定ファイルの完全リファレンス。サーバー、セキュリティ、フィーチャーフラグ、ランタイム、トンネル、エージェントの全フィールド。"
 ---
 
 # 設定リファレンス
 
-OpenPR-WebhookはTOML設定ファイルを1つ使用します。デフォルトでは現在のディレクトリの`config.toml`を探します。最初のコマンドライン引数としてカスタムパスを指定できます。
+Sylvode WebhookはTOML設定ファイルを1つ使用します。デフォルトでは現在のディレクトリの`config.toml`を探します。最初のコマンドライン引数としてカスタムパスを指定できます。
 
 ## 完全スキーマ
 
@@ -142,9 +142,10 @@ skip_callback_state = false               # AIがMCP経由で状態を管理す�
 | `webhook_secrets` | String配列 | いいえ | `[]` | インバウンド検証用の有効なHMAC-SHA256シークレットのリスト。複数シークレットはキーローテーションをサポート。 |
 | `allow_unsigned` | Boolean | いいえ | `false` | 署名検証なしで未署名リクエストを受け付ける。**プロダクションには非推奨。** |
 
-**署名検証**は順に2つのヘッダーをチェックします：
+**署名検証**は順に3つのヘッダーをチェックします：
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (旧名称。1.x 系列の間は引き続き受け付けられます)
 
 ヘッダー値は`sha256={hex-digest}`フォーマットである必要があります。サービスは`webhook_secrets`の各シークレットを1つがマッチするまで試みます。
 
@@ -187,7 +188,7 @@ CLIエージェントは`[agents.cli.env_vars]`を通じてカスタム環境変
 
 | 変数 | 説明 |
 |----------|-------------|
-| `OPENPR_API_URL` | OpenPR APIのベースURL（MCPサーバーが使用） |
+| `OPENPR_API_URL` | Sylvode APIのベースURL（MCPサーバーが使用） |
 | `OPENPR_BOT_TOKEN` | ボット認証トークン（`opr_`プレフィックス） |
 | `OPENPR_WORKSPACE_ID` | 対象ワークスペースのUUID |
 
@@ -202,7 +203,7 @@ CLIエージェントは`[agents.cli.env_vars]`を通じてカスタム環境変
 非危険なエージェント（openclaw、openprx、webhook、custom）は通常通り機能し続けます。これにより設定ファイルを変更せずにサービスを素早くロックダウンできます。
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## 最小設定

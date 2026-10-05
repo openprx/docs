@@ -1,11 +1,11 @@
 ---
 title: სწრაფი დაწყება
-description: OpenPR-Webhook-ის მარტივი webhook-გამომგზავნი აგენტით გამართვა და სიმულ-მოვლ-ის ტესტი.
+description: Sylvode Webhook-ის მარტივი webhook-გამომგზავნი აგენტით გამართვა და სიმულ-მოვლ-ის ტესტი.
 ---
 
 # სწრაფი დაწყება
 
-ეს სახელმ-ი OpenPR-Webhook-ის მ webhook-გ-ა-ი ა-ით გ-ს, შ-ა სიმ-მ-ის-ი ტ-ს.
+ეს სახელმ-ი Sylvode Webhook-ის მ webhook-გ-ა-ი ა-ით გ-ს, შ-ა სიმ-მ-ის-ი ტ-ს.
 
 ## ნ 1: კ-ის შ
 
@@ -36,7 +36,7 @@ url = "https://httpbin.org/post"
 ## ნ 2: სერვ-ის გ
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 დ:

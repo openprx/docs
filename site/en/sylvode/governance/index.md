@@ -1,15 +1,15 @@
 ---
 title: Governance Center
-description: OpenPR's governance center provides proposals, voting, decision records, trust scores, veto mechanisms, and audit trails for transparent team decision-making.
+description: Sylvode's governance center provides proposals, voting, decision records, trust scores, veto mechanisms, and audit trails for transparent team decision-making.
 ---
 
 # Governance Center
 
-The governance center is a core module in OpenPR that brings transparent, structured decision-making to project management. It provides proposals, voting, decision records, trust scores, veto mechanisms, and comprehensive audit trails.
+The governance center is a core module in Sylvode that brings transparent, structured decision-making to project management. It provides proposals, voting, decision records, trust scores, veto mechanisms, and comprehensive audit trails.
 
 ## Why Governance?
 
-Traditional project management tools focus on task tracking but leave decision-making unstructured. OpenPR's governance center ensures that:
+Traditional project management tools focus on task tracking but leave decision-making unstructured. Sylvode's governance center ensures that:
 
 - **Decisions are documented.** Every proposal, vote, and decision is recorded with full audit trails.
 - **Processes are transparent.** Voting thresholds, quorum rules, and trust scores are visible to all members.

@@ -1,11 +1,11 @@
 ---
 title: Authentication
-description: OpenPR uses JWT tokens for user authentication and bot tokens for AI/MCP access. Learn about registration, login, token refresh, and bot tokens.
+description: Sylvode uses JWT tokens for user authentication and bot tokens for AI/MCP access. Learn about registration, login, token refresh, and bot tokens.
 ---
 
 # Authentication
 
-OpenPR uses **JWT (JSON Web Tokens)** for user authentication and **bot tokens** for AI assistant and MCP server access.
+Sylvode uses **JWT (JSON Web Tokens)** for user authentication and **bot tokens** for AI assistant and MCP server access.
 
 ## User Authentication (JWT)
 

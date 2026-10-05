@@ -1,11 +1,11 @@
 ---
 title: 故障排除
-description: OpenPR 常见问题的解决方案，包括数据库连接、认证错误、Docker 问题和 MCP 服务器配置。
+description: Sylvode 常见问题的解决方案，包括数据库连接、认证错误、Docker 问题和 MCP 服务器配置。
 ---
 
 # 故障排除
 
-本页涵盖运行 OpenPR 时的常见问题及其解决方案。
+本页涵盖运行 Sylvode 时的常见问题及其解决方案。
 
 ## 数据库连接
 
@@ -86,7 +86,7 @@ Podman 的默认网络在构建期间没有 DNS 访问。
 **解决方案**：使用 Podman 构建镜像时始终使用 `--network=host`：
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### 前端显示 "502 Bad Gateway"
@@ -96,7 +96,7 @@ Nginx 容器无法连接到 API 服务器。
 **解决方案**：检查：
 1. API 容器正在运行：`docker-compose ps`
 2. API 健康检查通过：`docker exec openpr-api curl -f http://localhost:8080/health`
-3. 两个容器在同一网络上：`docker network inspect openpr_openpr-network`
+3. 两个容器在同一网络上：`docker network inspect sylvode_openpr-network`
 
 ### 端口冲突
 
@@ -136,7 +136,7 @@ MCP 二进制文件需要在 AI 客户端中配置为命令。
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ API 服务器在内存中处理文件上传。
 
 如果你的问题未在此列出：
 
-1. 查看 [GitHub Issues](https://github.com/openprx/openpr/issues) 了解已知问题。
+1. 查看 [GitHub Issues](https://github.com/openprx/sylvode/issues) 了解已知问题。
 2. 查看 API 和 MCP 服务器日志中的错误消息。
 3. 提交新 Issue，附上错误日志、环境详情和复现步骤。

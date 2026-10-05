@@ -1,11 +1,11 @@
 ---
 title: REST API Overview
-description: OpenPR exposes a comprehensive REST API for managing workspaces, projects, issues, governance, and more. Built with Rust and Axum.
+description: Sylvode exposes a comprehensive REST API for managing workspaces, projects, issues, governance, and more. Built with Rust and Axum.
 ---
 
 # REST API Overview
 
-OpenPR provides a RESTful API built with **Rust** and **Axum** for programmatic access to all platform features. The API supports JSON request/response formats and JWT-based authentication.
+Sylvode provides a RESTful API built with **Rust** and **Axum** for programmatic access to all platform features. The API supports JSON request/response formats and JWT-based authentication.
 
 ## Base URL
 

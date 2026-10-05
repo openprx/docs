@@ -1,6 +1,6 @@
 # Référence de configuration
 
-OpenPR-Webhook utilise un seul fichier de configuration TOML. Par défaut, il recherche `config.toml` dans le répertoire courant. Vous pouvez spécifier un chemin personnalisé comme premier argument de la ligne de commande.
+Sylvode Webhook utilise un seul fichier de configuration TOML. Par défaut, il recherche `config.toml` dans le répertoire courant. Vous pouvez spécifier un chemin personnalisé comme premier argument de la ligne de commande.
 
 ## Schéma complet
 
@@ -137,9 +137,10 @@ skip_callback_state = false               # Définir à true quand l'IA gère l'
 | `webhook_secrets` | Tableau de chaînes | Non | `[]` | Liste des secrets HMAC-SHA256 valides pour la vérification entrante. Plusieurs secrets permettent la rotation des clés. |
 | `allow_unsigned` | Booléen | Non | `false` | Accepter les requêtes non signées sans vérification de signature. **Non recommandé en production.** |
 
-**La vérification de signature** vérifie deux en-têtes dans l'ordre :
+**La vérification de signature** vérifie trois en-têtes dans l'ordre :
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (ancien nom, toujours accepté pendant toute la série 1.x)
 
 La valeur de l'en-tête doit être au format `sha256={hex-digest}`. Le service essaie chaque secret dans `webhook_secrets` jusqu'à ce qu'un corresponde.
 
@@ -182,7 +183,7 @@ Les agents CLI supportent l'injection de variables d'environnement personnalisé
 
 | Variable | Description |
 |----------|-------------|
-| `OPENPR_API_URL` | URL de base de l'API OpenPR (utilisée par le serveur MCP) |
+| `OPENPR_API_URL` | URL de base de l'API Sylvode (utilisée par le serveur MCP) |
 | `OPENPR_BOT_TOKEN` | Jeton d'authentification bot (préfixe `opr_`) |
 | `OPENPR_WORKSPACE_ID` | UUID de l'espace de travail cible |
 
@@ -197,7 +198,7 @@ Définir `OPENPR_WEBHOOK_SAFE_MODE=1` désactive :
 Les agents non dangereux (openclaw, openprx, webhook, custom) continuent de fonctionner normalement. Cela vous permet de verrouiller rapidement le service sans modifier le fichier de configuration.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## Configuration minimale

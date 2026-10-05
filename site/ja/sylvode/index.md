@@ -1,21 +1,21 @@
 ---
-title: OpenPR 概要
-description: "OpenPRはオープンソースのプロジェクト管理プラットフォームです。組み込みのガバナンス、AIエージェント統合、MCPサポートを備えています。Rust（Axum + SeaORM）、SvelteKit、PostgreSQLで構築されています。"
+title: Sylvode 概要
+description: "Sylvodeはオープンソースのプロジェクト管理プラットフォームです。組み込みのガバナンス、AIエージェント統合、MCPサポートを備えています。Rust（Axum + SeaORM）、SvelteKit、PostgreSQLで構築されています。"
 ---
 
-# OpenPR
+# Sylvode
 
-**OpenPR**は、透明なガバナンス、AI支援ワークフロー、プロジェクトデータの完全制御を必要とするチーム向けに設計されたオープンソースのプロジェクト管理プラットフォームです。イシュー追跡、スプリント計画、カンバンボード、完全なガバナンスセンター（提案、投票、信頼スコア、拒否権メカニズム）を単一のセルフホスティングプラットフォームに統合しています。
+**Sylvode**は、透明なガバナンス、AI支援ワークフロー、プロジェクトデータの完全制御を必要とするチーム向けに設計されたオープンソースのプロジェクト管理プラットフォームです。イシュー追跡、スプリント計画、カンバンボード、完全なガバナンスセンター（提案、投票、信頼スコア、拒否権メカニズム）を単一のセルフホスティングプラットフォームに統合しています。
 
-OpenPRはバックエンドに**Rust**（Axum + SeaORM）、フロントエンドに**SvelteKit**を使用し、**PostgreSQL**で裏付けられています。REST APIと34ツールを3つのトランスポートプロトコルで提供する組み込みMCPサーバーを公開し、Claude、Codex、その他のMCP互換クライアントなどのAIアシスタントにとってファーストクラスのツールプロバイダーとなっています。
+Sylvodeはバックエンドに**Rust**（Axum + SeaORM）、フロントエンドに**SvelteKit**を使用し、**PostgreSQL**で裏付けられています。REST APIと34ツールを3つのトランスポートプロトコルで提供する組み込みMCPサーバーを公開し、Claude、Codex、その他のMCP互換クライアントなどのAIアシスタントにとってファーストクラスのツールプロバイダーとなっています。
 
-## なぜOpenPRなのか？
+## なぜSylvodeなのか？
 
-ほとんどのプロジェクト管理ツールは、カスタマイズが限られたクローズドソースのSaaSプラットフォームか、ガバナンス機能を欠くオープンソースの代替品です。OpenPRは異なるアプローチを取ります：
+ほとんどのプロジェクト管理ツールは、カスタマイズが限られたクローズドソースのSaaSプラットフォームか、ガバナンス機能を欠くオープンソースの代替品です。Sylvodeは異なるアプローチを取ります：
 
 - **セルフホスティングで監査可能。** プロジェクトデータはあなたのインフラに留まります。すべての機能、すべての決定記録、すべての監査ログはあなたの管理下にあります。
 - **組み込みのガバナンス。** 提案、投票、信頼スコア、拒否権、エスカレーションは後付けではなく、完全なAPIサポートを持つコアモジュールです。
-- **AI-ネイティブ。** 組み込みMCPサーバーがOpenPRをAIエージェントのツールプロバイダーにします。ボットトークン、AIタスク割り当て、Webhookコールバックにより完全自動化されたワークフローが可能です。
+- **AI-ネイティブ。** 組み込みMCPサーバーがSylvodeをAIエージェントのツールプロバイダーにします。ボットトークン、AIタスク割り当て、Webhookコールバックにより完全自動化されたワークフローが可能です。
 - **Rustのパフォーマンス。** バックエンドは最小限のリソース使用量で何千もの同時リクエストを処理します。PostgreSQLのフルテキスト検索がすべてのエンティティに対して即座の検索を実現します。
 
 ## 主要機能
@@ -78,8 +78,8 @@ graph TB
 ## クイックスタート
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -98,7 +98,7 @@ docker-compose up -d
 | セクション | 説明 |
 |---------|-------------|
 | [インストール](./getting-started/installation) | Docker Compose、ソースビルド、デプロイメントオプション |
-| [クイックスタート](./getting-started/quickstart) | 5分でOpenPRを起動 |
+| [クイックスタート](./getting-started/quickstart) | 5分でSylvodeを起動 |
 | [ワークスペース管理](./workspace/) | ワークスペース、プロジェクト、メンバーロール |
 | [イシューと追跡](./issues/) | イシュー、ワークフロー状態、スプリント、ラベル |
 | [ガバナンスセンター](./governance/) | 提案、投票、決定、信頼スコア |
@@ -112,15 +112,15 @@ docker-compose up -d
 
 | リポジトリ | 説明 |
 |------------|-------------|
-| [openpr](https://github.com/openprx/openpr) | コアプラットフォーム（このプロジェクト） |
+| [sylvode](https://github.com/openprx/sylvode) | コアプラットフォーム（このプロジェクト） |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | 外部統合のためのWebhookレシーバー |
-| [prx](https://github.com/openprx/prx) | 組み込みOpenPR MCPを持つAIアシスタントフレームワーク |
+| [prx](https://github.com/openprx/prx) | 組み込みSylvode MCPを持つAIアシスタントフレームワーク |
 | [prx-memory](https://github.com/openprx/prx-memory) | コーディングエージェント向けローカルファーストMCPメモリ |
 
 ## プロジェクト情報
 
 - **ライセンス:** MIT OR Apache-2.0
 - **言語:** Rust（2024エディション）
-- **リポジトリ:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **リポジトリ:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **最小Rustバージョン:** 1.75.0
 - **フロントエンド:** SvelteKit

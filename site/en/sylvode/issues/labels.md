@@ -1,6 +1,6 @@
 ---
 title: Labels
-description: Organize and categorize issues with color-coded labels in OpenPR. Labels can be workspace-wide or project-scoped.
+description: Organize and categorize issues with color-coded labels in Sylvode. Labels can be workspace-wide or project-scoped.
 ---
 
 # Labels

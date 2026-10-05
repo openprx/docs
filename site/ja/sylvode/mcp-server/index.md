@@ -1,11 +1,11 @@
 ---
 title: MCPサーバー
-description: "OpenPRにはHTTP、stdio、SSEトランスポートで34ツールを提供する組み込みMCPサーバーが含まれています。Claude、Codex、CursorなどのAIアシスタントをプロジェクト管理と統合。"
+description: "SylvodeにはHTTP、stdio、SSEトランスポートで34ツールを提供する組み込みMCPサーバーが含まれています。Claude、Codex、CursorなどのAIアシスタントをプロジェクト管理と統合。"
 ---
 
 # MCPサーバー
 
-OpenPRにはAIアシスタントがプロジェクト、イシュー、スプリント、ラベル、コメント、提案、ファイルを管理するための34ツールを公開する組み込みの**MCP（Model Context Protocol）サーバー**が含まれています。サーバーは3つのトランスポートプロトコルを同時にサポートします。
+SylvodeにはAIアシスタントがプロジェクト、イシュー、スプリント、ラベル、コメント、提案、ファイルを管理するための34ツールを公開する組み込みの**MCP（Model Context Protocol）サーバー**が含まれています。サーバーは3つのトランスポートプロトコルを同時にサポートします。
 
 ## トランスポートプロトコル
 
@@ -36,7 +36,7 @@ MCPクライアント設定に追加：
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -205,7 +205,7 @@ MCPサーバーは**ボットトークン**（プレフィックス`opr_`）で�
 
 ## エージェント統合
 
-コーディングエージェント向けに、OpenPRは以下を提供します：
+コーディングエージェント向けに、Sylvodeは以下を提供します：
 
 - **AGENTS.md**（`apps/mcp-server/AGENTS.md`）-- エージェント向けのワークフローパターンとツール例。
 - **スキルパッケージ**（`skills/openpr-mcp/SKILL.md`）-- ワークフローテンプレートとスクリプトを持つガバナンス付きスキル。

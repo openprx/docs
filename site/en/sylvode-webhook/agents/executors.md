@@ -279,11 +279,11 @@ When `skip_callback_state = true`, all state transitions above are suppressed �
 
 ### MCP Closed-Loop Automation
 
-When the AI agent has OpenPR MCP tools available, it can autonomously read full issue context, fix the problem, and write results back — forming a complete closed loop.
+When the AI agent has Sylvode MCP tools available, it can autonomously read full issue context, fix the problem, and write results back — forming a complete closed loop.
 
 **How it works:**
 
-1. openpr-webhook receives a bot-task webhook event
+1. sylvode-webhook receives a bot-task webhook event
 2. It builds a prompt from `prompt_template` and appends MCP instructions (default or custom)
 3. The CLI executor runs with injected `env_vars` (e.g., `OPENPR_BOT_TOKEN`)
 4. The AI agent uses MCP tools to read issue details, fix the code, post comments, and update state
@@ -317,7 +317,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 For `claude-code` executor, if the agent needs a non-global MCP configuration, specify the path:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-This adds `--mcp-config /etc/openpr-webhook/mcp-config.json` to the claude command.
+This adds `--mcp-config /etc/sylvode-webhook/mcp-config.json` to the claude command.

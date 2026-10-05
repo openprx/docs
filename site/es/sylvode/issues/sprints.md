@@ -1,6 +1,6 @@
 ---
 title: Gestión de Sprints
-description: Planifica y realiza el seguimiento del trabajo en iteraciones con tiempo limitado usando los sprints de OpenPR. Crea sprints, asigna incidencias y monitoriza el progreso.
+description: Planifica y realiza el seguimiento del trabajo en iteraciones con tiempo limitado usando los sprints de Sylvode. Crea sprints, asigna incidencias y monitoriza el progreso.
 ---
 
 # Gestión de Sprints

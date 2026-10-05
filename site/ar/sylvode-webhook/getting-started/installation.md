@@ -1,6 +1,6 @@
 ---
 title: التثبيت
-description: "بناء وتثبيت OpenPR-Webhook من المصدر. المتطلبات الأولية والاعتماديات وتشغيل الخدمة وفحص الصحة وإعداد systemd."
+description: "بناء وتثبيت Sylvode Webhook من المصدر. المتطلبات الأولية والاعتماديات وتشغيل الخدمة وفحص الصحة وإعداد systemd."
 ---
 
 # التثبيت
@@ -8,7 +8,7 @@ description: "بناء وتثبيت OpenPR-Webhook من المصدر. المتط
 ## المتطلبات الأولية
 
 - سلسلة أدوات Rust (إصدار 2024 أو أحدث)
-- نسخة OpenPR تعمل ويمكنها إرسال أحداث webhook
+- نسخة Sylvode تعمل ويمكنها إرسال أحداث webhook
 
 ## البناء من المصدر
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-الثنائي مُنتَج في `target/release/openpr-webhook`.
+الثنائي مُنتَج في `target/release/sylvode-webhook`.
 
 ## الاعتماديات
 
-OpenPR-Webhook مبني على المكتبات الأساسية التالية:
+Sylvode Webhook مبني على المكتبات الأساسية التالية:
 
 | الحزمة | الغرض |
 |--------|-------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Default: loads config.toml from the current directory
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Specify a custom config path
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## السجل
@@ -74,10 +74,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## فحص الصحة
@@ -95,12 +95,12 @@ curl http://localhost:9000/health
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

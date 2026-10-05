@@ -1,11 +1,11 @@
 ---
 title: Configuration Reference
-description: Complete reference for all OpenPR environment variables and configuration options for API, worker, MCP server, frontend, and database.
+description: Complete reference for all Sylvode environment variables and configuration options for API, worker, MCP server, frontend, and database.
 ---
 
 # Configuration Reference
 
-OpenPR is configured through environment variables. All services read from the same `.env` file when using Docker Compose, or individual environment variables when running directly.
+Sylvode is configured through environment variables. All services read from the same `.env` file when using Docker Compose, or individual environment variables when running directly.
 
 ## API Server
 
@@ -136,7 +136,7 @@ MCP_SERVER_PORT=8090
 
 ## Log Levels
 
-OpenPR uses the `tracing` crate for structured logging. Set `RUST_LOG` to control verbosity:
+Sylvode uses the `tracing` crate for structured logging. Set `RUST_LOG` to control verbosity:
 
 | Level | Description |
 |-------|-------------|

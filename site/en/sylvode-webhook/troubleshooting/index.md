@@ -8,7 +8,7 @@
 
 **Causes:**
 
-1. **Missing signature header.** The request must include either `X-Webhook-Signature` or `X-OpenPR-Signature` with the format `sha256={hex-digest}`.
+1. **Missing signature header.** The request must include `X-Webhook-Signature`, `X-Sylvode-Signature`, or the legacy `X-OpenPR-Signature` with the format `sha256={hex-digest}`.
 
 2. **Wrong secret.** The HMAC-SHA256 digest must match one of the secrets in `security.webhook_secrets`. Check that the sending side and receiving side use the same secret string.
 
@@ -18,7 +18,7 @@
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -30,9 +30,9 @@ allow_unsigned = true
 
 **Symptom:** The response is `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**Cause:** The webhook payload does not contain `bot_context.is_bot_task = true`. OpenPR-Webhook only processes events explicitly marked as bot tasks.
+**Cause:** The webhook payload does not contain `bot_context.is_bot_task = true`. Sylvode Webhook only processes events explicitly marked as bot tasks.
 
-**Fix:** Ensure the OpenPR platform is configured to include the bot context in webhook payloads:
+**Fix:** Ensure the Sylvode platform is configured to include the bot context in webhook payloads:
 
 ```json
 {
@@ -148,7 +148,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **Causes:**
 
 1. **Binary not found.** Verify the `command` path exists and is executable.
-2. **Permission denied.** The openpr-webhook process must have execute permission.
+2. **Permission denied.** The sylvode-webhook process must have execute permission.
 3. **Missing dependencies.** The CLI tool may require other programs or libraries.
 
 **Debug:**
@@ -171,7 +171,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **Enable debug logging:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **Verify signature manually:**

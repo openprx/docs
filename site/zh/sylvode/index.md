@@ -1,21 +1,21 @@
 ---
-title: OpenPR 概览
-description: OpenPR 是开源项目管理平台，内置治理中心、AI 代理集成和 MCP 支持。使用 Rust (Axum + SeaORM)、SvelteKit 和 PostgreSQL 构建。
+title: Sylvode 概览
+description: Sylvode 是开源项目管理平台，内置治理中心、AI 代理集成和 MCP 支持。使用 Rust (Axum + SeaORM)、SvelteKit 和 PostgreSQL 构建。
 ---
 
-# OpenPR
+# Sylvode
 
-**OpenPR** 是一个开源项目管理平台，专为需要透明治理、AI 辅助工作流和完全掌控项目数据的团队而设计。它将问题跟踪、Sprint 计划、看板面板和完整的治理中心——提案、投票、信任分、否决机制——整合在一个可自托管的平台中。
+**Sylvode** 是一个开源项目管理平台，专为需要透明治理、AI 辅助工作流和完全掌控项目数据的团队而设计。它将问题跟踪、Sprint 计划、看板面板和完整的治理中心——提案、投票、信任分、否决机制——整合在一个可自托管的平台中。
 
-OpenPR 后端使用 **Rust** (Axum + SeaORM) 构建，前端使用 **SvelteKit**，数据库使用 **PostgreSQL**。它提供 REST API 和内置 MCP 服务器（34 个工具，三种传输协议），使其成为 Claude、Codex 等 MCP 兼容 AI 助手的一流工具提供方。
+Sylvode 后端使用 **Rust** (Axum + SeaORM) 构建，前端使用 **SvelteKit**，数据库使用 **PostgreSQL**。它提供 REST API 和内置 MCP 服务器（34 个工具，三种传输协议），使其成为 Claude、Codex 等 MCP 兼容 AI 助手的一流工具提供方。
 
-## 为什么选择 OpenPR？
+## 为什么选择 Sylvode？
 
-大多数项目管理工具要么是定制受限的闭源 SaaS 平台，要么是缺乏治理功能的开源替代品。OpenPR 采用不同的方式：
+大多数项目管理工具要么是定制受限的闭源 SaaS 平台，要么是缺乏治理功能的开源替代品。Sylvode 采用不同的方式：
 
 - **可自托管、可审计。** 项目数据完全在你的基础设施上。每个功能、每条决策记录、每份审计日志都在你的掌控之中。
 - **治理内置。** 提案、投票、信任分、否决权和申诉机制不是事后补充——而是具有完整 API 支持的核心模块。
-- **AI 原生。** 内置 MCP 服务器将 OpenPR 变为 AI 代理的工具提供方。Bot Token、AI 任务分配和 Webhook 回调支持全自动化工作流。
+- **AI 原生。** 内置 MCP 服务器将 Sylvode 变为 AI 代理的工具提供方。Bot Token、AI 任务分配和 Webhook 回调支持全自动化工作流。
 - **Rust 高性能。** 后端以最小资源消耗处理数千并发请求。PostgreSQL 全文搜索实现跨实体即时查找。
 
 ## 核心功能
@@ -78,8 +78,8 @@ graph TB
 ## 快速开始
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -98,7 +98,7 @@ docker-compose up -d
 | 章节 | 说明 |
 |------|------|
 | [安装](./getting-started/installation) | Docker Compose、源码编译和部署选项 |
-| [快速上手](./getting-started/quickstart) | 5 分钟运行 OpenPR |
+| [快速上手](./getting-started/quickstart) | 5 分钟运行 Sylvode |
 | [工作区管理](./workspace/) | 工作区、项目和成员角色 |
 | [Issue 与跟踪](./issues/) | Issue、工作流状态、Sprint 和标签 |
 | [治理中心](./governance/) | 提案、投票、决策和信任分 |
@@ -112,15 +112,15 @@ docker-compose up -d
 
 | 仓库 | 说明 |
 |------|------|
-| [openpr](https://github.com/openprx/openpr) | 核心平台（本项目） |
+| [sylvode](https://github.com/openprx/sylvode) | 核心平台（本项目） |
 | [openpr-webhook](https://github.com/openprx/openpr-webhook) | 外部集成 Webhook 接收器 |
-| [prx](https://github.com/openprx/prx) | 内置 OpenPR MCP 的 AI 助手框架 |
+| [prx](https://github.com/openprx/prx) | 内置 Sylvode MCP 的 AI 助手框架 |
 | [prx-memory](https://github.com/openprx/prx-memory) | 编码代理的本地优先 MCP 记忆 |
 
 ## 项目信息
 
 - **许可证：** MIT OR Apache-2.0
 - **语言：** Rust（2024 版本）
-- **仓库：** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **仓库：** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
 - **最低 Rust 版本：** 1.75.0
 - **前端：** SvelteKit

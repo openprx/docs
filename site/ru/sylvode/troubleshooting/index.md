@@ -1,11 +1,11 @@
 ---
 title: Устранение неполадок
-description: "Решения распространённых проблем OpenPR, включая подключение к базе данных, ошибки аутентификации, проблемы Docker и конфигурацию MCP-сервера."
+description: "Решения распространённых проблем Sylvode, включая подключение к базе данных, ошибки аутентификации, проблемы Docker и конфигурацию MCP-сервера."
 ---
 
 # Устранение неполадок
 
-Эта страница охватывает распространённые проблемы и их решения при работе с OpenPR.
+Эта страница охватывает распространённые проблемы и их решения при работе с Sylvode.
 
 ## Подключение к базе данных
 
@@ -86,7 +86,7 @@ docker exec -it openpr-postgres psql -U openpr -d openpr \
 **Решение**: Всегда используйте `--network=host` при сборке образов с Podman:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### Фронтенд показывает "502 Bad Gateway"
@@ -96,7 +96,7 @@ sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt 
 **Решение**: Проверьте, что:
 1. Контейнер API запущен: `docker-compose ps`
 2. Проверка работоспособности API проходит: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. Оба контейнера находятся в одной сети: `docker network inspect openpr_openpr-network`
+3. Оба контейнера находятся в одной сети: `docker network inspect sylvode_openpr-network`
 
 ### Конфликты портов
 
@@ -136,7 +136,7 @@ docker exec openpr-mcp-server env | grep OPENPR
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ API-сервер обрабатывает загрузку файлов в па�
 
 Если ваша проблема не описана здесь:
 
-1. Проверьте [GitHub Issues](https://github.com/openprx/openpr/issues) на наличие известных проблем.
+1. Проверьте [GitHub Issues](https://github.com/openprx/sylvode/issues) на наличие известных проблем.
 2. Просмотрите логи API и MCP-сервера на наличие сообщений об ошибках.
 3. Откройте новый issue с логами ошибок, деталями окружения и шагами воспроизведения.

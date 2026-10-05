@@ -1,11 +1,11 @@
 ---
 title: Référence des points de terminaison API
-description: "Référence complète de tous les points de terminaison de l'API REST OpenPR incluant l'authentification, les projets, les problèmes, la gouvernance, l'IA et les opérations d'administration."
+description: "Référence complète de tous les points de terminaison de l'API REST Sylvode incluant l'authentification, les projets, les problèmes, la gouvernance, l'IA et les opérations d'administration."
 ---
 
 # Référence des points de terminaison API
 
-Cette page fournit une référence complète de tous les points de terminaison de l'API REST OpenPR. Tous les points de terminaison nécessitent une authentification sauf indication contraire.
+Cette page fournit une référence complète de tous les points de terminaison de l'API REST Sylvode. Tous les points de terminaison nécessitent une authentification sauf indication contraire.
 
 ## Authentification
 

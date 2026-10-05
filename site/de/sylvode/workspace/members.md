@@ -1,11 +1,11 @@
 ---
 title: Mitglieder & Berechtigungen
-description: "Arbeitsbereichsmitglieder, Rollen und Bot-Tokens in OpenPR verwalten. Rollenbasierte Zugangskontrolle mit Owner-, Admin- und Mitglieder-Ebenen."
+description: "Arbeitsbereichsmitglieder, Rollen und Bot-Tokens in Sylvode verwalten. Rollenbasierte Zugangskontrolle mit Owner-, Admin- und Mitglieder-Ebenen."
 ---
 
 # Mitglieder & Berechtigungen
 
-OpenPR verwendet rollenbasierte Zugangskontrolle (RBAC), die auf Arbeitsbereiche beschränkt ist. Jedes Arbeitsbereichsmitglied hat eine Rolle, die seine Berechtigungen bestimmt.
+Sylvode verwendet rollenbasierte Zugangskontrolle (RBAC), die auf Arbeitsbereiche beschränkt ist. Jedes Arbeitsbereichsmitglied hat eine Rolle, die seine Berechtigungen bestimmt.
 
 ## Rollen
 
@@ -23,7 +23,7 @@ Zu **Arbeitsbereich-Einstellungen** > **Mitglieder** > **Einladen** navigieren:
 2. Eine Rolle auswählen (Owner, Admin oder Mitglied).
 3. Auf **Einladen** klicken.
 
-Der eingeladene Benutzer muss ein OpenPR-Konto haben. Falls nicht, muss er sich zuerst registrieren.
+Der eingeladene Benutzer muss ein Sylvode-Konto haben. Falls nicht, muss er sich zuerst registrieren.
 
 ## Mitglieder verwalten
 
@@ -34,7 +34,7 @@ Aus der Mitgliederliste können Sie:
 
 ## Benutzertypen
 
-OpenPR unterstützt zwei Entity-Typen:
+Sylvode unterstützt zwei Entity-Typen:
 
 | Typ | Beschreibung | Erstellt von |
 |-----|-------------|-------------|

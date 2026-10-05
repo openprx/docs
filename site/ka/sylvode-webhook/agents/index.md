@@ -1,11 +1,11 @@
 ---
 title: Agent-ის ტიპები
-description: OpenPR-Webhook-ის 5 agent-ის ტიპი -- openclaw, openprx, webhook, custom და cli -- მათი გამოყენების შემთხვევებით, შაბლონებითა და მარშრუტიზაციის ლოგიკით.
+description: Sylvode Webhook-ის 5 agent-ის ტიპი -- openclaw, openprx, webhook, custom და cli -- მათი გამოყენების შემთხვევებით, შაბლონებითა და მარშრუტიზაციის ლოგიკით.
 ---
 
 # Agent-ის ტიპები
 
-Agent-ები OpenPR-Webhook-ის ძირითადი dispatch ერთეულებია. თითოეული agent განსაზღვრავს, თუ როგორ დამუშავდეს შესაბამისი webhook მოვლენა. შეგიძლიათ კონფიგურირება მოახდინოთ მრავალი agent-ის ერთ განასახებაში, და მოვლენები გადაეცემა შესაბამის agent-ს payload-ში `bot_context`-ის საფუძველზე.
+Agent-ები Sylvode Webhook-ის ძირითადი dispatch ერთეულებია. თითოეული agent განსაზღვრავს, თუ როგორ დამუშავდეს შესაბამისი webhook მოვლენა. შეგიძლიათ კონფიგურირება მოახდინოთ მრავალი agent-ის ერთ განასახებაში, და მოვლენები გადაეცემა შესაბამის agent-ს payload-ში `bot_context`-ის საფუძველზე.
 
 ## მიმოხილვა
 
@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-ამ კონფიგურაციაში OpenPR-ს შეუძლია სხვადასხვა მოვლენები სხვადასხვა agent-ებზე გადაამისამართოს webhook payload-ში `bot_name` ველის დაყენებით.
+ამ კონფიგურაციაში Sylvode-ს შეუძლია სხვადასხვა მოვლენები სხვადასხვა agent-ებზე გადაამისამართოს webhook payload-ში `bot_name` ველის დაყენებით.
 
 ## შემდეგი ნაბიჯები
 

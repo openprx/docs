@@ -1,11 +1,11 @@
 ---
 title: Referencia de Configuración
-description: "Esquema TOML completo de OpenPR-Webhook incluyendo servidor, seguridad, indicadores de características, runtime, túnel y agentes."
+description: "Esquema TOML completo de Sylvode Webhook incluyendo servidor, seguridad, indicadores de características, runtime, túnel y agentes."
 ---
 
 # Referencia de Configuración
 
-OpenPR-Webhook usa un único archivo de configuración TOML. Por defecto, busca `config.toml` en el directorio actual. Puedes especificar una ruta personalizada como primer argumento de línea de comandos.
+Sylvode Webhook usa un único archivo de configuración TOML. Por defecto, busca `config.toml` en el directorio actual. Puedes especificar una ruta personalizada como primer argumento de línea de comandos.
 
 ## Esquema Completo
 
@@ -142,9 +142,10 @@ skip_callback_state = false               # Establece true cuando la IA gestiona
 | `webhook_secrets` | Array de strings | No | `[]` | Lista de secretos HMAC-SHA256 válidos para verificación entrante. Múltiples secretos soportan la rotación de claves. |
 | `allow_unsigned` | Boolean | No | `false` | Aceptar solicitudes sin firmar sin verificación de firma. **No recomendado para producción.** |
 
-**La verificación de firma** comprueba dos encabezados en orden:
+**La verificación de firma** comprueba tres encabezados en orden:
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (nombre heredado, aceptado durante toda la serie 1.x)
 
 El valor del encabezado debe estar en el formato `sha256={hex-digest}`. El servicio prueba cada secreto en `webhook_secrets` hasta encontrar uno que coincida.
 
@@ -187,7 +188,7 @@ Los agentes CLI soportan inyección de variables de entorno personalizadas media
 
 | Variable | Descripción |
 |----------|-------------|
-| `OPENPR_API_URL` | URL base de la API de OpenPR (usada por el servidor MCP) |
+| `OPENPR_API_URL` | URL base de la API de Sylvode (usada por el servidor MCP) |
 | `OPENPR_BOT_TOKEN` | Token de autenticación del bot (prefijo `opr_`) |
 | `OPENPR_WORKSPACE_ID` | UUID del workspace de destino |
 
@@ -202,7 +203,7 @@ Establecer `OPENPR_WEBHOOK_SAFE_MODE=1` deshabilita:
 Los agentes no peligrosos (openclaw, openprx, webhook, custom) continúan funcionando normalmente. Esto permite bloquear rápidamente el servicio sin modificar el archivo de configuración.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## Configuración Mínima

@@ -1,11 +1,11 @@
 ---
 title: Référence de configuration
-description: "Référence complète de toutes les variables d'environnement et options de configuration OpenPR pour l'API, le worker, le serveur MCP, le frontend et la base de données."
+description: "Référence complète de toutes les variables d'environnement et options de configuration Sylvode pour l'API, le worker, le serveur MCP, le frontend et la base de données."
 ---
 
 # Référence de configuration
 
-OpenPR est configuré via des variables d'environnement. Tous les services lisent depuis le même fichier `.env` lors de l'utilisation de Docker Compose, ou des variables d'environnement individuelles lors d'une exécution directe.
+Sylvode est configuré via des variables d'environnement. Tous les services lisent depuis le même fichier `.env` lors de l'utilisation de Docker Compose, ou des variables d'environnement individuelles lors d'une exécution directe.
 
 ## Serveur API
 
@@ -136,7 +136,7 @@ MCP_SERVER_PORT=8090
 
 ## Niveaux de journalisation
 
-OpenPR utilise le crate `tracing` pour la journalisation structurée. Définissez `RUST_LOG` pour contrôler la verbosité :
+Sylvode utilise le crate `tracing` pour la journalisation structurée. Définissez `RUST_LOG` pour contrôler la verbosité :
 
 | Niveau | Description |
 |--------|-------------|

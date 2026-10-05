@@ -1,11 +1,11 @@
 ---
 title: API-Endpunktreferenz
-description: "Vollständige Referenz für alle OpenPR REST-API-Endpunkte einschließlich Authentifizierung, Projekte, Issues, Governance, KI und Admin-Operationen."
+description: "Vollständige Referenz für alle Sylvode REST-API-Endpunkte einschließlich Authentifizierung, Projekte, Issues, Governance, KI und Admin-Operationen."
 ---
 
 # API-Endpunktreferenz
 
-Diese Seite bietet eine vollständige Referenz für alle OpenPR REST-API-Endpunkte. Alle Endpunkte erfordern Authentifizierung, sofern nicht anders angegeben.
+Diese Seite bietet eine vollständige Referenz für alle Sylvode REST-API-Endpunkte. Alle Endpunkte erfordern Authentifizierung, sofern nicht anders angegeben.
 
 ## Authentifizierung
 

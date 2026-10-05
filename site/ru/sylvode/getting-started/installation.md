@@ -1,11 +1,11 @@
 ---
 title: Установка
-description: "Установка OpenPR с помощью Docker Compose, Podman или сборки из исходного кода с Rust и Node.js."
+description: "Установка Sylvode с помощью Docker Compose, Podman или сборки из исходного кода с Rust и Node.js."
 ---
 
 # Установка
 
-OpenPR поддерживает три метода установки. Docker Compose — самый быстрый способ получить полностью рабочий экземпляр.
+Sylvode поддерживает три метода установки. Docker Compose — самый быстрый способ получить полностью рабочий экземпляр.
 
 ::: tip Рекомендуется
 **Docker Compose** запускает все сервисы (API, фронтенд, воркер, MCP-сервер, PostgreSQL) одной командой. Не требует Rust-тулчейна или Node.js.
@@ -28,8 +28,8 @@ OpenPR поддерживает три метода установки. Docker C
 Клонируйте репозиторий и запустите все сервисы:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -83,18 +83,18 @@ MCP_SERVER_PORT=8090
 
 ## Метод 2: Podman
 
-OpenPR работает с Podman как альтернативой Docker. Ключевое отличие в том, что Podman требует `--network=host` для сборки из-за DNS-резолюции:
+Sylvode работает с Podman как альтернативой Docker. Ключевое отличие в том, что Podman требует `--network=host` для сборки из-за DNS-резолюции:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 
 # Собрать образы с доступом к сети
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t openpr_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t openpr_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t openpr_frontend frontend/
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
+sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
+sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
+sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
 
 # Запустить сервисы
 sudo podman-compose up -d
@@ -110,8 +110,8 @@ sudo podman-compose up -d
 
 ```bash
 # Предварительные требования: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 
 # Настроить
 cp .env.example .env
@@ -185,9 +185,9 @@ curl -s http://localhost:3000 | head -5
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose down -v  # -v удаляет тома (данные базы данных)
-docker rmi $(docker images 'openpr*' -q)
+docker rmi $(docker images 'sylvode*' -q)
 ```
 
 ### Сборка из исходников

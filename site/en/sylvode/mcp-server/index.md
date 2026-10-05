@@ -1,11 +1,11 @@
 ---
 title: MCP Server
-description: OpenPR includes a built-in MCP server with 34 tools across HTTP, stdio, and SSE transports. Integrate AI assistants like Claude, Codex, and Cursor with your project management.
+description: Sylvode includes a built-in MCP server with 34 tools across HTTP, stdio, and SSE transports. Integrate AI assistants like Claude, Codex, and Cursor with your project management.
 ---
 
 # MCP Server
 
-OpenPR includes a built-in **MCP (Model Context Protocol) server** that exposes 34 tools for AI assistants to manage projects, issues, sprints, labels, comments, proposals, and files. The server supports three transport protocols simultaneously.
+Sylvode includes a built-in **MCP (Model Context Protocol) server** that exposes 34 tools for AI assistants to manage projects, issues, sprints, labels, comments, proposals, and files. The server supports three transport protocols simultaneously.
 
 ## Transport Protocols
 
@@ -36,7 +36,7 @@ Add to your MCP client configuration:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -205,7 +205,7 @@ Each bot token:
 
 ## Agent Integration
 
-For coding agents, OpenPR provides:
+For coding agents, Sylvode provides:
 
 - **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- Workflow patterns and tool examples for agents.
 - **Skill Package** (`skills/openpr-mcp/SKILL.md`) -- Governed skill with workflow templates and scripts.

@@ -1,11 +1,11 @@
 ---
 title: WSS-туннель
-description: "WSS-туннель OpenPR-Webhook обеспечивает активное WebSocket-соединение с управляющим сервером для диспетчеризации задач по push-модели."
+description: "WSS-туннель Sylvode Webhook обеспечивает активное WebSocket-соединение с управляющим сервером для диспетчеризации задач по push-модели."
 ---
 
 # WSS-туннель
 
-WSS-туннель (Phase B) обеспечивает активное WebSocket-соединение от OpenPR-Webhook к управляющему серверу. Вместо ожидания входящих HTTP-webhook, туннель позволяет управляющему серверу напрямую отправлять задачи агенту через постоянное соединение.
+WSS-туннель (Phase B) обеспечивает активное WebSocket-соединение от Sylvode Webhook к управляющему серверу. Вместо ожидания входящих HTTP-webhook, туннель позволяет управляющему серверу напрямую отправлять задачи агенту через постоянное соединение.
 
 Это особенно полезно, когда webhook-сервис работает за NAT или файерволом и не может получать входящие HTTP-запросы.
 
@@ -17,7 +17,7 @@ Control Plane (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook открывает WebSocket-соединение к URL управляющего сервера
+1. Sylvode Webhook открывает WebSocket-соединение к URL управляющего сервера
 2. Аутентифицируется с помощью Bearer-токена в заголовке `Authorization`
 3. Отправляет периодические heartbeat-сообщения для поддержания соединения
 4. Получает сообщения `task.dispatch` от управляющего сервера
@@ -104,7 +104,7 @@ heartbeat_secs = 20
 ## Поток диспетчеризации задач
 
 ```
-Control Plane                    openpr-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immediate)

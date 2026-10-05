@@ -1,11 +1,11 @@
 ---
 title: エージェントタイプ
-description: "OpenPR-Webhookの5種類のエージェントタイプ：openclaw、openprx、webhook、custom、cli。設定構造、メッセージテンプレート、エージェントマッチングロジック。"
+description: "Sylvode Webhookの5種類のエージェントタイプ：openclaw、openprx、webhook、custom、cli。設定構造、メッセージテンプレート、エージェントマッチングロジック。"
 ---
 
 # エージェントタイプ
 
-エージェントはOpenPR-Webhookのコアのディスパッチユニットです。各エージェントはマッチしたWebhookイベントの処理方法を定義します。単一のデプロイメントで複数のエージェントを設定でき、イベントはWebhookペイロードの`bot_context`に基づいて適切なエージェントにルーティングされます。
+エージェントはSylvode Webhookのコアのディスパッチユニットです。各エージェントはマッチしたWebhookイベントの処理方法を定義します。単一のデプロイメントで複数のエージェントを設定でき、イベントはWebhookペイロードの`bot_context`に基づいて適切なエージェントにルーティングされます。
 
 ## 概要
 
@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-この設定では、OpenPRはWebhookペイロードの`bot_name`フィールドを設定することで異なるエージェントに異なるイベントをルーティングできます。
+この設定では、SylvodeはWebhookペイロードの`bot_name`フィールドを設定することで異なるエージェントに異なるイベントをルーティングできます。
 
 ## 次のステップ
 

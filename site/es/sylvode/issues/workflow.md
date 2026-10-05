@@ -1,13 +1,13 @@
 ---
 title: Estados del Flujo de Trabajo
-description: "Las incidencias de OpenPR siguen un flujo de trabajo personalizable. Aprende sobre los estados predeterminados, flujos de trabajo personalizados, el sistema de resolución de 3 niveles y la integración con el tablero kanban."
+description: "Las incidencias de Sylvode siguen un flujo de trabajo personalizable. Aprende sobre los estados predeterminados, flujos de trabajo personalizados, el sistema de resolución de 3 niveles y la integración con el tablero kanban."
 ---
 
 # Estados del Flujo de Trabajo
 
-Cada incidencia en OpenPR tiene un **estado** que representa su posición en el flujo de trabajo. Las columnas del tablero kanban se mapean directamente a estos estados.
+Cada incidencia en Sylvode tiene un **estado** que representa su posición en el flujo de trabajo. Las columnas del tablero kanban se mapean directamente a estos estados.
 
-OpenPR viene con cuatro estados predeterminados, pero soporta **estados de flujo de trabajo completamente personalizados** a través de un sistema de resolución de 3 niveles. Puedes definir diferentes flujos de trabajo por proyecto, por espacio de trabajo, o depender de los valores predeterminados del sistema.
+Sylvode viene con cuatro estados predeterminados, pero soporta **estados de flujo de trabajo completamente personalizados** a través de un sistema de resolución de 3 niveles. Puedes definir diferentes flujos de trabajo por proyecto, por espacio de trabajo, o depender de los valores predeterminados del sistema.
 
 ## Estados Predeterminados
 
@@ -33,7 +33,7 @@ Estos son los estados integrados con los que comienza cada nuevo espacio de trab
 
 ## Transiciones de Estado
 
-OpenPR permite transiciones de estado flexibles. No hay restricciones forzadas -- cualquier estado puede transicionar a cualquier otro estado. Los patrones comunes incluyen:
+Sylvode permite transiciones de estado flexibles. No hay restricciones forzadas -- cualquier estado puede transicionar a cualquier otro estado. Los patrones comunes incluyen:
 
 | Transición | Desencadenante | Ejemplo |
 |-----------|----------------|---------|
@@ -46,7 +46,7 @@ OpenPR permite transiciones de estado flexibles. No hay restricciones forzadas -
 
 ## Flujos de Trabajo Personalizados
 
-OpenPR soporta estados de flujo de trabajo personalizados a través de un sistema de **resolución de 3 niveles**. Cuando la API valida un estado para un elemento de trabajo, resuelve el flujo de trabajo efectivo verificando tres niveles en orden:
+Sylvode soporta estados de flujo de trabajo personalizados a través de un sistema de **resolución de 3 niveles**. Cuando la API valida un estado para un elemento de trabajo, resuelve el flujo de trabajo efectivo verificando tres niveles en orden:
 
 ```
 Flujo de trabajo del proyecto  >  Flujo de trabajo del espacio de trabajo  >  Valores predeterminados del sistema

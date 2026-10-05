@@ -1,6 +1,6 @@
 ---
 title: Labels
-description: "Issues mit farbcodierten Labels in OpenPR organisieren und kategorisieren. Labels können arbeitsbereichsweit oder projektbezogen sein."
+description: "Issues mit farbcodierten Labels in Sylvode organisieren und kategorisieren. Labels können arbeitsbereichsweit oder projektbezogen sein."
 ---
 
 # Labels

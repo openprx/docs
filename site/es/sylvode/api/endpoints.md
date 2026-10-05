@@ -1,11 +1,11 @@
 ---
 title: Referencia de Endpoints de API
-description: Referencia completa de todos los endpoints de la API REST de OpenPR incluyendo autenticación, proyectos, incidencias, gobernanza, IA y operaciones de administración.
+description: Referencia completa de todos los endpoints de la API REST de Sylvode incluyendo autenticación, proyectos, incidencias, gobernanza, IA y operaciones de administración.
 ---
 
 # Referencia de Endpoints de API
 
-Esta página proporciona una referencia completa de todos los endpoints de la API REST de OpenPR. Todos los endpoints requieren autenticación a menos que se indique lo contrario.
+Esta página proporciona una referencia completa de todos los endpoints de la API REST de Sylvode. Todos los endpoints requieren autenticación a menos que se indique lo contrario.
 
 ## Autenticación
 

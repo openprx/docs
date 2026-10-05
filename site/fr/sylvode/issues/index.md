@@ -1,11 +1,11 @@
 ---
 title: Problèmes & Suivi
-description: "Les problèmes OpenPR sont l'unité de travail principale. Suivez les tâches, bugs et fonctionnalités avec des états, priorités, responsables, étiquettes et commentaires."
+description: "Les problèmes Sylvode sont l'unité de travail principale. Suivez les tâches, bugs et fonctionnalités avec des états, priorités, responsables, étiquettes et commentaires."
 ---
 
 # Problèmes & Suivi
 
-Les problèmes (également appelés éléments de travail) sont l'unité de travail principale dans OpenPR. Ils représentent des tâches, bugs, fonctionnalités ou tout travail traçable dans un projet.
+Les problèmes (également appelés éléments de travail) sont l'unité de travail principale dans Sylvode. Ils représentent des tâches, bugs, fonctionnalités ou tout travail traçable dans un projet.
 
 ## Champs d'un problème
 
@@ -128,7 +128,7 @@ Types de fichiers pris en charge : images (PNG, JPG, GIF, WebP), documents (PDF,
 
 ## Recherche
 
-OpenPR fournit une recherche plein texte sur tous les problèmes, commentaires et propositions via PostgreSQL FTS :
+Sylvode fournit une recherche plein texte sur tous les problèmes, commentaires et propositions via PostgreSQL FTS :
 
 ```bash
 # Recherche via l'API

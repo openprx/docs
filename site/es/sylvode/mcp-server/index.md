@@ -1,11 +1,11 @@
 ---
 title: Servidor MCP
-description: "OpenPR incluye un servidor MCP integrado con 34 herramientas en transportes HTTP, stdio y SSE. Integra asistentes de IA como Claude, Codex y Cursor con tu gestión de proyectos."
+description: "Sylvode incluye un servidor MCP integrado con 34 herramientas en transportes HTTP, stdio y SSE. Integra asistentes de IA como Claude, Codex y Cursor con tu gestión de proyectos."
 ---
 
 # Servidor MCP
 
-OpenPR incluye un **servidor MCP (Model Context Protocol)** integrado que expone 34 herramientas para que los asistentes de IA gestionen proyectos, incidencias, sprints, etiquetas, comentarios, propuestas y archivos. El servidor soporta tres protocolos de transporte simultáneamente.
+Sylvode incluye un **servidor MCP (Model Context Protocol)** integrado que expone 34 herramientas para que los asistentes de IA gestionen proyectos, incidencias, sprints, etiquetas, comentarios, propuestas y archivos. El servidor soporta tres protocolos de transporte simultáneamente.
 
 ## Protocolos de Transporte
 
@@ -36,7 +36,7 @@ Añade a la configuración de tu cliente MCP:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -205,7 +205,7 @@ Cada token de bot:
 
 ## Integración con Agentes
 
-Para agentes de codificación, OpenPR proporciona:
+Para agentes de codificación, Sylvode proporciona:
 
 - **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- Patrones de flujo de trabajo y ejemplos de herramientas para agentes.
 - **Paquete de Habilidades** (`skills/openpr-mcp/SKILL.md`) -- Habilidad gobernada con plantillas de flujo de trabajo y scripts.

@@ -1,17 +1,17 @@
 ---
 title: Docker-развёртывание
-description: "Развертывайте OpenPR с Docker Compose или Podman. Включает конфигурацию сервисов, сеть, тома и проверки работоспособности."
+description: "Развертывайте Sylvode с Docker Compose или Podman. Включает конфигурацию сервисов, сеть, тома и проверки работоспособности."
 ---
 
 # Docker-развёртывание
 
-OpenPR предоставляет `docker-compose.yml`, который запускает все необходимые сервисы одной командой.
+Sylvode предоставляет `docker-compose.yml`, который запускает все необходимые сервисы одной командой.
 
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Отредактируйте .env с продакшен-значениями
 docker-compose up -d
@@ -192,7 +192,7 @@ docker exec -it openpr-postgres psql -U openpr -d openpr
 
 1. Сборка с `--network=host` для доступа к DNS:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. Nginx фронтенда использует `10.89.0.1` как DNS-резолвер (по умолчанию Podman) вместо `127.0.0.11` (по умолчанию Docker).

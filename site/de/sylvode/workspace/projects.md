@@ -1,6 +1,6 @@
 ---
 title: Projektverwaltung
-description: "Projekte organisieren Issues, Sprints und Labels innerhalb eines Arbeitsbereichs. Erfahren Sie, wie Sie Projekte in OpenPR erstellen und verwalten."
+description: "Projekte organisieren Issues, Sprints und Labels innerhalb eines Arbeitsbereichs. Erfahren Sie, wie Sie Projekte in Sylvode erstellen und verwalten."
 ---
 
 # Projektverwaltung

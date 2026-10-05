@@ -1,11 +1,11 @@
 ---
 title: WSS 터널
-description: "OpenPR-Webhook WSS 터널(Phase B). NAT/방화벽 환경에서 컨트롤 플레인으로부터 태스크를 푸시 방식으로 수신하는 WebSocket 연결."
+description: "Sylvode Webhook WSS 터널(Phase B). NAT/방화벽 환경에서 컨트롤 플레인으로부터 태스크를 푸시 방식으로 수신하는 WebSocket 연결."
 ---
 
 # WSS 터널
 
-WSS 터널(Phase B)은 OpenPR-Webhook에서 컨트롤 플레인 서버로의 능동적인 WebSocket 연결을 제공합니다. 인바운드 HTTP 웹훅을 기다리는 대신, 터널을 통해 컨트롤 플레인이 영구적인 연결을 통해 에이전트에게 직접 태스크를 푸시할 수 있습니다.
+WSS 터널(Phase B)은 Sylvode Webhook에서 컨트롤 플레인 서버로의 능동적인 WebSocket 연결을 제공합니다. 인바운드 HTTP 웹훅을 기다리는 대신, 터널을 통해 컨트롤 플레인이 영구적인 연결을 통해 에이전트에게 직접 태스크를 푸시할 수 있습니다.
 
 이는 웹훅 서비스가 NAT 또는 방화벽 뒤에서 실행되어 인바운드 HTTP 요청을 받을 수 없을 때 특히 유용합니다.
 
@@ -17,7 +17,7 @@ Control Plane (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook은 컨트롤 플레인 URL로 WebSocket 연결을 엽니다
+1. Sylvode Webhook은 컨트롤 플레인 URL로 WebSocket 연결을 엽니다
 2. `Authorization` 헤더의 Bearer 토큰을 사용하여 인증합니다
 3. 연결을 유지하기 위해 주기적인 하트비트 메시지를 전송합니다
 4. 컨트롤 플레인으로부터 `task.dispatch` 메시지를 수신합니다
@@ -104,7 +104,7 @@ heartbeat_secs = 20
 ## 태스크 디스패치 흐름
 
 ```
-Control Plane                    openpr-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immediate)

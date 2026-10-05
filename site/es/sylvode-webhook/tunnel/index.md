@@ -1,11 +1,11 @@
 ---
 title: Túnel WSS
-description: "El Túnel WSS proporciona una conexión WebSocket activa desde OpenPR-Webhook a un plano de control para despacho de tareas basado en push a través de NAT y firewalls."
+description: "El Túnel WSS proporciona una conexión WebSocket activa desde Sylvode Webhook a un plano de control para despacho de tareas basado en push a través de NAT y firewalls."
 ---
 
 # Túnel WSS
 
-El Túnel WSS (Fase B) proporciona una conexión WebSocket activa desde OpenPR-Webhook a un servidor de plano de control. En lugar de esperar webhooks HTTP entrantes, el túnel permite que el plano de control empuje tareas directamente al agente a través de una conexión persistente.
+El Túnel WSS (Fase B) proporciona una conexión WebSocket activa desde Sylvode Webhook a un servidor de plano de control. En lugar de esperar webhooks HTTP entrantes, el túnel permite que el plano de control empuje tareas directamente al agente a través de una conexión persistente.
 
 Esto es particularmente útil cuando el servicio webhook se ejecuta detrás de un NAT o firewall y no puede recibir solicitudes HTTP entrantes.
 
@@ -17,7 +17,7 @@ Plano de Control (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   cliente túnel   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Plano de Control (wss://...)
   Agente CLI (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook abre una conexión WebSocket al URL del plano de control
+1. Sylvode Webhook abre una conexión WebSocket al URL del plano de control
 2. Se autentica usando un token Bearer en el encabezado `Authorization`
 3. Envía mensajes periódicos de heartbeat para mantener la conexión activa
 4. Recibe mensajes `task.dispatch` del plano de control
@@ -104,7 +104,7 @@ Todos los mensajes del túnel usan un envelope estándar:
 ## Flujo de Despacho de Tareas
 
 ```
-Plano de Control                    openpr-webhook
+Plano de Control                    sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (inmediato)

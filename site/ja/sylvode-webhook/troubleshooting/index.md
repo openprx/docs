@@ -1,6 +1,6 @@
 ---
 title: トラブルシューティング
-description: "OpenPR-Webhookの一般的な問題：401エラー、ボットタスクフィルタリング、エージェントマッチング、CLIエージェント、トンネル接続、コールバック失敗の解決策。"
+description: "Sylvode Webhookの一般的な問題：401エラー、ボットタスクフィルタリング、エージェントマッチング、CLIエージェント、トンネル接続、コールバック失敗の解決策。"
 ---
 
 # トラブルシューティング
@@ -13,7 +13,7 @@ description: "OpenPR-Webhookの一般的な問題：401エラー、ボットタ�
 
 **原因：**
 
-1. **署名ヘッダーがない。** リクエストに`X-Webhook-Signature`または`X-OpenPR-Signature`を`sha256={hex-digest}`フォーマットで含める必要があります。
+1. **署名ヘッダーがない。** リクエストに`X-Webhook-Signature`、`X-Sylvode-Signature`、または旧名称の`X-OpenPR-Signature`を`sha256={hex-digest}`フォーマットで含める必要があります。
 
 2. **間違ったシークレット。** HMAC-SHA256ダイジェストは`security.webhook_secrets`のシークレットの1つと一致する必要があります。送信側と受信側が同じシークレット文字列を使用していることを確認してください。
 
@@ -23,7 +23,7 @@ description: "OpenPR-Webhookの一般的な問題：401エラー、ボットタ�
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **症状：** レスポンスが`{"status": "ignored", "reason": "not_bot_task"}`。
 
-**原因：** WebhookペイロードにBE`bot_context.is_bot_task = true`が含まれていません。OpenPR-Webhookはボットタスクとして明示的にマークされたイベントのみを処理します。
+**原因：** WebhookペイロードにBE`bot_context.is_bot_task = true`が含まれていません。Sylvode Webhookはボットタスクとして明示的にマークされたイベントのみを処理します。
 
-**修正：** OpenPRプラットフォームがWebhookペイロードにボットコンテキストを含めるように設定されていることを確認してください：
+**修正：** SylvodeプラットフォームがWebhookペイロードにボットコンテキストを含めるように設定されていることを確認してください：
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **原因：**
 
 1. **バイナリが見つからない。** `command`パスが存在して実行可能であることを確認。
-2. **権限が拒否された。** openpr-webhookプロセスに実行権限が必要。
+2. **権限が拒否された。** sylvode-webhookプロセスに実行権限が必要。
 3. **依存関係の欠如。** CLIツールに他のプログラムやライブラリが必要な場合がある。
 
 **デバッグ：**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **デバッグログを有効化：**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **署名を手動で確認：**

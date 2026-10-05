@@ -1,11 +1,11 @@
 ---
 title: Vertrauenspunkte
-description: "Das Vertrauenspunktsystem von OpenPR verfolgt die Reputation pro Benutzer basierend auf Beteiligung, Entscheidungsqualität und Team-Feedback. Vertrauenspunkte beeinflussen das Abstimmungsgewicht."
+description: "Das Vertrauenspunktsystem von Sylvode verfolgt die Reputation pro Benutzer basierend auf Beteiligung, Entscheidungsqualität und Team-Feedback. Vertrauenspunkte beeinflussen das Abstimmungsgewicht."
 ---
 
 # Vertrauenspunkte
 
-Vertrauenspunkte sind eine Reputationsmetrik pro Benutzer in OpenPR, die Beteiligungsqualität und Entscheidungsfindungsgeschichte verfolgt. Wenn gewichtete Abstimmung aktiviert ist, beeinflussen Vertrauenspunkte direkt die Abstimmungsmacht.
+Vertrauenspunkte sind eine Reputationsmetrik pro Benutzer in Sylvode, die Beteiligungsqualität und Entscheidungsfindungsgeschichte verfolgt. Wenn gewichtete Abstimmung aktiviert ist, beeinflussen Vertrauenspunkte direkt die Abstimmungsmacht.
 
 ## Wie Vertrauenspunkte funktionieren
 

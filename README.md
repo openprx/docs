@@ -9,7 +9,7 @@ Official documentation for the [OpenPRX](https://github.com/openprx) ecosystem.
 | Product | Path | Status |
 |---------|------|--------|
 | PRX | `/prx/` | In progress |
-| OpenPR | `/openpr/` | Planned |
+| Sylvode | `/sylvode/` | Planned |
 | PRX-SD | `/prx-sd/` | Planned |
 | PRX-WAF | `/prx-waf/` | Planned |
 | Fenfa | `/fenfa/` | Planned |

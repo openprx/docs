@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: OpenPR-Webhook-ის მიმოხილვა -- HMAC-SHA256 სიგ-ვალ, ბოტ-ამოც-ფილ, 5 აგ/exec-ტიპი, შ-შ, სტ-გ, WSS Tunnel.
+title: Sylvode Webhook
+description: Sylvode Webhook-ის მიმოხილვა -- HMAC-SHA256 სიგ-ვალ, ბოტ-ამოც-ფილ, 5 აგ/exec-ტიპი, შ-შ, სტ-გ, WSS Tunnel.
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook [OpenPR](https://github.com/openprx/openpr)-ის webhook-მოვლ-გამომ-სერვ. ის OpenPR-პლ-დან webhook-მოვლ-ებს იღ, ბოტ-კ-ის-ის-ების-ფ-ებ-ად ფ-ილ და ამ-ის-ს ერ-ვ-ე კ-ებ-ად ამ-ად გა-ებ.
+Sylvode Webhook [Sylvode](https://github.com/openprx/sylvode)-ის webhook-მოვლ-გამომ-სერვ. ის Sylvode-პლ-დან webhook-მოვლ-ებს იღ, ბოტ-კ-ის-ის-ების-ფ-ებ-ად ფ-ილ და ამ-ის-ს ერ-ვ-ე კ-ებ-ად ამ-ად გა-ებ.
 
 ## რას აკეთებს
 
-OpenPR-ში მოვლ-ის შ (მ, issue-ი შ-ი ან განახ), პლ-ა ამ სერვ-ს webhook POST-მ-ს გ. OpenPR-Webhook შ:
+Sylvode-ში მოვლ-ის შ (მ, issue-ი შ-ი ან განახ), პლ-ა ამ სერვ-ს webhook POST-მ-ს გ. Sylvode Webhook შ:
 
 1. **მ-ს ვ-ებ** HMAC-SHA256 სიგ-ვ-ის-ის გ
 2. **მ-ებ-ს ფ** -- მხოლოდ `bot_context.is_bot_task = true`-ის-ის-ი-ები ამ
@@ -19,12 +19,12 @@ OpenPR-ში მოვლ-ის შ (მ, issue-ი შ-ი ან გან�
 ## არქიტექტ-მიმოხ
 
 ```
-OpenPR Platform
+Sylvode Platform
     |
     | POST /webhook (HMAC-SHA256 signed)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Signature verify  |
 | Event filter      |
@@ -45,7 +45,7 @@ OpenPR Platform
 - **შ-შ** ველ-ს-ი-ა-ი ს-ა-ა შ
 - **სტ-გ** -- issue-სტ-ი-ის-ს-ის, წ-ი ან ვ-ის-ი ა-ი
 - **WSS Tunnel** (ფ. B) -- კ-პლ-ს-ი-ა-ა WebSocket-კ push-ის-ი-ის-ს
-- **MCP closed-loop ავტომატიზაცია** -- AI agent-ები კითხულობენ issue-ს სრულ კონტექსტს და შედეგებს OpenPR MCP ინსტრუმენტებით წერენ უკან
+- **MCP closed-loop ავტომატიზაცია** -- AI agent-ები კითხულობენ issue-ს სრულ კონტექსტს და შედეგებს Sylvode MCP ინსტრუმენტებით წერენ უკან
 - **Agent-ზე ინდივიდუალური გარემოს ცვლადები** -- `OPENPR_BOT_TOKEN`, `OPENPR_API_URL` და ა.შ. ინექცია თითოეული agent-ისთვის ცალ-ცალკე
 - **უ-პ ნ-ხ** -- სახ-ი ფ (tunnel, cli, callback) ნ-ი ა OFF, ფ-ი ს-ი
 

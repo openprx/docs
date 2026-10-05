@@ -1,11 +1,11 @@
 ---
 title: Agenten-Typen
-description: "Die 5 Agenten-Typen in OpenPR-Webhook: openclaw, openprx, webhook, custom und cli. Konfiguration, Nachrichtenvorlagen und Abgleichlogik."
+description: "Die 5 Agenten-Typen in Sylvode Webhook: openclaw, openprx, webhook, custom und cli. Konfiguration, Nachrichtenvorlagen und Abgleichlogik."
 ---
 
 # Agenten-Typen
 
-Agenten sind die zentralen Verteilungseinheiten in OpenPR-Webhook. Jeder Agent definiert, wie ein übereinstimmendes Webhook-Event behandelt wird. In einer einzelnen Bereitstellung können mehrere Agenten konfiguriert werden, und Events werden basierend auf dem `bot_context` in der Webhook-Nutzlast an den entsprechenden Agenten weitergeleitet.
+Agenten sind die zentralen Verteilungseinheiten in Sylvode Webhook. Jeder Agent definiert, wie ein übereinstimmendes Webhook-Event behandelt wird. In einer einzelnen Bereitstellung können mehrere Agenten konfiguriert werden, und Events werden basierend auf dem `bot_context` in der Webhook-Nutzlast an den entsprechenden Agenten weitergeleitet.
 
 ## Übersicht
 
@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-In diesem Setup kann OpenPR verschiedene Events an verschiedene Agenten weiterleiten, indem das Feld `bot_name` in der Webhook-Nutzlast gesetzt wird.
+In diesem Setup kann Sylvode verschiedene Events an verschiedene Agenten weiterleiten, indem das Feld `bot_name` in der Webhook-Nutzlast gesetzt wird.
 
 ## Nächste Schritte
 

@@ -1,6 +1,6 @@
 ---
 title: Project Management
-description: Projects organize issues, sprints, and labels within a workspace. Learn how to create and manage projects in OpenPR.
+description: Projects organize issues, sprints, and labels within a workspace. Learn how to create and manage projects in Sylvode.
 ---
 
 # Project Management

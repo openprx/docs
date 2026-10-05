@@ -1,6 +1,6 @@
 ---
 title: Устранение неполадок
-description: "Решения распространённых проблем OpenPR-Webhook: 401 ошибки, фильтрация событий, проблемы агентов, сбои туннеля и диагностика."
+description: "Решения распространённых проблем Sylvode Webhook: 401 ошибки, фильтрация событий, проблемы агентов, сбои туннеля и диагностика."
 ---
 
 # Устранение неполадок
@@ -13,7 +13,7 @@ description: "Решения распространённых проблем Ope
 
 **Причины:**
 
-1. **Отсутствует заголовок подписи.** Запрос должен включать `X-Webhook-Signature` или `X-OpenPR-Signature` в формате `sha256={hex-digest}`.
+1. **Отсутствует заголовок подписи.** Запрос должен включать `X-Webhook-Signature`, `X-Sylvode-Signature` или устаревший `X-OpenPR-Signature` в формате `sha256={hex-digest}`.
 
 2. **Неверный секрет.** Дайджест HMAC-SHA256 должен совпадать с одним из секретов в `security.webhook_secrets`. Убедитесь, что отправляющая и принимающая стороны используют одну и ту же строку секрета.
 
@@ -23,7 +23,7 @@ description: "Решения распространённых проблем Ope
 
 ```bash
 # Включить debug-логирование
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Временно разрешить неподписанные запросы для тестирования
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **Симптом:** Ответ `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**Причина:** Webhook-payload не содержит `bot_context.is_bot_task = true`. OpenPR-Webhook обрабатывает только события, явно помеченные как bot-задачи.
+**Причина:** Webhook-payload не содержит `bot_context.is_bot_task = true`. Sylvode Webhook обрабатывает только события, явно помеченные как bot-задачи.
 
-**Исправление:** Убедитесь, что платформа OpenPR настроена на включение bot-контекста в webhook-payload:
+**Исправление:** Убедитесь, что платформа Sylvode настроена на включение bot-контекста в webhook-payload:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Макс. backoff
 **Причины:**
 
 1. **Бинарный файл не найден.** Убедитесь, что путь `command` существует и является исполняемым.
-2. **Отказано в доступе.** Процесс openpr-webhook должен иметь права на выполнение.
+2. **Отказано в доступе.** Процесс sylvode-webhook должен иметь права на выполнение.
 3. **Отсутствуют зависимости.** CLI-инструмент может требовать других программ или библиотек.
 
 **Отладка:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Макс. backoff
 
 3. **Включите debug-логирование:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **Проверьте подпись вручную:**

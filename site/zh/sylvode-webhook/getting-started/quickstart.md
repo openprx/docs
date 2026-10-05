@@ -31,7 +31,7 @@ url = "https://httpbin.org/post"
 ## 第二步：启动服务
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 你应当看到以下输出：

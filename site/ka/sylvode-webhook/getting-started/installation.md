@@ -1,6 +1,6 @@
 ---
 title: ინსტალაცია
-description: OpenPR-Webhook-ის ინსტალაცია source-დან Rust toolchain-ის გამოყენებით.
+description: Sylvode Webhook-ის ინსტალაცია source-დან Rust toolchain-ის გამოყენებით.
 ---
 
 # ინსტალაცია
@@ -8,7 +8,7 @@ description: OpenPR-Webhook-ის ინსტალაცია source-და�
 ## წინაპირობები
 
 - Rust-ინსტ-ჯ (edition 2024 ან უახლ)
-- მ-OpenPR-ინს, webhook-მ-ებ-ის-ა
+- მ-Sylvode-ინს, webhook-მ-ებ-ის-ა
 
 ## Source-დან Build
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-ბ-ი `target/release/openpr-webhook`-ში.
+ბ-ი `target/release/sylvode-webhook`-ში.
 
 ## დამ-ები
 
-OpenPR-Webhook შ ძ ბ-ებ-ზე:
+Sylvode Webhook შ ძ ბ-ებ-ზე:
 
 | Crate | მ |
 |-------|---------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Default: loads config.toml from the current directory
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Specify a custom config path
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## ლ-ი
@@ -74,10 +74,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## ჯ-შ
@@ -95,12 +95,12 @@ Linux-ი-ა წარ-ი-ები-ა:
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

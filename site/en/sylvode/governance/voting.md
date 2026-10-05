@@ -1,11 +1,11 @@
 ---
 title: Voting & Decisions
-description: OpenPR's voting system supports weighted voting, configurable quorum, approval thresholds, and immutable decision records.
+description: Sylvode's voting system supports weighted voting, configurable quorum, approval thresholds, and immutable decision records.
 ---
 
 # Voting & Decisions
 
-The voting system in OpenPR determines the outcome of governance proposals. It supports weighted voting, configurable quorum requirements, and approval thresholds. Every vote and decision is recorded with an immutable audit trail.
+The voting system in Sylvode determines the outcome of governance proposals. It supports weighted voting, configurable quorum requirements, and approval thresholds. Every vote and decision is recorded with an immutable audit trail.
 
 ## Voting Process
 

@@ -1,11 +1,11 @@
 ---
 title: Issue 与跟踪
-description: OpenPR 的 Issue 是核心工作单元。使用状态、优先级、负责人、标签和评论跟踪任务、Bug 和功能。
+description: Sylvode 的 Issue 是核心工作单元。使用状态、优先级、负责人、标签和评论跟踪任务、Bug 和功能。
 ---
 
 # Issue 与跟踪
 
-Issue（也称为工作项）是 OpenPR 的核心工作单元。它们代表项目中的任务、Bug、功能或任何可跟踪的工作。
+Issue（也称为工作项）是 Sylvode 的核心工作单元。它们代表项目中的任务、Bug、功能或任何可跟踪的工作。
 
 ## Issue 字段
 
@@ -128,7 +128,7 @@ curl -X POST http://localhost:8080/api/v1/upload \
 
 ## 搜索
 
-OpenPR 使用 PostgreSQL 全文搜索，支持跨 Issue、评论和提案搜索：
+Sylvode 使用 PostgreSQL 全文搜索，支持跨 Issue、评论和提案搜索：
 
 ```bash
 # 通过 API 搜索

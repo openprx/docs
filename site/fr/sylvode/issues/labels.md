@@ -1,6 +1,6 @@
 ---
 title: Étiquettes
-description: "Organiser et catégoriser les problèmes avec des étiquettes colorées dans OpenPR. Les étiquettes peuvent être à l'échelle de l'espace de travail ou limitées au projet."
+description: "Organiser et catégoriser les problèmes avec des étiquettes colorées dans Sylvode. Les étiquettes peuvent être à l'échelle de l'espace de travail ou limitées au projet."
 ---
 
 # Étiquettes

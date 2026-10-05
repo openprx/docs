@@ -1,18 +1,18 @@
 ---
 title: Schnellstart
-description: "OpenPR in Betrieb nehmen und den ersten Arbeitsbereich, das erste Projekt und die ersten Issues in 5 Minuten erstellen."
+description: "Sylvode in Betrieb nehmen und den ersten Arbeitsbereich, das erste Projekt und die ersten Issues in 5 Minuten erstellen."
 ---
 
 # Schnellstart
 
-Diese Anleitung führt Sie durch die Einrichtung von OpenPR und die Erstellung Ihres ersten Arbeitsbereichs, Projekts und Ihrer ersten Issues. Sie setzt voraus, dass Sie bereits die [Installation](./installation) abgeschlossen haben.
+Diese Anleitung führt Sie durch die Einrichtung von Sylvode und die Erstellung Ihres ersten Arbeitsbereichs, Projekts und Ihrer ersten Issues. Sie setzt voraus, dass Sie bereits die [Installation](./installation) abgeschlossen haben.
 
-## Schritt 1: OpenPR starten
+## Schritt 1: Sylvode starten
 
 Falls noch nicht geschehen, die Dienste starten:
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Beispiel-Claude-Desktop-Konfiguration:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

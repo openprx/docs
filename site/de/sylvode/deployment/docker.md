@@ -1,17 +1,17 @@
 ---
 title: Docker-Bereitstellung
-description: "OpenPR mit Docker Compose oder Podman bereitstellen. Enthält Dienstkonfiguration, Netzwerk, Volumes und Integritätsprüfungen."
+description: "Sylvode mit Docker Compose oder Podman bereitstellen. Enthält Dienstkonfiguration, Netzwerk, Volumes und Integritätsprüfungen."
 ---
 
 # Docker-Bereitstellung
 
-OpenPR bietet eine `docker-compose.yml`, die alle erforderlichen Dienste mit einem einzigen Befehl startet.
+Sylvode bietet eine `docker-compose.yml`, die alle erforderlichen Dienste mit einem einzigen Befehl startet.
 
 ## Schnellstart
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # .env mit Produktionswerten bearbeiten
 docker-compose up -d
@@ -192,7 +192,7 @@ Für Podman-Benutzer sind die wichtigsten Unterschiede:
 
 1. Mit `--network=host` für DNS-Zugriff erstellen:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. Frontend-Nginx verwendet `10.89.0.1` als DNS-Resolver (Podman-Standard) anstelle von `127.0.0.11` (Docker-Standard).

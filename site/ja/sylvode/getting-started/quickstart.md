@@ -1,18 +1,18 @@
 ---
 title: クイックスタート
-description: "OpenPRを起動して最初のワークスペース、プロジェクト、イシューを5分で作成。"
+description: "Sylvodeを起動して最初のワークスペース、プロジェクト、イシューを5分で作成。"
 ---
 
 # クイックスタート
 
-このガイドでは、OpenPRのセットアップと最初のワークスペース、プロジェクト、イシューの作成を案内します。すでに[インストール](./installation)を完了していることを前提としています。
+このガイドでは、Sylvodeのセットアップと最初のワークスペース、プロジェクト、イシューの作成を案内します。すでに[インストール](./installation)を完了していることを前提としています。
 
-## ステップ1: OpenPRを起動
+## ステップ1: Sylvodeを起動
 
 まだ起動していない場合は、サービスを起動：
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Claude Desktopの設定例：
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

@@ -1,6 +1,6 @@
 ---
 title: 标签
-description: 使用彩色标签在 OpenPR 中组织和分类 Issue。标签可以是工作区级别或项目级别。
+description: 使用彩色标签在 Sylvode 中组织和分类 Issue。标签可以是工作区级别或项目级别。
 ---
 
 # 标签

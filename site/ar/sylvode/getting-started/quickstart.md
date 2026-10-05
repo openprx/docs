@@ -1,18 +1,18 @@
 ---
 title: البدء السريع
-description: "تشغيل OpenPR وإنشاء أول مساحة عمل ومشروع ومهام في 5 دقائق."
+description: "تشغيل Sylvode وإنشاء أول مساحة عمل ومشروع ومهام في 5 دقائق."
 ---
 
 # البدء السريع
 
-يرشدك هذا الدليل خلال إعداد OpenPR وإنشاء أول مساحة عمل ومشروع ومهام. يفترض أنك أكملت [التثبيت](./installation).
+يرشدك هذا الدليل خلال إعداد Sylvode وإنشاء أول مساحة عمل ومشروع ومهام. يفترض أنك أكملت [التثبيت](./installation).
 
-## الخطوة الأولى: بدء OpenPR
+## الخطوة الأولى: بدء Sylvode
 
 إذا لم تبدأ بعد، شغِّل الخدمات:
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

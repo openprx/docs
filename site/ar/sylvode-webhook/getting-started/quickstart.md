@@ -1,11 +1,11 @@
 ---
 title: البدء السريع
-description: "إعداد OpenPR-Webhook مع وكيل إعادة توجيه webhook بسيط واختباره بحدث محاكى. اختبار التصفية والتحقق من التوقيع ومطابقة الوكيل."
+description: "إعداد Sylvode Webhook مع وكيل إعادة توجيه webhook بسيط واختباره بحدث محاكى. اختبار التصفية والتحقق من التوقيع ومطابقة الوكيل."
 ---
 
 # البدء السريع
 
-يرشدك هذا الدليل خلال إعداد OpenPR-Webhook مع وكيل إعادة توجيه webhook بسيط، ثم اختباره بحدث محاكى.
+يرشدك هذا الدليل خلال إعداد Sylvode Webhook مع وكيل إعادة توجيه webhook بسيط، ثم اختباره بحدث محاكى.
 
 ## الخطوة الأولى: إنشاء الإعداد
 
@@ -36,7 +36,7 @@ url = "https://httpbin.org/post"
 ## الخطوة الثانية: بدء الخدمة
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 يجب أن ترى:

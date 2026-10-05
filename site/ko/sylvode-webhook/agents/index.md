@@ -1,11 +1,11 @@
 ---
 title: 에이전트 타입
-description: "OpenPR-Webhook의 5가지 에이전트 타입. openclaw, openprx, webhook, custom, cli 에이전트 설정 및 메시지 템플릿."
+description: "Sylvode Webhook의 5가지 에이전트 타입. openclaw, openprx, webhook, custom, cli 에이전트 설정 및 메시지 템플릿."
 ---
 
 # 에이전트 타입
 
-에이전트는 OpenPR-Webhook의 핵심 디스패치 단위입니다. 각 에이전트는 매칭된 웹훅 이벤트를 처리하는 방법을 정의합니다. 단일 배포에 여러 에이전트를 설정할 수 있으며, 이벤트는 웹훅 페이로드의 `bot_context`에 따라 적절한 에이전트로 라우팅됩니다.
+에이전트는 Sylvode Webhook의 핵심 디스패치 단위입니다. 각 에이전트는 매칭된 웹훅 이벤트를 처리하는 방법을 정의합니다. 단일 배포에 여러 에이전트를 설정할 수 있으며, 이벤트는 웹훅 페이로드의 `bot_context`에 따라 적절한 에이전트로 라우팅됩니다.
 
 ## 개요
 
@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-이 설정에서 OpenPR은 웹훅 페이로드의 `bot_name` 필드를 설정하여 다른 이벤트를 다른 에이전트로 라우팅할 수 있습니다.
+이 설정에서 Sylvode은 웹훅 페이로드의 `bot_name` 필드를 설정하여 다른 이벤트를 다른 에이전트로 라우팅할 수 있습니다.
 
 ## 다음 단계
 

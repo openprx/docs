@@ -1,11 +1,11 @@
 ---
 title: 认证
-description: OpenPR 使用 JWT 令牌进行用户认证，使用 Bot Token 进行 AI/MCP 访问。了解注册、登录、令牌刷新和 Bot Token。
+description: Sylvode 使用 JWT 令牌进行用户认证，使用 Bot Token 进行 AI/MCP 访问。了解注册、登录、令牌刷新和 Bot Token。
 ---
 
 # 认证
 
-OpenPR 使用 **JWT (JSON Web Token)** 进行用户认证，使用 **Bot Token** 进行 AI 助手和 MCP 服务器访问。
+Sylvode 使用 **JWT (JSON Web Token)** 进行用户认证，使用 **Bot Token** 进行 AI 助手和 MCP 服务器访问。
 
 ## 用户认证（JWT）
 

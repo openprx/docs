@@ -1,11 +1,11 @@
 ---
 title: Abstimmung & Entscheidungen
-description: "Das Abstimmungssystem von OpenPR unterstützt gewichtete Abstimmung, konfigurierbares Quorum, Genehmigungsschwellenwerte und unveränderliche Entscheidungsaufzeichnungen."
+description: "Das Abstimmungssystem von Sylvode unterstützt gewichtete Abstimmung, konfigurierbares Quorum, Genehmigungsschwellenwerte und unveränderliche Entscheidungsaufzeichnungen."
 ---
 
 # Abstimmung & Entscheidungen
 
-Das Abstimmungssystem in OpenPR bestimmt das Ergebnis von Governance-Vorschlägen. Es unterstützt gewichtete Abstimmung, konfigurierbare Quorum-Anforderungen und Genehmigungsschwellenwerte. Jede Abstimmung und jede Entscheidung wird mit einem unveränderlichen Prüfpfad aufgezeichnet.
+Das Abstimmungssystem in Sylvode bestimmt das Ergebnis von Governance-Vorschlägen. Es unterstützt gewichtete Abstimmung, konfigurierbare Quorum-Anforderungen und Genehmigungsschwellenwerte. Jede Abstimmung und jede Entscheidung wird mit einem unveränderlichen Prüfpfad aufgezeichnet.
 
 ## Abstimmungsprozess
 

@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: Servicio dispatcher de eventos webhook para OpenPR con verificación de firma HMAC-SHA256, filtrado de tareas de bot y 5 tipos de agentes para procesamiento flexible de eventos.
+title: Sylvode Webhook
+description: Servicio dispatcher de eventos webhook para Sylvode con verificación de firma HMAC-SHA256, filtrado de tareas de bot y 5 tipos de agentes para procesamiento flexible de eventos.
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook es un servicio despachador de eventos webhook para [OpenPR](https://github.com/openprx/openpr). Recibe eventos webhook de la plataforma OpenPR, los filtra según el contexto de bot y los enruta a uno o más agentes configurables para su procesamiento.
+Sylvode Webhook es un servicio despachador de eventos webhook para [Sylvode](https://github.com/openprx/sylvode). Recibe eventos webhook de la plataforma Sylvode, los filtra según el contexto de bot y los enruta a uno o más agentes configurables para su procesamiento.
 
 ## Qué Hace
 
-Cuando ocurre un evento en OpenPR (p. ej., se crea o actualiza una incidencia), la plataforma envía una solicitud POST de webhook a este servicio. OpenPR-Webhook entonces:
+Cuando ocurre un evento en Sylvode (p. ej., se crea o actualiza una incidencia), la plataforma envía una solicitud POST de webhook a este servicio. Sylvode Webhook entonces:
 
 1. **Verifica la solicitud** usando validación de firma HMAC-SHA256
 2. **Filtra eventos** -- solo se procesan los eventos con `bot_context.is_bot_task = true`
@@ -19,12 +19,12 @@ Cuando ocurre un evento en OpenPR (p. ej., se crea o actualiza una incidencia), 
 ## Descripción de la Arquitectura
 
 ```
-Plataforma OpenPR
+Plataforma Sylvode
     |
     | POST /webhook (firmado HMAC-SHA256)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Verif. firma      |
 | Filtro de eventos |
@@ -45,7 +45,7 @@ Plataforma OpenPR
 - **Plantillas de mensajes** con variables de marcador de posición para formateo flexible de notificaciones
 - **Transiciones de estado** -- actualiza automáticamente el estado de la incidencia al iniciar, completar o fallar una tarea
 - **Túnel WSS** (Fase B) -- conexión WebSocket activa a un plano de control para despacho de tareas basado en push
-- **Automatización en bucle cerrado MCP** -- los agentes IA leen el contexto completo de la incidencia y escriben resultados de vuelta mediante herramientas MCP de OpenPR
+- **Automatización en bucle cerrado MCP** -- los agentes IA leen el contexto completo de la incidencia y escriben resultados de vuelta mediante herramientas MCP de Sylvode
 - **Variables de entorno por agente** -- inyecta `OPENPR_BOT_TOKEN`, `OPENPR_API_URL`, etc. por agente
 - **Valores predeterminados seguros** -- las funciones peligrosas (túnel, cli, callback) están DESACTIVADAS por defecto, controladas por indicadores de características y modo seguro
 

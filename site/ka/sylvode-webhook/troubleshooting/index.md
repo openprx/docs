@@ -1,6 +1,6 @@
 ---
 title: პრობლემების მოგვარება
-description: OpenPR-Webhook-ის გავრცელებული პრობლემების გადაწყვეტა -- 401 Unauthorized, not_bot_task, no_agent, CLI გამორთვა, tunnel-ის ჩავარდნა და callback-ის შეცდომები.
+description: Sylvode Webhook-ის გავრცელებული პრობლემების გადაწყვეტა -- 401 Unauthorized, not_bot_task, no_agent, CLI გამორთვა, tunnel-ის ჩავარდნა და callback-ის შეცდომები.
 ---
 
 # პრობლემების მოგვარება
@@ -13,7 +13,7 @@ description: OpenPR-Webhook-ის გავრცელებული პრ�
 
 **მიზეზები:**
 
-1. **სიგნატურის header-ი არ არის.** მოთხოვნა უნდა შეიცავდეს `X-Webhook-Signature`-ს ან `X-OpenPR-Signature`-ს ფორმატში `sha256={hex-digest}`.
+1. **სიგნატურის header-ი არ არის.** მოთხოვნა უნდა შეიცავდეს `X-Webhook-Signature`-ს, `X-Sylvode-Signature`-ს ან ძველ `X-OpenPR-Signature`-ს ფორმატში `sha256={hex-digest}`.
 
 2. **არასწორი საიდუმლო.** HMAC-SHA256 digest-ი უნდა ემთხვეოდეს `security.webhook_secrets`-ის ერთ-ერთ საიდუმლოს. შეამოწმეთ, რომ გამგზავნ და მიმღებ მხარეს ერთი და იგივე საიდუმლო სტრიქონი აქვთ.
 
@@ -23,7 +23,7 @@ description: OpenPR-Webhook-ის გავრცელებული პრ�
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **სიმპტომი:** პასუხი არის `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**მიზეზი:** Webhook payload-ი არ შეიცავს `bot_context.is_bot_task = true`-ს. OpenPR-Webhook მხოლოდ ბოტ ამოცანებად მაღალი ნიშნულის მოვლენებს ამუშავებს.
+**მიზეზი:** Webhook payload-ი არ შეიცავს `bot_context.is_bot_task = true`-ს. Sylvode Webhook მხოლოდ ბოტ ამოცანებად მაღალი ნიშნულის მოვლენებს ამუშავებს.
 
-**გადაწყვეტა:** დარწმუნდით, რომ OpenPR პლატფორმა კონფიგურირებულია webhook payload-ებში bot context-ის ჩასართავად:
+**გადაწყვეტა:** დარწმუნდით, რომ Sylvode პლატფორმა კონფიგურირებულია webhook payload-ებში bot context-ის ჩასართავად:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **მიზეზები:**
 
 1. **Binary ვერ მოიძებნა.** გადაამოწმეთ `command`-ის გზა არსებობს და შესრულებადია.
-2. **Permission denied.** openpr-webhook-ის პროცესსს შესრულების ნებართვა უნდა ჰქონდეს.
+2. **Permission denied.** sylvode-webhook-ის პროცესსს შესრულების ნებართვა უნდა ჰქონდეს.
 3. **დეპენდენდენციები არ არის.** CLI ინსტრუმენტს შეიძლება სხვა პროგრამები ან ბიბლიოთეკები სჭირდებოდეს.
 
 **debug:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **debug ლოგირების ჩართვა:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **სიგნატურის ხელით გადამოწმება:**

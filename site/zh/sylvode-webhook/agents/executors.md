@@ -279,11 +279,11 @@ CLI 工具运行（最长 timeout_secs）
 
 ### MCP 闭环自动化
 
-当 AI 代理具备 OpenPR MCP 工具时，它可以自主读取完整工单上下文、修复问题并将结果写回，形成完整的闭环。
+当 AI 代理具备 Sylvode MCP 工具时，它可以自主读取完整工单上下文、修复问题并将结果写回，形成完整的闭环。
 
 **工作流程：**
 
-1. openpr-webhook 接收到机器人任务 Webhook 事件
+1. sylvode-webhook 接收到机器人任务 Webhook 事件
 2. 根据 `prompt_template` 构建提示词，并追加 MCP 指令（默认或自定义）
 3. CLI 执行器携带注入的 `env_vars`（如 `OPENPR_BOT_TOKEN`）启动
 4. AI 代理使用 MCP 工具读取工单详情、修复代码、发表评论并更新状态
@@ -317,7 +317,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 对于 `claude-code` 执行器，若代理需要独立的 MCP 配置（而非全局配置），可指定路径：
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-这会向 claude 命令追加 `--mcp-config /etc/openpr-webhook/mcp-config.json` 参数。
+这会向 claude 命令追加 `--mcp-config /etc/sylvode-webhook/mcp-config.json` 参数。

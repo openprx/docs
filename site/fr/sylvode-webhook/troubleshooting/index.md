@@ -8,7 +8,7 @@
 
 **Causes :**
 
-1. **En-tête de signature manquant.** La requête doit inclure soit `X-Webhook-Signature` soit `X-OpenPR-Signature` avec le format `sha256={hex-digest}`.
+1. **En-tête de signature manquant.** La requête doit inclure `X-Webhook-Signature`, `X-Sylvode-Signature` ou l'ancien `X-OpenPR-Signature` avec le format `sha256={hex-digest}`.
 
 2. **Mauvais secret.** Le digest HMAC-SHA256 doit correspondre à l'un des secrets dans `security.webhook_secrets`. Vérifiez que l'expéditeur et le récepteur utilisent la même chaîne secrète.
 
@@ -18,7 +18,7 @@
 
 ```bash
 # Activer la journalisation debug
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Autoriser temporairement les requêtes non signées pour les tests
 # (config.toml)
@@ -30,9 +30,9 @@ allow_unsigned = true
 
 **Symptôme :** La réponse est `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**Cause :** Le payload webhook ne contient pas `bot_context.is_bot_task = true`. OpenPR-Webhook ne traite que les événements explicitement marqués comme tâches bot.
+**Cause :** Le payload webhook ne contient pas `bot_context.is_bot_task = true`. Sylvode Webhook ne traite que les événements explicitement marqués comme tâches bot.
 
-**Correction :** Assurez-vous que la plateforme OpenPR est configurée pour inclure le contexte bot dans les payloads webhook :
+**Correction :** Assurez-vous que la plateforme Sylvode est configurée pour inclure le contexte bot dans les payloads webhook :
 
 ```json
 {
@@ -148,7 +148,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Backoff maximum
 **Causes :**
 
 1. **Binaire introuvable.** Vérifiez que le chemin `command` existe et est exécutable.
-2. **Permission refusée.** Le processus openpr-webhook doit avoir la permission d'exécution.
+2. **Permission refusée.** Le processus sylvode-webhook doit avoir la permission d'exécution.
 3. **Dépendances manquantes.** L'outil CLI peut nécessiter d'autres programmes ou bibliothèques.
 
 **Débogage :**
@@ -171,7 +171,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Backoff maximum
 
 3. **Activer la journalisation debug :**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **Vérifier la signature manuellement :**

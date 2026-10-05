@@ -1,11 +1,11 @@
 ---
 title: REST API 概要
-description: "OpenPRはワークスペース、プロジェクト、イシュー、ガバナンスなどを管理するための包括的なREST APIを公開しています。RustとAxumで構築。"
+description: "Sylvodeはワークスペース、プロジェクト、イシュー、ガバナンスなどを管理するための包括的なREST APIを公開しています。RustとAxumで構築。"
 ---
 
 # REST API 概要
 
-OpenPRはすべてのプラットフォーム機能へのプログラムアクセスのために**Rust**と**Axum**で構築されたRESTful APIを提供します。APIはJSONリクエスト/レスポンスフォーマットとJWTベースの認証をサポートします。
+Sylvodeはすべてのプラットフォーム機能へのプログラムアクセスのために**Rust**と**Axum**で構築されたRESTful APIを提供します。APIはJSONリクエスト/レスポンスフォーマットとJWTベースの認証をサポートします。
 
 ## ベースURL
 

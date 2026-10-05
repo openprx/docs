@@ -3,7 +3,7 @@
 ## Prérequis
 
 - Chaîne d'outils Rust (édition 2024 ou ultérieure)
-- Une instance OpenPR en cours d'exécution capable d'envoyer des événements webhook
+- Une instance Sylvode en cours d'exécution capable d'envoyer des événements webhook
 
 ## Compilation depuis les sources
 
@@ -15,11 +15,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-Le binaire est produit à `target/release/openpr-webhook`.
+Le binaire est produit à `target/release/sylvode-webhook`.
 
 ## Dépendances
 
-OpenPR-Webhook est construit sur les bibliothèques principales suivantes :
+Sylvode Webhook est construit sur les bibliothèques principales suivantes :
 
 | Crate | Objectif |
 |-------|---------|
@@ -57,10 +57,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Par défaut : charge config.toml depuis le répertoire courant
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Spécifier un chemin de config personnalisé
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## Journalisation
@@ -69,10 +69,10 @@ La journalisation est contrôlée par la variable d'environnement `RUST_LOG`. Le
 
 ```bash
 # Journalisation debug
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Journalisation trace (très verbeux)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## Vérification de santé
@@ -90,12 +90,12 @@ Pour les déploiements en production sous Linux :
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

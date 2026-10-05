@@ -1,6 +1,6 @@
 ---
 title: Sprint-Verwaltung
-description: "Arbeit in zeitlich begrenzten Iterationen mit OpenPR-Sprints planen und verfolgen. Sprints erstellen, Issues zuweisen und Fortschritt überwachen."
+description: "Arbeit in zeitlich begrenzten Iterationen mit Sylvode-Sprints planen und verfolgen. Sprints erstellen, Issues zuweisen und Fortschritt überwachen."
 ---
 
 # Sprint-Verwaltung

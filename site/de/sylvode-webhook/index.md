@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: "Webhook-Event-Dispatcher für OpenPR. Empfängt Webhook-Events, filtert nach Bot-Kontext und leitet an konfigurierbare Agenten weiter."
+title: Sylvode Webhook
+description: "Webhook-Event-Dispatcher für Sylvode. Empfängt Webhook-Events, filtert nach Bot-Kontext und leitet an konfigurierbare Agenten weiter."
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhook ist ein Webhook-Event-Dispatcher-Dienst für [OpenPR](https://github.com/openprx/openpr). Er empfängt Webhook-Events von der OpenPR-Plattform, filtert sie nach Bot-Kontext und leitet sie an einen oder mehrere konfigurierbare Agenten zur Verarbeitung weiter.
+Sylvode Webhook ist ein Webhook-Event-Dispatcher-Dienst für [Sylvode](https://github.com/openprx/sylvode). Er empfängt Webhook-Events von der Sylvode-Plattform, filtert sie nach Bot-Kontext und leitet sie an einen oder mehrere konfigurierbare Agenten zur Verarbeitung weiter.
 
 ## Was es macht
 
-Wenn ein Event in OpenPR auftritt (z.B. ein Issue wird erstellt oder aktualisiert), sendet die Plattform eine Webhook-POST-Anfrage an diesen Dienst. OpenPR-Webhook:
+Wenn ein Event in Sylvode auftritt (z.B. ein Issue wird erstellt oder aktualisiert), sendet die Plattform eine Webhook-POST-Anfrage an diesen Dienst. Sylvode Webhook:
 
 1. **Verifiziert die Anfrage** mit HMAC-SHA256-Signaturvalidierung
 2. **Filtert Events** -- nur Events mit `bot_context.is_bot_task = true` werden verarbeitet
@@ -19,12 +19,12 @@ Wenn ein Event in OpenPR auftritt (z.B. ein Issue wird erstellt oder aktualisier
 ## Architektur-Übersicht
 
 ```
-OpenPR-Plattform
+Sylvode-Plattform
     |
     | POST /webhook (HMAC-SHA256 signiert)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | Signatur prüfen   |
 | Event filtern     |
@@ -46,7 +46,7 @@ OpenPR-Plattform
 - **Nachrichtenvorlagen** mit Platzhaltervariablen für flexible Benachrichtigungsformatierung
 - **Zustandsübergänge** -- Issue-Status bei Taskstart, Erfolg oder Fehler automatisch aktualisieren
 - **WSS-Tunnel** (Phase B) -- aktive WebSocket-Verbindung zu einer Steuerungsebene für Push-basierte Task-Verteilung
-- **MCP Closed-Loop-Automatisierung** -- KI-Agenten lesen vollständige Issue-Informationen und schreiben Ergebnisse via OpenPR-MCP-Tools zurück
+- **MCP Closed-Loop-Automatisierung** -- KI-Agenten lesen vollständige Issue-Informationen und schreiben Ergebnisse via Sylvode-MCP-Tools zurück
 - **Umgebungsvariablen pro Agent** -- `OPENPR_BOT_TOKEN`, `OPENPR_API_URL` usw. je Agent injizieren
 - **Sicherheitsorientierte Standards** -- gefährliche Funktionen (Tunnel, CLI, Callback) sind standardmäßig DEAKTIVIERT, hinter Feature-Flags und Safe Mode gesichert
 

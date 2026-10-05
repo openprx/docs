@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: '더 보기',
     items: [
-      { text: 'OpenPR', link: '/ko/sylvode/' },
-      { text: 'OpenPR-Webhook', link: '/ko/sylvode-webhook/' },
+      { text: 'Sylvode', link: '/ko/sylvode/' },
+      { text: 'Sylvode Webhook', link: '/ko/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/ko/prx-memory/' },
       { text: 'PRX-Email', link: '/ko/prx-email/' },
       { text: 'Fenfa', link: '/ko/fenfa/' },

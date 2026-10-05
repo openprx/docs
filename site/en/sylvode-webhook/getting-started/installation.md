@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Rust toolchain (edition 2024 or later)
-- A running OpenPR instance that can send webhook events
+- A running Sylvode instance that can send webhook events
 
 ## Build from Source
 
@@ -15,11 +15,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-The binary is produced at `target/release/openpr-webhook`.
+The binary is produced at `target/release/sylvode-webhook`.
 
 ## Dependencies
 
-OpenPR-Webhook is built on the following core libraries:
+Sylvode Webhook is built on the following core libraries:
 
 | Crate | Purpose |
 |-------|---------|
@@ -57,10 +57,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Default: loads config.toml from the current directory
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Specify a custom config path
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## Logging
@@ -69,10 +69,10 @@ Logging is controlled by the `RUST_LOG` environment variable. The default level 
 
 ```bash
 # Debug logging
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-level logging (very verbose)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## Health Check
@@ -90,12 +90,12 @@ For production deployments on Linux:
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

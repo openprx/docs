@@ -1,11 +1,11 @@
 ---
 title: Proposals
-description: Create, discuss, and vote on governance proposals in OpenPR. Link proposals to issues, use templates, and track decisions.
+description: Create, discuss, and vote on governance proposals in Sylvode. Link proposals to issues, use templates, and track decisions.
 ---
 
 # Proposals
 
-Proposals are the entry point for governance decisions in OpenPR. A proposal describes a change, improvement, or decision that needs team input, and it follows a structured lifecycle from creation through voting to a final decision.
+Proposals are the entry point for governance decisions in Sylvode. A proposal describes a change, improvement, or decision that needs team input, and it follows a structured lifecycle from creation through voting to a final decision.
 
 ## Proposal Lifecycle
 

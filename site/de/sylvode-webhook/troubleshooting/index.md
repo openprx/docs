@@ -1,6 +1,6 @@
 ---
 title: Fehlerbehebung
-description: "Lösungen für häufige OpenPR-Webhook-Probleme: 401-Fehler, Bot-Task-Filterung, fehlende Agenten, CLI-Probleme und Tunnel-Verbindungsfehler."
+description: "Lösungen für häufige Sylvode Webhook-Probleme: 401-Fehler, Bot-Task-Filterung, fehlende Agenten, CLI-Probleme und Tunnel-Verbindungsfehler."
 ---
 
 # Fehlerbehebung
@@ -13,7 +13,7 @@ description: "Lösungen für häufige OpenPR-Webhook-Probleme: 401-Fehler, Bot-T
 
 **Ursachen:**
 
-1. **Fehlender Signatur-Header.** Die Anfrage muss entweder `X-Webhook-Signature` oder `X-OpenPR-Signature` im Format `sha256={hex-digest}` enthalten.
+1. **Fehlender Signatur-Header.** Die Anfrage muss `X-Webhook-Signature`, `X-Sylvode-Signature` oder den alten `X-OpenPR-Signature` im Format `sha256={hex-digest}` enthalten.
 
 2. **Falsches Secret.** Der HMAC-SHA256-Digest muss mit einem der Secrets in `security.webhook_secrets` übereinstimmen. Sicherstellen, dass Sender und Empfänger dasselbe Secret verwenden.
 
@@ -23,7 +23,7 @@ description: "Lösungen für häufige OpenPR-Webhook-Probleme: 401-Fehler, Bot-T
 
 ```bash
 # Debug-Protokollierung aktivieren
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Vorübergehend unsignierte Anfragen zum Testen erlauben
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **Symptom:** Die Antwort ist `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**Ursache:** Die Webhook-Nutzlast enthält kein `bot_context.is_bot_task = true`. OpenPR-Webhook verarbeitet nur Events, die explizit als Bot-Tasks markiert sind.
+**Ursache:** Die Webhook-Nutzlast enthält kein `bot_context.is_bot_task = true`. Sylvode Webhook verarbeitet nur Events, die explizit als Bot-Tasks markiert sind.
 
-**Lösung:** Sicherstellen, dass die OpenPR-Plattform so konfiguriert ist, dass der Bot-Kontext in Webhook-Nutzlasten enthalten ist:
+**Lösung:** Sicherstellen, dass die Sylvode-Plattform so konfiguriert ist, dass der Bot-Kontext in Webhook-Nutzlasten enthalten ist:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max. Backoff
 **Ursachen:**
 
 1. **Binary nicht gefunden.** Überprüfen, ob der `command`-Pfad existiert und ausführbar ist.
-2. **Berechtigung verweigert.** Der openpr-webhook-Prozess muss Ausführungsberechtigung haben.
+2. **Berechtigung verweigert.** Der sylvode-webhook-Prozess muss Ausführungsberechtigung haben.
 3. **Fehlende Abhängigkeiten.** Das CLI-Tool kann andere Programme oder Bibliotheken erfordern.
 
 **Debug:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max. Backoff
 
 3. **Debug-Protokollierung aktivieren:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **Signatur manuell verifizieren:**

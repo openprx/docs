@@ -1,11 +1,11 @@
 ---
 title: 설치
-description: "Docker Compose, Podman, 또는 Rust와 Node.js로 소스 빌드를 사용하여 OpenPR을 설치합니다."
+description: "Docker Compose, Podman, 또는 Rust와 Node.js로 소스 빌드를 사용하여 Sylvode을 설치합니다."
 ---
 
 # 설치
 
-OpenPR은 세 가지 설치 방법을 지원합니다. Docker Compose가 완전히 작동하는 인스턴스를 가장 빠르게 실행하는 방법입니다.
+Sylvode은 세 가지 설치 방법을 지원합니다. Docker Compose가 완전히 작동하는 인스턴스를 가장 빠르게 실행하는 방법입니다.
 
 ::: tip 권장
 **Docker Compose**는 단일 명령으로 모든 서비스(API, 프론트엔드, 워커, MCP 서버, PostgreSQL)를 시작합니다. Rust 툴체인이나 Node.js가 필요하지 않습니다.
@@ -28,8 +28,8 @@ OpenPR은 세 가지 설치 방법을 지원합니다. Docker Compose가 완전�
 리포지토리를 클론하고 모든 서비스를 시작합니다:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -83,18 +83,18 @@ MCP_SERVER_PORT=8090
 
 ## 방법 2: Podman
 
-OpenPR은 Docker 대안으로 Podman과 함께 작동합니다. 주요 차이점은 Podman이 DNS 확인을 위해 빌드 시 `--network=host`가 필요하다는 것입니다:
+Sylvode은 Docker 대안으로 Podman과 함께 작동합니다. 주요 차이점은 Podman이 DNS 확인을 위해 빌드 시 `--network=host`가 필요하다는 것입니다:
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 
 # 네트워크 접근으로 이미지 빌드
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t openpr_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t openpr_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t openpr_frontend frontend/
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
+sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
+sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
+sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
 
 # 서비스 시작
 sudo podman-compose up -d
@@ -110,8 +110,8 @@ sudo podman-compose up -d
 
 ```bash
 # 전제 조건: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 
 # 설정
 cp .env.example .env
@@ -185,9 +185,9 @@ curl -s http://localhost:3000 | head -5
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose down -v  # -v는 볼륨(데이터베이스 데이터)을 제거
-docker rmi $(docker images 'openpr*' -q)
+docker rmi $(docker images 'sylvode*' -q)
 ```
 
 ### 소스 빌드

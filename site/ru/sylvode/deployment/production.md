@@ -1,11 +1,11 @@
 ---
 title: Продакшен-развёртывание
-description: "Развертывайте OpenPR в продакшене с обратным прокси Caddy, автоматическим HTTPS, защитой PostgreSQL и лучшими практиками безопасности."
+description: "Развертывайте Sylvode в продакшене с обратным прокси Caddy, автоматическим HTTPS, защитой PostgreSQL и лучшими практиками безопасности."
 ---
 
 # Продакшен-развёртывание
 
-Это руководство охватывает развёртывание OpenPR в продакшен-среде с HTTPS, обратным прокси, защитой базы данных и лучшими практиками безопасности.
+Это руководство охватывает развёртывание Sylvode в продакшен-среде с HTTPS, обратным прокси, защитой базы данных и лучшими практиками безопасности.
 
 ## Архитектура
 
@@ -81,7 +81,7 @@ sudo systemctl enable --now caddy
 ## Шаг 3: Развёртывание с Docker Compose
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ curl -k https://your-domain.example.com/health
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # Keep only last 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
 
 ```bash
 # Daily backup at 2 AM
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## Мониторинг
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## Обновление
 
-Для обновления OpenPR:
+Для обновления Sylvode:
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

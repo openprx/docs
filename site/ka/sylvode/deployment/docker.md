@@ -1,17 +1,17 @@
 ---
 title: Docker-განასახება
-description: OpenPR-ის Docker Compose-ით ან Podman-ით განასახება. სერვის-კონფ, ქსელი, ვოლიუმები და ჯანმრთელ-შემოწმებები.
+description: Sylvode-ის Docker Compose-ით ან Podman-ით განასახება. სერვის-კონფ, ქსელი, ვოლიუმები და ჯანმრთელ-შემოწმებები.
 ---
 
 # Docker-განასახება
 
-OpenPR `docker-compose.yml`-ს გვაძლევს, რომელიც ყველა საჭირო სერვისს ერთი ბრძანებით ამოქმედებს.
+Sylvode `docker-compose.yml`-ს გვაძლევს, რომელიც ყველა საჭირო სერვისს ერთი ბრძანებით ამოქმედებს.
 
 ## სწრაფი დაწყება
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Edit .env with production values
 docker-compose up -d
@@ -192,7 +192,7 @@ Podman-მომხმარებლებისთვის ძირითა
 
 1. DNS-წვდომისთვის `--network=host`-ით build:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. Frontend-ის Nginx DNS-სამარ `10.89.0.1`-ს იყენებს (Podman-ის ნაგ), `127.0.0.11`-ის ნაცვლად (Docker-ის ნაგ).

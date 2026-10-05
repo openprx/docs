@@ -1,11 +1,11 @@
 ---
 title: Members & Permissions
-description: Manage workspace members, roles, and bot tokens in OpenPR. Role-based access control with owner, admin, and member levels.
+description: Manage workspace members, roles, and bot tokens in Sylvode. Role-based access control with owner, admin, and member levels.
 ---
 
 # Members & Permissions
 
-OpenPR uses role-based access control (RBAC) scoped to workspaces. Each workspace member has a role that determines their permissions.
+Sylvode uses role-based access control (RBAC) scoped to workspaces. Each workspace member has a role that determines their permissions.
 
 ## Roles
 
@@ -23,7 +23,7 @@ Navigate to **Workspace Settings** > **Members** > **Invite**:
 2. Select a role (Owner, Admin, or Member).
 3. Click **Invite**.
 
-The invited user must have an OpenPR account. If they don't have one, they need to register first.
+The invited user must have an Sylvode account. If they don't have one, they need to register first.
 
 ## Managing Members
 
@@ -34,7 +34,7 @@ From the members list, you can:
 
 ## User Types
 
-OpenPR supports two entity types:
+Sylvode supports two entity types:
 
 | Type | Description | Created By |
 |------|-------------|-----------|

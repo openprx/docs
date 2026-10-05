@@ -1,11 +1,11 @@
 ---
 title: نفق WSS
-description: "نفق WSS في OpenPR-Webhook يوفر اتصال WebSocket فعّال بطائرة التحكم لإرسال المهام القائم على الدفع. مفيد عندما تعمل الخدمة خلف NAT أو جدار حماية."
+description: "نفق WSS في Sylvode Webhook يوفر اتصال WebSocket فعّال بطائرة التحكم لإرسال المهام القائم على الدفع. مفيد عندما تعمل الخدمة خلف NAT أو جدار حماية."
 ---
 
 # نفق WSS
 
-يوفر نفق WSS (المرحلة B) اتصال WebSocket فعّالاً من OpenPR-Webhook إلى خادم طائرة التحكم. بدلاً من انتظار webhooks HTTP الواردة، يتيح النفق لطائرة التحكم دفع المهام مباشرةً إلى الوكيل عبر اتصال دائم.
+يوفر نفق WSS (المرحلة B) اتصال WebSocket فعّالاً من Sylvode Webhook إلى خادم طائرة التحكم. بدلاً من انتظار webhooks HTTP الواردة، يتيح النفق لطائرة التحكم دفع المهام مباشرةً إلى الوكيل عبر اتصال دائم.
 
 هذا مفيد بشكل خاص عندما تعمل خدمة webhook خلف NAT أو جدار حماية ولا تستطيع استقبال طلبات HTTP الواردة.
 
@@ -17,7 +17,7 @@ Control Plane (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. يفتح OpenPR-Webhook اتصال WebSocket بـ URL طائرة التحكم
+1. يفتح Sylvode Webhook اتصال WebSocket بـ URL طائرة التحكم
 2. يصادق باستخدام رمز Bearer في رأس `Authorization`
 3. يرسل رسائل نبضات قلب دورية للحفاظ على الاتصال حياً
 4. يستقبل رسائل `task.dispatch` من طائرة التحكم
@@ -104,7 +104,7 @@ heartbeat_secs = 20
 ## تدفق إرسال المهمة
 
 ```
-Control Plane                    openpr-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immediate)

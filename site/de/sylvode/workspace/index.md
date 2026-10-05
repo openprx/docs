@@ -1,11 +1,11 @@
 ---
 title: Arbeitsbereichsverwaltung
-description: "Arbeitsbereiche sind die übergeordnete Organisationseinheit in OpenPR. Erfahren Sie, wie Sie Arbeitsbereiche erstellen, konfigurieren und verwalten."
+description: "Arbeitsbereiche sind die übergeordnete Organisationseinheit in Sylvode. Erfahren Sie, wie Sie Arbeitsbereiche erstellen, konfigurieren und verwalten."
 ---
 
 # Arbeitsbereichsverwaltung
 
-Ein **Arbeitsbereich** ist die übergeordnete Organisationseinheit in OpenPR. Er bietet Mandantentrennung -- jeder Arbeitsbereich hat eigene Projekte, Mitglieder, Labels, Bot-Tokens und Governance-Einstellungen. Benutzer können zu mehreren Arbeitsbereichen gehören.
+Ein **Arbeitsbereich** ist die übergeordnete Organisationseinheit in Sylvode. Er bietet Mandantentrennung -- jeder Arbeitsbereich hat eigene Projekte, Mitglieder, Labels, Bot-Tokens und Governance-Einstellungen. Benutzer können zu mehreren Arbeitsbereichen gehören.
 
 ## Einen Arbeitsbereich erstellen
 

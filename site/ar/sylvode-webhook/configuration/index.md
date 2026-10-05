@@ -1,11 +1,11 @@
 ---
 title: مرجع الإعداد
-description: "مرجع إعداد TOML الكامل لـ OpenPR-Webhook. قسم الخادم والأمان وعلامات الميزات والنفق والوكلاء ومتغيرات البيئة والوضع الآمن."
+description: "مرجع إعداد TOML الكامل لـ Sylvode Webhook. قسم الخادم والأمان وعلامات الميزات والنفق والوكلاء ومتغيرات البيئة والوضع الآمن."
 ---
 
 # مرجع الإعداد
 
-يستخدم OpenPR-Webhook ملف إعداد TOML واحد. افتراضياً، يبحث عن `config.toml` في الدليل الحالي. يمكنك تحديد مسار مخصص كأول وسيطة لسطر الأوامر.
+يستخدم Sylvode Webhook ملف إعداد TOML واحد. افتراضياً، يبحث عن `config.toml` في الدليل الحالي. يمكنك تحديد مسار مخصص كأول وسيطة لسطر الأوامر.
 
 ## المخطط الكامل
 
@@ -142,9 +142,10 @@ skip_callback_state = false               # اضبط إلى true عندما يُ
 | `webhook_secrets` | مصفوفة strings | لا | `[]` | قائمة أسرار HMAC-SHA256 الصالحة للتحقق الوارد. الأسرار المتعددة تدعم تدوير المفاتيح. |
 | `allow_unsigned` | Boolean | لا | `false` | قبول الطلبات غير الموقعة دون التحقق من التوقيع. **غير موصى به للإنتاج.** |
 
-**التحقق من التوقيع** يفحص رأسين بالترتيب:
+**التحقق من التوقيع** يفحص ثلاثة رؤوس بالترتيب:
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (الاسم القديم، يظل مقبولًا طوال إصدارات 1.x)
 
 يجب أن تكون قيمة الرأس بالتنسيق `sha256={hex-digest}`. تجرب الخدمة كل سر في `webhook_secrets` حتى يتطابق أحدها.
 
@@ -187,7 +188,7 @@ skip_callback_state = false               # اضبط إلى true عندما يُ
 
 | المتغير | الوصف |
 |---------|-------|
-| `OPENPR_API_URL` | عنوان URL الأساس لـ OpenPR API (يُستخدم من قِبل خادم MCP) |
+| `OPENPR_API_URL` | عنوان URL الأساس لـ Sylvode API (يُستخدم من قِبل خادم MCP) |
 | `OPENPR_BOT_TOKEN` | رمز مصادقة البوت (بادئة `opr_`) |
 | `OPENPR_WORKSPACE_ID` | UUID مساحة العمل الهدف |
 
@@ -202,7 +203,7 @@ skip_callback_state = false               # اضبط إلى true عندما يُ
 الوكلاء غير الخطيرة (openclaw وopenprx وwebhook وcustom) تستمر في العمل بشكل طبيعي. يتيح لك هذا قفل الخدمة بسرعة دون تعديل ملف الإعداد.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## الإعداد الأدنى

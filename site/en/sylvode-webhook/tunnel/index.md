@@ -1,6 +1,6 @@
 # WSS Tunnel
 
-The WSS Tunnel (Phase B) provides an active WebSocket connection from OpenPR-Webhook to a control plane server. Instead of waiting for inbound HTTP webhooks, the tunnel allows the control plane to push tasks directly to the agent over a persistent connection.
+The WSS Tunnel (Phase B) provides an active WebSocket connection from Sylvode Webhook to a control plane server. Instead of waiting for inbound HTTP webhooks, the tunnel allows the control plane to push tasks directly to the agent over a persistent connection.
 
 This is particularly useful when the webhook service runs behind a NAT or firewall and cannot receive inbound HTTP requests.
 
@@ -12,7 +12,7 @@ Control Plane (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -24,7 +24,7 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook opens a WebSocket connection to the control plane URL
+1. Sylvode Webhook opens a WebSocket connection to the control plane URL
 2. Authenticates using a Bearer token in the `Authorization` header
 3. Sends periodic heartbeat messages to keep the connection alive
 4. Receives `task.dispatch` messages from the control plane
@@ -99,7 +99,7 @@ All tunnel messages use a standard envelope:
 ## Task Dispatch Flow
 
 ```
-Control Plane                    openpr-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immediate)

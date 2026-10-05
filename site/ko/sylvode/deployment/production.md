@@ -1,11 +1,11 @@
 ---
 title: 프로덕션 배포
-description: "Caddy 리버스 프록시, 자동 HTTPS, PostgreSQL 강화, 보안 모범 사례로 OpenPR을 프로덕션에 배포."
+description: "Caddy 리버스 프록시, 자동 HTTPS, PostgreSQL 강화, 보안 모범 사례로 Sylvode을 프로덕션에 배포."
 ---
 
 # 프로덕션 배포
 
-이 가이드는 HTTPS, 리버스 프록시, 데이터베이스 강화, 보안 모범 사례를 적용한 프로덕션 환경에서의 OpenPR 배포를 다룹니다.
+이 가이드는 HTTPS, 리버스 프록시, 데이터베이스 강화, 보안 모범 사례를 적용한 프로덕션 환경에서의 Sylvode 배포를 다룹니다.
 
 ## 아키텍처
 
@@ -81,7 +81,7 @@ Nginx를 선호하는 경우 포트 3000으로 프록시 패스를 설정하고 
 ## 3단계: Docker Compose로 배포
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ PostgreSQL 자동 백업 설정:
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # Keep only last 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
 
 ```bash
 # Daily backup at 2 AM
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## 모니터링
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## 업데이트
 
-OpenPR 업데이트 방법:
+Sylvode 업데이트 방법:
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

@@ -1,15 +1,15 @@
 ---
 title: Centre de gouvernance
-description: "Le centre de gouvernance d'OpenPR fournit des propositions, vote, décisions, scores de confiance, mécanismes de veto et pistes d'audit pour une prise de décision d'équipe transparente."
+description: "Le centre de gouvernance de Sylvode fournit des propositions, vote, décisions, scores de confiance, mécanismes de veto et pistes d'audit pour une prise de décision d'équipe transparente."
 ---
 
 # Centre de gouvernance
 
-Le centre de gouvernance est un module central d'OpenPR qui apporte une prise de décision transparente et structurée à la gestion de projet. Il fournit des propositions, le vote, les décisions, les scores de confiance, les mécanismes de veto et des pistes d'audit complètes.
+Le centre de gouvernance est un module central de Sylvode qui apporte une prise de décision transparente et structurée à la gestion de projet. Il fournit des propositions, le vote, les décisions, les scores de confiance, les mécanismes de veto et des pistes d'audit complètes.
 
 ## Pourquoi la gouvernance ?
 
-Les outils de gestion de projet traditionnels se concentrent sur le suivi des tâches mais laissent la prise de décision non structurée. Le centre de gouvernance d'OpenPR garantit que :
+Les outils de gestion de projet traditionnels se concentrent sur le suivi des tâches mais laissent la prise de décision non structurée. Le centre de gouvernance de Sylvode garantit que :
 
 - **Les décisions sont documentées.** Chaque proposition, vote et décision est enregistré avec des pistes d'audit complètes.
 - **Les processus sont transparents.** Les seuils de vote, les règles de quorum et les scores de confiance sont visibles pour tous les membres.

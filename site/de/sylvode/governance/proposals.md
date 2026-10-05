@@ -1,11 +1,11 @@
 ---
 title: Vorschläge
-description: "Governance-Vorschläge in OpenPR erstellen, diskutieren und darüber abstimmen. Vorschläge mit Issues verknüpfen, Vorlagen verwenden und Entscheidungen verfolgen."
+description: "Governance-Vorschläge in Sylvode erstellen, diskutieren und darüber abstimmen. Vorschläge mit Issues verknüpfen, Vorlagen verwenden und Entscheidungen verfolgen."
 ---
 
 # Vorschläge
 
-Vorschläge sind der Einstiegspunkt für Governance-Entscheidungen in OpenPR. Ein Vorschlag beschreibt eine Änderung, Verbesserung oder Entscheidung, die Team-Input erfordert, und folgt einem strukturierten Lebenszyklus von der Erstellung über die Abstimmung bis zur endgültigen Entscheidung.
+Vorschläge sind der Einstiegspunkt für Governance-Entscheidungen in Sylvode. Ein Vorschlag beschreibt eine Änderung, Verbesserung oder Entscheidung, die Team-Input erfordert, und folgt einem strukturierten Lebenszyklus von der Erstellung über die Abstimmung bis zur endgültigen Entscheidung.
 
 ## Vorschlagslebenszyklus
 

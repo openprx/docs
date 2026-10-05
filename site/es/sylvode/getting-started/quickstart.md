@@ -1,18 +1,18 @@
 ---
 title: Inicio Rápido
-description: Pon OpenPR en marcha y crea tu primer espacio de trabajo, proyecto e incidencias en 5 minutos.
+description: Pon Sylvode en marcha y crea tu primer espacio de trabajo, proyecto e incidencias en 5 minutos.
 ---
 
 # Inicio Rápido
 
-Esta guía te lleva por la configuración de OpenPR y la creación de tu primer espacio de trabajo, proyecto e incidencias. Asume que ya has completado la [instalación](./installation).
+Esta guía te lleva por la configuración de Sylvode y la creación de tu primer espacio de trabajo, proyecto e incidencias. Asume que ya has completado la [instalación](./installation).
 
-## Paso 1: Iniciar OpenPR
+## Paso 1: Iniciar Sylvode
 
 Si aún no lo has hecho, inicia los servicios:
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Ejemplo de configuración para Claude Desktop:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

@@ -1,6 +1,6 @@
 ---
 title: 실행기 레퍼런스
-description: "openclaw, openprx, webhook, custom, cli 등 OpenPR-Webhook의 5가지 실행기 타입 상세 문서."
+description: "openclaw, openprx, webhook, custom, cli 등 Sylvode Webhook의 5가지 실행기 타입 상세 문서."
 ---
 
 # 실행기 레퍼런스
@@ -284,11 +284,11 @@ CLI tool runs (up to timeout_secs)
 
 ### MCP 폐루프 자동화
 
-AI 에이전트가 OpenPR MCP 도구를 사용할 수 있는 경우, 전체 이슈 컨텍스트를 자율적으로 읽고, 문제를 수정하고, 결과를 다시 기록하여 완전한 폐루프를 형성할 수 있습니다.
+AI 에이전트가 Sylvode MCP 도구를 사용할 수 있는 경우, 전체 이슈 컨텍스트를 자율적으로 읽고, 문제를 수정하고, 결과를 다시 기록하여 완전한 폐루프를 형성할 수 있습니다.
 
 **동작 방식:**
 
-1. openpr-webhook이 봇 태스크 웹훅 이벤트를 수신합니다
+1. sylvode-webhook이 봇 태스크 웹훅 이벤트를 수신합니다
 2. `prompt_template`에서 프롬프트를 구성하고 MCP 지침(기본값 또는 커스텀)을 추가합니다
 3. CLI 실행기가 주입된 `env_vars`(예: `OPENPR_BOT_TOKEN`)와 함께 실행됩니다
 4. AI 에이전트가 MCP 도구를 사용하여 이슈 세부 정보를 읽고, 코드를 수정하고, 댓글을 게시하고, 상태를 업데이트합니다
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 `claude-code` 실행기의 경우, 에이전트에 전역이 아닌 MCP 설정이 필요하면 경로를 지정합니다:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-이 설정은 claude 명령에 `--mcp-config /etc/openpr-webhook/mcp-config.json`을 추가합니다.
+이 설정은 claude 명령에 `--mcp-config /etc/sylvode-webhook/mcp-config.json`을 추가합니다.

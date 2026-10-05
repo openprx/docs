@@ -1,18 +1,18 @@
 ---
 title: 快速上手
-description: 运行 OpenPR 并在 5 分钟内创建第一个工作区、项目和 Issue。
+description: 运行 Sylvode 并在 5 分钟内创建第一个工作区、项目和 Issue。
 ---
 
 # 快速上手
 
-本指南将引导你设置 OpenPR 并创建第一个工作区、项目和 Issue。假设你已经完成了 [安装](./installation)。
+本指南将引导你设置 Sylvode 并创建第一个工作区、项目和 Issue。假设你已经完成了 [安装](./installation)。
 
-## 第一步：启动 OpenPR
+## 第一步：启动 Sylvode
 
 如果尚未启动，运行服务：
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Claude Desktop 配置示例：
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

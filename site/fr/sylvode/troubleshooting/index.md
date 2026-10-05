@@ -1,11 +1,11 @@
 ---
 title: Dépannage
-description: "Solutions pour les problèmes courants d'OpenPR incluant les connexions à la base de données, les erreurs d'authentification, les problèmes Docker et la configuration du serveur MCP."
+description: "Solutions pour les problèmes courants de Sylvode incluant les connexions à la base de données, les erreurs d'authentification, les problèmes Docker et la configuration du serveur MCP."
 ---
 
 # Dépannage
 
-Cette page couvre les problèmes courants et leurs solutions lors de l'exécution d'OpenPR.
+Cette page couvre les problèmes courants et leurs solutions lors de l'exécution de Sylvode.
 
 ## Connexion à la base de données
 
@@ -86,7 +86,7 @@ Le réseau par défaut de Podman n'a pas d'accès DNS pendant les builds.
 **Solution** : Utilisez toujours `--network=host` lors de la construction d'images avec Podman :
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### Le frontend affiche "502 Bad Gateway"
@@ -96,7 +96,7 @@ Le conteneur Nginx ne peut pas atteindre le serveur API.
 **Solution** : Vérifiez que :
 1. Le conteneur API est en cours d'exécution : `docker-compose ps`
 2. La vérification de santé de l'API réussit : `docker exec openpr-api curl -f http://localhost:8080/health`
-3. Les deux conteneurs sont sur le même réseau : `docker network inspect openpr_openpr-network`
+3. Les deux conteneurs sont sur le même réseau : `docker network inspect sylvode_openpr-network`
 
 ### Conflits de ports
 
@@ -136,7 +136,7 @@ Le binaire MCP doit être configuré comme commande dans votre client IA.
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ Le serveur API traite les téléchargements de fichiers en mémoire.
 
 Si votre problème n'est pas couvert ici :
 
-1. Consultez les [Issues GitHub](https://github.com/openprx/openpr/issues) pour les problèmes connus.
+1. Consultez les [Issues GitHub](https://github.com/openprx/sylvode/issues) pour les problèmes connus.
 2. Examinez les journaux du serveur API et MCP pour les messages d'erreur.
 3. Ouvrez un nouveau problème avec vos journaux d'erreur, les détails de l'environnement et les étapes pour reproduire.

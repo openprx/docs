@@ -1,11 +1,11 @@
 ---
 title: 설정 레퍼런스
-description: "OpenPR-Webhook의 전체 TOML 설정 스키마. 서버, 보안, 기능 플래그, 런타임, WSS 터널, 에이전트 설정."
+description: "Sylvode Webhook의 전체 TOML 설정 스키마. 서버, 보안, 기능 플래그, 런타임, WSS 터널, 에이전트 설정."
 ---
 
 # 설정 레퍼런스
 
-OpenPR-Webhook은 단일 TOML 설정 파일을 사용합니다. 기본적으로 현재 디렉토리에서 `config.toml`을 찾습니다. 첫 번째 커맨드라인 인수로 커스텀 경로를 지정할 수 있습니다.
+Sylvode Webhook은 단일 TOML 설정 파일을 사용합니다. 기본적으로 현재 디렉토리에서 `config.toml`을 찾습니다. 첫 번째 커맨드라인 인수로 커스텀 경로를 지정할 수 있습니다.
 
 ## 전체 스키마
 
@@ -142,9 +142,10 @@ skip_callback_state = false               # AI가 MCP를 통해 상태 관리 �
 | `webhook_secrets` | 문자열 배열 | 아니오 | `[]` | 인바운드 검증을 위한 유효한 HMAC-SHA256 시크릿 목록. 여러 시크릿은 키 순환을 지원합니다. |
 | `allow_unsigned` | Boolean | 아니오 | `false` | 서명 검증 없이 서명되지 않은 요청을 허용합니다. **프로덕션에 권장하지 않습니다.** |
 
-**서명 검증**은 두 헤더를 순서대로 확인합니다:
+**서명 검증**은 세 헤더를 순서대로 확인합니다:
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (이전 이름, 1.x 전체 기간 동안 계속 허용됨)
 
 헤더 값은 `sha256={hex-digest}` 형식이어야 합니다. 서비스는 하나가 일치할 때까지 `webhook_secrets`의 각 시크릿을 시도합니다.
 
@@ -187,7 +188,7 @@ CLI 에이전트는 `[agents.cli.env_vars]`를 통해 커스텀 환경 변수 �
 
 | 변수 | 설명 |
 |------|------|
-| `OPENPR_API_URL` | OpenPR API 기본 URL (MCP 서버가 사용) |
+| `OPENPR_API_URL` | Sylvode API 기본 URL (MCP 서버가 사용) |
 | `OPENPR_BOT_TOKEN` | 봇 인증 토큰 (`opr_` 접두사) |
 | `OPENPR_WORKSPACE_ID` | 대상 워크스페이스 UUID |
 
@@ -202,7 +203,7 @@ CLI 에이전트는 `[agents.cli.env_vars]`를 통해 커스텀 환경 변수 �
 위험하지 않은 에이전트(openclaw, openprx, webhook, custom)는 계속 정상적으로 작동합니다. 이를 통해 설정 파일을 수정하지 않고도 서비스를 빠르게 잠글 수 있습니다.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## 최소 설정

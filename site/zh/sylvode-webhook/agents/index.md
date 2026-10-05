@@ -1,6 +1,6 @@
 # 代理类型
 
-代理（Agent）是 OpenPR-Webhook 的核心分发单元。每个代理定义了如何处理匹配到的 Webhook 事件。你可以在单个部署中配置多个代理，事件会根据 Webhook 负载中的 `bot_context` 路由到相应的代理。
+代理（Agent）是 Sylvode Webhook 的核心分发单元。每个代理定义了如何处理匹配到的 Webhook 事件。你可以在单个部署中配置多个代理，事件会根据 Webhook 负载中的 `bot_context` 路由到相应的代理。
 
 ## 概览
 
@@ -107,7 +107,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-在此配置中，OpenPR 可以通过在 Webhook 负载中设置 `bot_name` 字段，将不同事件路由到不同代理。
+在此配置中，Sylvode 可以通过在 Webhook 负载中设置 `bot_name` 字段，将不同事件路由到不同代理。
 
 ## 下一步
 

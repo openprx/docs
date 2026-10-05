@@ -1,15 +1,15 @@
 ---
 title: Governance-Center
-description: "Das Governance-Center von OpenPR bietet Vorschläge, Abstimmungen, Entscheidungsaufzeichnungen, Vertrauenspunkte, Veto-Mechanismen und Prüfpfade für transparente Teamentscheidungen."
+description: "Das Governance-Center von Sylvode bietet Vorschläge, Abstimmungen, Entscheidungsaufzeichnungen, Vertrauenspunkte, Veto-Mechanismen und Prüfpfade für transparente Teamentscheidungen."
 ---
 
 # Governance-Center
 
-Das Governance-Center ist ein Kernmodul in OpenPR, das transparente, strukturierte Entscheidungsfindung ins Projektmanagement bringt. Es bietet Vorschläge, Abstimmungen, Entscheidungsaufzeichnungen, Vertrauenspunkte, Veto-Mechanismen und umfassende Prüfpfade.
+Das Governance-Center ist ein Kernmodul in Sylvode, das transparente, strukturierte Entscheidungsfindung ins Projektmanagement bringt. Es bietet Vorschläge, Abstimmungen, Entscheidungsaufzeichnungen, Vertrauenspunkte, Veto-Mechanismen und umfassende Prüfpfade.
 
 ## Warum Governance?
 
-Traditionelle Projektmanagement-Tools konzentrieren sich auf die Aufgabenverfolgung, lassen aber die Entscheidungsfindung unstrukturiert. Das Governance-Center von OpenPR stellt sicher, dass:
+Traditionelle Projektmanagement-Tools konzentrieren sich auf die Aufgabenverfolgung, lassen aber die Entscheidungsfindung unstrukturiert. Das Governance-Center von Sylvode stellt sicher, dass:
 
 - **Entscheidungen dokumentiert werden.** Jeder Vorschlag, jede Abstimmung und jede Entscheidung wird mit vollständigen Prüfpfaden aufgezeichnet.
 - **Prozesse transparent sind.** Abstimmungsschwellenwerte, Quorum-Regeln und Vertrauenspunkte sind für alle Mitglieder sichtbar.

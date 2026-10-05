@@ -1,18 +1,18 @@
 ---
 title: 빠른 시작
-description: "OpenPR을 실행하고 5분 안에 첫 번째 워크스페이스, 프로젝트, 이슈를 생성합니다."
+description: "Sylvode을 실행하고 5분 안에 첫 번째 워크스페이스, 프로젝트, 이슈를 생성합니다."
 ---
 
 # 빠른 시작
 
-이 가이드는 OpenPR을 설정하고 첫 번째 워크스페이스, 프로젝트, 이슈를 생성하는 방법을 안내합니다. [설치](./installation)를 이미 완료했다고 가정합니다.
+이 가이드는 Sylvode을 설정하고 첫 번째 워크스페이스, 프로젝트, 이슈를 생성하는 방법을 안내합니다. [설치](./installation)를 이미 완료했다고 가정합니다.
 
-## 1단계: OpenPR 시작
+## 1단계: Sylvode 시작
 
 아직 시작하지 않았다면 서비스를 시작합니다:
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Claude Desktop 설정 예시:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

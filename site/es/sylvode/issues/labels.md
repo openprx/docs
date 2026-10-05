@@ -1,6 +1,6 @@
 ---
 title: Etiquetas
-description: Organiza y categoriza incidencias con etiquetas codificadas por colores en OpenPR. Las etiquetas pueden ser de ámbito global en el espacio de trabajo o de ámbito de proyecto.
+description: Organiza y categoriza incidencias con etiquetas codificadas por colores en Sylvode. Las etiquetas pueden ser de ámbito global en el espacio de trabajo o de ámbito de proyecto.
 ---
 
 # Etiquetas

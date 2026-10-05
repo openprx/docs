@@ -1,11 +1,11 @@
 ---
 title: MCP 服务器
-description: OpenPR 内置 MCP 服务器，提供 34 个工具，支持 HTTP、stdio 和 SSE 三种传输协议。将 Claude、Codex、Cursor 等 AI 助手与项目管理集成。
+description: Sylvode 内置 MCP 服务器，提供 34 个工具，支持 HTTP、stdio 和 SSE 三种传输协议。将 Claude、Codex、Cursor 等 AI 助手与项目管理集成。
 ---
 
 # MCP 服务器
 
-OpenPR 内置 **MCP (Model Context Protocol) 服务器**，提供 34 个工具让 AI 助手管理项目、Issue、Sprint、标签、评论、提案和文件。服务器同时支持三种传输协议。
+Sylvode 内置 **MCP (Model Context Protocol) 服务器**，提供 34 个工具让 AI 助手管理项目、Issue、Sprint、标签、评论、提案和文件。服务器同时支持三种传输协议。
 
 ## 传输协议
 
@@ -36,7 +36,7 @@ HTTP 模式下，三种协议在同一端口上可用：`/mcp/rpc`（HTTP）、`
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -205,7 +205,7 @@ MCP 服务器通过 **Bot Token**（前缀 `opr_`）认证。在 **工作区设�
 
 ## 代理集成
 
-对于编码代理，OpenPR 提供：
+对于编码代理，Sylvode 提供：
 
 - **AGENTS.md**（`apps/mcp-server/AGENTS.md`）-- 代理的工作流模式和工具示例。
 - **技能包**（`skills/openpr-mcp/SKILL.md`）-- 带工作流模板和脚本的治理技能。

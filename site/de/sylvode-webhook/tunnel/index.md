@@ -1,11 +1,11 @@
 ---
 title: WSS-Tunnel
-description: "Der WSS-Tunnel ermöglicht Push-basierte Task-Verteilung von einer Steuerungsebene an OpenPR-Webhook über eine persistente WebSocket-Verbindung."
+description: "Der WSS-Tunnel ermöglicht Push-basierte Task-Verteilung von einer Steuerungsebene an Sylvode Webhook über eine persistente WebSocket-Verbindung."
 ---
 
 # WSS-Tunnel
 
-Der WSS-Tunnel (Phase B) stellt eine aktive WebSocket-Verbindung von OpenPR-Webhook zu einem Steuerungsebenen-Server bereit. Anstatt auf eingehende HTTP-Webhooks zu warten, ermöglicht der Tunnel der Steuerungsebene, Tasks direkt über eine persistente Verbindung an den Agenten zu pushen.
+Der WSS-Tunnel (Phase B) stellt eine aktive WebSocket-Verbindung von Sylvode Webhook zu einem Steuerungsebenen-Server bereit. Anstatt auf eingehende HTTP-Webhooks zu warten, ermöglicht der Tunnel der Steuerungsebene, Tasks direkt über eine persistente Verbindung an den Agenten zu pushen.
 
 Dies ist besonders nützlich, wenn der Webhook-Dienst hinter einem NAT oder einer Firewall läuft und keine eingehenden HTTP-Anfragen empfangen kann.
 
@@ -17,7 +17,7 @@ Steuerungsebene (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   Tunnel-Client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ Steuerungsebene (wss://...)
   CLI-Agent (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook öffnet eine WebSocket-Verbindung zur Steuerungsebenen-URL
+1. Sylvode Webhook öffnet eine WebSocket-Verbindung zur Steuerungsebenen-URL
 2. Authentifiziert sich mit einem Bearer-Token im `Authorization`-Header
 3. Sendet periodische Heartbeat-Nachrichten, um die Verbindung aufrechtzuerhalten
 4. Empfängt `task.dispatch`-Nachrichten von der Steuerungsebene
@@ -104,7 +104,7 @@ Alle Tunnel-Nachrichten verwenden einen Standard-Umschlag:
 ## Task-Dispatch-Ablauf
 
 ```
-Steuerungsebene                    openpr-webhook
+Steuerungsebene                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (sofort)

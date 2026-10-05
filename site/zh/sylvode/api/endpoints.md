@@ -1,11 +1,11 @@
 ---
 title: API 端点参考
-description: OpenPR REST API 所有端点的完整参考，包括认证、项目、Issue、治理、AI 和管理操作。
+description: Sylvode REST API 所有端点的完整参考，包括认证、项目、Issue、治理、AI 和管理操作。
 ---
 
 # API 端点参考
 
-本页提供 OpenPR REST API 所有端点的完整参考。除特别注明外，所有端点需要认证。
+本页提供 Sylvode REST API 所有端点的完整参考。除特别注明外，所有端点需要认证。
 
 ## 认证
 

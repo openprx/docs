@@ -1,18 +1,18 @@
 ---
 title: Quick Start
-description: Get OpenPR running and create your first workspace, project, and issues in 5 minutes.
+description: Get Sylvode running and create your first workspace, project, and issues in 5 minutes.
 ---
 
 # Quick Start
 
-This guide walks you through setting up OpenPR and creating your first workspace, project, and issues. It assumes you have already completed the [installation](./installation).
+This guide walks you through setting up Sylvode and creating your first workspace, project, and issues. It assumes you have already completed the [installation](./installation).
 
-## Step 1: Start OpenPR
+## Step 1: Start Sylvode
 
 If you haven't already, start the services:
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose up -d
 ```
 
@@ -112,7 +112,7 @@ Example Claude Desktop configuration:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {

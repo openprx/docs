@@ -1,6 +1,6 @@
 ---
 title: Установка
-description: Установка OpenPR-Webhook из исходного кода с помощью Rust toolchain.
+description: Установка Sylvode Webhook из исходного кода с помощью Rust toolchain.
 ---
 
 # Установка
@@ -8,7 +8,7 @@ description: Установка OpenPR-Webhook из исходного кода 
 ## Предварительные требования
 
 - Rust toolchain (edition 2024 или новее)
-- Запущенный экземпляр OpenPR, который может отправлять webhook-события
+- Запущенный экземпляр Sylvode, который может отправлять webhook-события
 
 ## Сборка из исходного кода
 
@@ -20,11 +20,11 @@ cd openpr-webhook
 cargo build --release
 ```
 
-Бинарный файл создаётся по адресу `target/release/openpr-webhook`.
+Бинарный файл создаётся по адресу `target/release/sylvode-webhook`.
 
 ## Зависимости
 
-OpenPR-Webhook построен на следующих основных библиотеках:
+Sylvode Webhook построен на следующих основных библиотеках:
 
 | Крейт | Назначение |
 |-------|-----------|
@@ -62,10 +62,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # По умолчанию: загружает config.toml из текущей директории
-./target/release/openpr-webhook
+./target/release/sylvode-webhook
 
 # Указать пользовательский путь к конфигурации
-./target/release/openpr-webhook /etc/openpr-webhook/config.toml
+./target/release/sylvode-webhook /etc/sylvode-webhook/config.toml
 ```
 
 ## Логирование
@@ -74,10 +74,10 @@ url = "https://hooks.slack.com/services/..."
 
 ```bash
 # Debug-логирование
-RUST_LOG=openpr_webhook=debug ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=debug ./target/release/sylvode-webhook
 
 # Trace-логирование (очень подробное)
-RUST_LOG=openpr_webhook=trace ./target/release/openpr-webhook
+RUST_LOG=openpr_webhook=trace ./target/release/sylvode-webhook
 ```
 
 ## Проверка работоспособности
@@ -95,12 +95,12 @@ curl http://localhost:9000/health
 
 ```ini
 [Unit]
-Description=OpenPR Webhook Dispatcher
+Description=Sylvode Webhook Dispatcher
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/openpr-webhook /etc/openpr-webhook/config.toml
+ExecStart=/usr/local/bin/sylvode-webhook /etc/sylvode-webhook/config.toml
 Restart=always
 RestartSec=5
 Environment=RUST_LOG=openpr_webhook=info

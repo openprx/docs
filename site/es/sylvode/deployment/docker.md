@@ -1,17 +1,17 @@
 ---
 title: Despliegue con Docker
-description: "Despliega OpenPR con Docker Compose o Podman. Incluye configuración de servicios, redes, volúmenes y verificaciones de estado."
+description: "Despliega Sylvode con Docker Compose o Podman. Incluye configuración de servicios, redes, volúmenes y verificaciones de estado."
 ---
 
 # Despliegue con Docker
 
-OpenPR proporciona un `docker-compose.yml` que levanta todos los servicios requeridos con un único comando.
+Sylvode proporciona un `docker-compose.yml` que levanta todos los servicios requeridos con un único comando.
 
 ## Inicio Rápido
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Edit .env with production values
 docker-compose up -d
@@ -192,7 +192,7 @@ Para usuarios de Podman, las diferencias clave son:
 
 1. Compila con `--network=host` para acceso DNS:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. El Nginx del frontend usa `10.89.0.1` como resolver DNS (predeterminado de Podman) en lugar de `127.0.0.11` (predeterminado de Docker).

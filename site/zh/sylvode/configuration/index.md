@@ -1,11 +1,11 @@
 ---
 title: 配置参考
-description: OpenPR 所有环境变量和配置选项的完整参考，涵盖 API、Worker、MCP 服务器、前端和数据库。
+description: Sylvode 所有环境变量和配置选项的完整参考，涵盖 API、Worker、MCP 服务器、前端和数据库。
 ---
 
 # 配置参考
 
-OpenPR 通过环境变量配置。使用 Docker Compose 时所有服务从同一个 `.env` 文件读取，直接运行时使用各自的环境变量。
+Sylvode 通过环境变量配置。使用 Docker Compose 时所有服务从同一个 `.env` 文件读取，直接运行时使用各自的环境变量。
 
 ## API 服务器
 
@@ -136,7 +136,7 @@ MCP_SERVER_PORT=8090
 
 ## 日志级别
 
-OpenPR 使用 `tracing` crate 进行结构化日志。通过 `RUST_LOG` 控制详细度：
+Sylvode 使用 `tracing` crate 进行结构化日志。通过 `RUST_LOG` 控制详细度：
 
 | 级别 | 说明 |
 |------|------|

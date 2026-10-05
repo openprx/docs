@@ -1,6 +1,6 @@
 ---
 title: 문제 해결
-description: "OpenPR-Webhook의 일반적인 문제 해결. 401 서명 오류, 이벤트 필터링, CLI 에이전트, 터널 연결, 콜백 실패."
+description: "Sylvode Webhook의 일반적인 문제 해결. 401 서명 오류, 이벤트 필터링, CLI 에이전트, 터널 연결, 콜백 실패."
 ---
 
 # 문제 해결
@@ -13,7 +13,7 @@ description: "OpenPR-Webhook의 일반적인 문제 해결. 401 서명 오류, �
 
 **원인:**
 
-1. **서명 헤더 누락.** 요청에는 `X-Webhook-Signature` 또는 `X-OpenPR-Signature` 헤더가 `sha256={hex-digest}` 형식으로 포함되어야 합니다.
+1. **서명 헤더 누락.** 요청에는 `X-Webhook-Signature`, `X-Sylvode-Signature` 또는 이전 이름인 `X-OpenPR-Signature` 헤더가 `sha256={hex-digest}` 형식으로 포함되어야 합니다.
 
 2. **잘못된 시크릿.** HMAC-SHA256 다이제스트는 `security.webhook_secrets`의 시크릿 중 하나와 일치해야 합니다. 전송 측과 수신 측이 동일한 시크릿 문자열을 사용하는지 확인하세요.
 
@@ -23,7 +23,7 @@ description: "OpenPR-Webhook의 일반적인 문제 해결. 401 서명 오류, �
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **증상:** 응답이 `{"status": "ignored", "reason": "not_bot_task"}`입니다.
 
-**원인:** 웹훅 페이로드에 `bot_context.is_bot_task = true`가 없습니다. OpenPR-Webhook은 봇 태스크로 명시적으로 표시된 이벤트만 처리합니다.
+**원인:** 웹훅 페이로드에 `bot_context.is_bot_task = true`가 없습니다. Sylvode Webhook은 봇 태스크로 명시적으로 표시된 이벤트만 처리합니다.
 
-**해결:** OpenPR 플랫폼이 웹훅 페이로드에 봇 컨텍스트를 포함하도록 설정되어 있는지 확인하세요:
+**해결:** Sylvode 플랫폼이 웹훅 페이로드에 봇 컨텍스트를 포함하도록 설정되어 있는지 확인하세요:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **원인:**
 
 1. **바이너리를 찾을 수 없음.** `command` 경로가 존재하고 실행 가능한지 확인하세요.
-2. **권한 거부됨.** openpr-webhook 프로세스에 실행 권한이 있어야 합니다.
+2. **권한 거부됨.** sylvode-webhook 프로세스에 실행 권한이 있어야 합니다.
 3. **의존성 누락.** CLI 도구에 다른 프로그램이나 라이브러리가 필요할 수 있습니다.
 
 **디버그:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **디버그 로깅 활성화:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **서명 수동 확인:**

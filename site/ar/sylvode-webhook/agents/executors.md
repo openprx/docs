@@ -284,11 +284,11 @@ CLI tool runs (up to timeout_secs)
 
 ### أتمتة الحلقة المغلقة عبر MCP
 
-عندما يمتلك وكيل الذكاء الاصطناعي أدوات OpenPR MCP، يمكنه بشكل مستقل قراءة السياق الكامل للمهمة وإصلاح المشكلة وكتابة النتائج مباشرة -- مشكّلاً حلقة مغلقة كاملة.
+عندما يمتلك وكيل الذكاء الاصطناعي أدوات Sylvode MCP، يمكنه بشكل مستقل قراءة السياق الكامل للمهمة وإصلاح المشكلة وكتابة النتائج مباشرة -- مشكّلاً حلقة مغلقة كاملة.
 
 **كيف يعمل:**
 
-1. يستقبل openpr-webhook حدث webhook مهمة بوت
+1. يستقبل sylvode-webhook حدث webhook مهمة بوت
 2. يبني مطالبة من `prompt_template` ويُلحق تعليمات MCP (الافتراضية أو المخصصة)
 3. يعمل منفذ CLI مع `env_vars` المُحقنة (مثل `OPENPR_BOT_TOKEN`)
 4. يستخدم وكيل الذكاء الاصطناعي أدوات MCP لقراءة تفاصيل المهمة وإصلاح الكود ونشر التعليقات وتحديث الحالة
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 بالنسبة لمنفذ `claude-code`، إذا احتاج الوكيل إلى إعداد MCP غير عام، حدد المسار:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-يضيف هذا `--mcp-config /etc/openpr-webhook/mcp-config.json` إلى أمر claude.
+يضيف هذا `--mcp-config /etc/sylvode-webhook/mcp-config.json` إلى أمر claude.

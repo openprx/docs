@@ -547,8 +547,8 @@ const nav: DefaultTheme.NavItem[] = [
     { text: 'الاعدادات', link: '/ar/prx-waf/configuration/' },
   ] },
   { text: 'المزيد', items: [
-    { text: 'OpenPR', link: '/ar/sylvode/' },
-    { text: 'OpenPR-Webhook', link: '/ar/sylvode-webhook/' },
+    { text: 'Sylvode', link: '/ar/sylvode/' },
+    { text: 'Sylvode Webhook', link: '/ar/sylvode-webhook/' },
     { text: 'PRX-Memory', link: '/ar/prx-memory/' },
     { text: 'PRX-Email', link: '/ar/prx-email/' },
     { text: 'Fenfa', link: '/ar/fenfa/' },

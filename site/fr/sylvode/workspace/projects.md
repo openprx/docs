@@ -1,6 +1,6 @@
 ---
 title: Gestion des projets
-description: "Les projets organisent les problèmes, sprints et étiquettes dans un espace de travail. Apprenez à créer et gérer des projets dans OpenPR."
+description: "Les projets organisent les problèmes, sprints et étiquettes dans un espace de travail. Apprenez à créer et gérer des projets dans Sylvode."
 ---
 
 # Gestion des projets

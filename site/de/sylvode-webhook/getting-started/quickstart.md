@@ -1,11 +1,11 @@
 ---
 title: Schnellstart
-description: "OpenPR-Webhook mit einem einfachen Webhook-Weiterleitungs-Agenten einrichten und mit einem simulierten Event testen."
+description: "Sylvode Webhook mit einem einfachen Webhook-Weiterleitungs-Agenten einrichten und mit einem simulierten Event testen."
 ---
 
 # Schnellstart
 
-Dieser Leitfaden führt durch die Einrichtung von OpenPR-Webhook mit einem einfachen Webhook-Weiterleitungs-Agenten und anschließendes Testen mit einem simulierten Event.
+Dieser Leitfaden führt durch die Einrichtung von Sylvode Webhook mit einem einfachen Webhook-Weiterleitungs-Agenten und anschließendes Testen mit einem simulierten Event.
 
 ## Schritt 1: Konfiguration erstellen
 
@@ -36,7 +36,7 @@ Diese Konfiguration:
 ## Schritt 2: Dienst starten
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 Es sollte folgendes angezeigt werden:

@@ -1,6 +1,6 @@
 ---
 title: Gestion des sprints
-description: "Planifier et suivre le travail dans des itérations à durée fixe avec les sprints OpenPR. Créer des sprints, assigner des problèmes et surveiller la progression."
+description: "Planifier et suivre le travail dans des itérations à durée fixe avec les sprints Sylvode. Créer des sprints, assigner des problèmes et surveiller la progression."
 ---
 
 # Gestion des sprints

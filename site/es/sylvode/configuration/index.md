@@ -1,11 +1,11 @@
 ---
 title: Referencia de Configuración
-description: "Referencia completa de todas las variables de entorno y opciones de configuración de OpenPR para API, worker, servidor MCP, frontend y base de datos."
+description: "Referencia completa de todas las variables de entorno y opciones de configuración de Sylvode para API, worker, servidor MCP, frontend y base de datos."
 ---
 
 # Referencia de Configuración
 
-OpenPR se configura a través de variables de entorno. Todos los servicios leen del mismo archivo `.env` cuando se usa Docker Compose, o variables de entorno individuales cuando se ejecutan directamente.
+Sylvode se configura a través de variables de entorno. Todos los servicios leen del mismo archivo `.env` cuando se usa Docker Compose, o variables de entorno individuales cuando se ejecutan directamente.
 
 ## Servidor API
 
@@ -136,7 +136,7 @@ MCP_SERVER_PORT=8090
 
 ## Niveles de Registro
 
-OpenPR usa el crate `tracing` para registro estructurado. Establece `RUST_LOG` para controlar la verbosidad:
+Sylvode usa el crate `tracing` para registro estructurado. Establece `RUST_LOG` para controlar la verbosidad:
 
 | Nivel | Descripción |
 |-------|-------------|

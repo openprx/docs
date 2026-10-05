@@ -72,7 +72,7 @@ const products = computed(() => {
       }).split(','),
     },
     {
-      name: 'OpenPR',
+      name: 'Sylvode',
       tagline: t({
         en: 'Project Governance', zh: '项目治理平台', ja: 'プロジェクトガバナンス',
         ko: '프로젝트 거버넌스', es: 'Gobernanza de proyectos', fr: 'Gouvernance de projet',
@@ -94,7 +94,7 @@ const products = computed(() => {
       status: 'Beta',
       statusClass: 'beta',
       docsLink: `${prefix}/sylvode/`,
-      repoLink: 'https://github.com/openprx/openpr',
+      repoLink: 'https://github.com/openprx/sylvode',
       highlights: t({
         en: 'Governance,Trust Scoring,AI Participants,Sprint Management',
         zh: '治理中心,信任评分,AI 参与者,冲刺管理',
@@ -183,7 +183,7 @@ const products = computed(() => {
       }).split(','),
     },
     {
-      name: 'OpenPR-Webhook',
+      name: 'Sylvode Webhook',
       tagline: t({
         en: 'Event Dispatcher', zh: '事件调度服务', ja: 'イベントディスパッチャー',
         ko: '이벤트 디스패처', es: 'Despachador de eventos', fr: 'Distributeur d\'evenements',

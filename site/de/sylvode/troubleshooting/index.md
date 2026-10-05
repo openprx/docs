@@ -1,11 +1,11 @@
 ---
 title: Fehlerbehebung
-description: "Lösungen für häufige OpenPR-Probleme einschließlich Datenbankverbindungen, Authentifizierungsfehler, Docker-Probleme und MCP-Server-Konfiguration."
+description: "Lösungen für häufige Sylvode-Probleme einschließlich Datenbankverbindungen, Authentifizierungsfehler, Docker-Probleme und MCP-Server-Konfiguration."
 ---
 
 # Fehlerbehebung
 
-Diese Seite behandelt häufige Probleme und ihre Lösungen beim Betrieb von OpenPR.
+Diese Seite behandelt häufige Probleme und ihre Lösungen beim Betrieb von Sylvode.
 
 ## Datenbankverbindung
 
@@ -86,7 +86,7 @@ Das Standard-Netzwerk von Podman hat keinen DNS-Zugriff während des Builds.
 **Lösung**: Immer `--network=host` beim Erstellen von Images mit Podman verwenden:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
 ```
 
 ### Frontend zeigt "502 Bad Gateway"
@@ -96,7 +96,7 @@ Der Nginx-Container kann den API-Server nicht erreichen.
 **Lösung**: Überprüfen, ob:
 1. Der API-Container läuft: `docker-compose ps`
 2. Die API-Integritätsprüfung bestanden wird: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. Beide Container im selben Netzwerk sind: `docker network inspect openpr_openpr-network`
+3. Beide Container im selben Netzwerk sind: `docker network inspect sylvode_openpr-network`
 
 ### Port-Konflikte
 
@@ -136,7 +136,7 @@ Das MCP-Binary muss als Befehl im KI-Client konfiguriert sein.
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/absolute/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -203,6 +203,6 @@ Der API-Server verarbeitet Datei-Uploads im Arbeitsspeicher.
 
 Wenn das Problem hier nicht behandelt wird:
 
-1. Die [GitHub Issues](https://github.com/openprx/openpr/issues) auf bekannte Probleme prüfen.
+1. Die [GitHub Issues](https://github.com/openprx/sylvode/issues) auf bekannte Probleme prüfen.
 2. Die API- und MCP-Server-Protokolle auf Fehlermeldungen überprüfen.
 3. Ein neues Issue mit Fehlerprotokollen, Umgebungsdetails und Reproduktionsschritten öffnen.

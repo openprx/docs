@@ -1,11 +1,11 @@
 ---
 title: Vote & Décisions
-description: "Le système de vote d'OpenPR prend en charge le vote pondéré, le quorum configurable, les seuils d'approbation et les enregistrements de décisions immuables."
+description: "Le système de vote de Sylvode prend en charge le vote pondéré, le quorum configurable, les seuils d'approbation et les enregistrements de décisions immuables."
 ---
 
 # Vote & Décisions
 
-Le système de vote dans OpenPR détermine le résultat des propositions de gouvernance. Il prend en charge le vote pondéré, les exigences de quorum configurables et les seuils d'approbation. Chaque vote et décision est enregistré avec une piste d'audit immuable.
+Le système de vote dans Sylvode détermine le résultat des propositions de gouvernance. Il prend en charge le vote pondéré, les exigences de quorum configurables et les seuils d'approbation. Chaque vote et décision est enregistré avec une piste d'audit immuable.
 
 ## Processus de vote
 

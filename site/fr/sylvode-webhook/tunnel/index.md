@@ -1,6 +1,6 @@
 # Tunnel WSS
 
-Le Tunnel WSS (Phase B) fournit une connexion WebSocket active d'OpenPR-Webhook vers un serveur de plan de contrôle. Au lieu d'attendre des webhooks HTTP entrants, le tunnel permet au plan de contrôle de pousser des tâches directement vers l'agent via une connexion persistante.
+Le Tunnel WSS (Phase B) fournit une connexion WebSocket active de Sylvode Webhook vers un serveur de plan de contrôle. Au lieu d'attendre des webhooks HTTP entrants, le tunnel permet au plan de contrôle de pousser des tâches directement vers l'agent via une connexion persistante.
 
 C'est particulièrement utile lorsque le service webhook s'exécute derrière un NAT ou un pare-feu et ne peut pas recevoir de requêtes HTTP entrantes.
 
@@ -12,7 +12,7 @@ Plan de contrôle (wss://...)
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   client tunnel   |
 |                   |
 | task.ack  ------->|
@@ -24,7 +24,7 @@ Plan de contrôle (wss://...)
   Agent CLI (codex / claude-code / opencode)
 ```
 
-1. OpenPR-Webhook ouvre une connexion WebSocket vers l'URL du plan de contrôle
+1. Sylvode Webhook ouvre une connexion WebSocket vers l'URL du plan de contrôle
 2. S'authentifie avec un jeton Bearer dans l'en-tête `Authorization`
 3. Envoie des messages de heartbeat périodiques pour maintenir la connexion active
 4. Reçoit les messages `task.dispatch` du plan de contrôle
@@ -99,7 +99,7 @@ Tous les messages du tunnel utilisent une enveloppe standard :
 ## Flux de dispatch de tâches
 
 ```
-Plan de contrôle                 openpr-webhook
+Plan de contrôle                 sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack (immédiat)

@@ -1,11 +1,11 @@
 ---
 title: 인증
-description: "OpenPR은 사용자 인증에 JWT 토큰을, AI/MCP 접근에 봇 토큰을 사용합니다. 등록, 로그인, 토큰 갱신, 봇 토큰에 대해 알아봅니다."
+description: "Sylvode은 사용자 인증에 JWT 토큰을, AI/MCP 접근에 봇 토큰을 사용합니다. 등록, 로그인, 토큰 갱신, 봇 토큰에 대해 알아봅니다."
 ---
 
 # 인증
 
-OpenPR은 사용자 인증에 **JWT(JSON Web Tokens)**를, AI 어시스턴트 및 MCP 서버 접근에 **봇 토큰**을 사용합니다.
+Sylvode은 사용자 인증에 **JWT(JSON Web Tokens)**를, AI 어시스턴트 및 MCP 서버 접근에 **봇 토큰**을 사용합니다.
 
 ## 사용자 인증 (JWT)
 

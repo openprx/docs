@@ -1,11 +1,11 @@
 ---
 title: Authentification
-description: "OpenPR utilise des jetons JWT pour l'authentification des utilisateurs et des jetons bot pour l'accès IA/MCP. Apprenez l'enregistrement, la connexion, le rafraîchissement des jetons et les jetons bot."
+description: "Sylvode utilise des jetons JWT pour l'authentification des utilisateurs et des jetons bot pour l'accès IA/MCP. Apprenez l'enregistrement, la connexion, le rafraîchissement des jetons et les jetons bot."
 ---
 
 # Authentification
 
-OpenPR utilise les **JWT (JSON Web Tokens)** pour l'authentification des utilisateurs et les **jetons bot** pour l'accès des assistants IA et du serveur MCP.
+Sylvode utilise les **JWT (JSON Web Tokens)** pour l'authentification des utilisateurs et les **jetons bot** pour l'accès des assistants IA et du serveur MCP.
 
 ## Authentification utilisateur (JWT)
 

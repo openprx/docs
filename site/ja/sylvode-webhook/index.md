@@ -1,15 +1,15 @@
 ---
-title: OpenPR-Webhook
-description: "OpenPR-WebhookはOpenPRプラットフォームのWebhookイベントディスパッチャーサービスです。HMAC-SHA256署名検証、ボットタスクフィルタリング、5種類のエージェントタイプをサポート。"
+title: Sylvode Webhook
+description: "Sylvode WebhookはSylvodeプラットフォームのWebhookイベントディスパッチャーサービスです。HMAC-SHA256署名検証、ボットタスクフィルタリング、5種類のエージェントタイプをサポート。"
 ---
 
-# OpenPR-Webhook
+# Sylvode Webhook
 
-OpenPR-Webhookは[OpenPR](https://github.com/openprx/openpr)向けのWebhookイベントディスパッチャーサービスです。OpenPRプラットフォームからWebhookイベントを受信し、ボットコンテキストに基づいてフィルタリングし、処理のために1つ以上の設定可能なエージェントにルーティングします。
+Sylvode Webhookは[Sylvode](https://github.com/openprx/sylvode)向けのWebhookイベントディスパッチャーサービスです。SylvodeプラットフォームからWebhookイベントを受信し、ボットコンテキストに基づいてフィルタリングし、処理のために1つ以上の設定可能なエージェントにルーティングします。
 
 ## 機能概要
 
-OpenPRでイベントが発生すると（例：イシューが作成または更新された）、プラットフォームはこのサービスにWebhookのPOSTリクエストを送信します。OpenPR-Webhookは以下を実行します：
+Sylvodeでイベントが発生すると（例：イシューが作成または更新された）、プラットフォームはこのサービスにWebhookのPOSTリクエストを送信します。Sylvode Webhookは以下を実行します：
 
 1. **リクエストを検証** -- HMAC-SHA256署名検証を使用
 2. **イベントをフィルタリング** -- `bot_context.is_bot_task = true`のイベントのみが処理される
@@ -19,12 +19,12 @@ OpenPRでイベントが発生すると（例：イシューが作成または�
 ## アーキテクチャ概要
 
 ```
-OpenPRプラットフォーム
+Sylvodeプラットフォーム
     |
     | POST /webhook (HMAC-SHA256 署名済み)
     v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |                   |
 | 署名検証           |
 | イベントフィルタ    |
@@ -45,7 +45,7 @@ OpenPRプラットフォーム
 - **メッセージテンプレート** -- 柔軟な通知フォーマットのプレースホルダー変数
 - **状態遷移** -- タスク開始、成功、失敗時にイシュー状態を自動更新
 - **WSSトンネル**（フェーズB） -- プッシュベースのタスクディスパッチのためのコントロールプレーンへのアクティブなWebSocket接続
-- **MCP クローズドループ自動化** -- AIエージェントがイシューのフルコンテキストを読み取り、OpenPR MCPツールを通じて結果を書き戻す
+- **MCP クローズドループ自動化** -- AIエージェントがイシューのフルコンテキストを読み取り、Sylvode MCPツールを通じて結果を書き戻す
 - **エージェントごとの環境変数** -- エージェントごとに`OPENPR_BOT_TOKEN`、`OPENPR_API_URL`などを注入
 - **安全ファースト設計** -- 危険な機能（トンネル、cli、コールバック）はデフォルトでオフ、フィーチャーフラグとセーフモードで制御
 

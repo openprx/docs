@@ -1,11 +1,11 @@
 ---
 title: 安装
-description: 使用 Docker Compose、Podman 或从源码编译安装 OpenPR。
+description: 使用 Docker Compose、Podman 或从源码编译安装 Sylvode。
 ---
 
 # 安装
 
-OpenPR 支持三种安装方式。Docker Compose 是获取完整运行实例的最快方式。
+Sylvode 支持三种安装方式。Docker Compose 是获取完整运行实例的最快方式。
 
 ::: tip 推荐
 **Docker Compose** 使用一条命令即可启动所有服务（API、前端、Worker、MCP 服务器、PostgreSQL），无需 Rust 工具链或 Node.js。
@@ -28,8 +28,8 @@ OpenPR 支持三种安装方式。Docker Compose 是获取完整运行实例的�
 克隆仓库并启动所有服务：
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 docker-compose up -d
 ```
@@ -83,18 +83,18 @@ MCP_SERVER_PORT=8090
 
 ## 方式二：Podman
 
-OpenPR 支持使用 Podman 作为 Docker 替代方案。关键区别在于 Podman 构建时需要 `--network=host` 以解决 DNS 问题：
+Sylvode 支持使用 Podman 作为 Docker 替代方案。关键区别在于 Podman 构建时需要 `--network=host` 以解决 DNS 问题：
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 
 # 使用网络访问构建镜像
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t openpr_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t openpr_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t openpr_frontend frontend/
+sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
+sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
+sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
+sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
 
 # 启动服务
 sudo podman-compose up -d
@@ -110,8 +110,8 @@ sudo podman-compose up -d
 
 ```bash
 # 前置要求：Rust 1.75+、PostgreSQL 15+
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 
 # 配置
 cp .env.example .env
@@ -185,9 +185,9 @@ curl -s http://localhost:3000 | head -5
 ### Docker Compose
 
 ```bash
-cd openpr
+cd sylvode
 docker-compose down -v  # -v 删除卷（数据库数据）
-docker rmi $(docker images 'openpr*' -q)
+docker rmi $(docker images 'sylvode*' -q)
 ```
 
 ### 源码编译

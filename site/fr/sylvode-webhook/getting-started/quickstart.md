@@ -1,6 +1,6 @@
 # Démarrage rapide
 
-Ce guide vous accompagne dans la configuration d'OpenPR-Webhook avec un agent de transfert webhook simple, puis dans son test avec un événement simulé.
+Ce guide vous accompagne dans la configuration de Sylvode Webhook avec un agent de transfert webhook simple, puis dans son test avec un événement simulé.
 
 ## Étape 1 : Créer la configuration
 
@@ -31,7 +31,7 @@ Cette configuration :
 ## Étape 2 : Démarrer le service
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 Vous devriez voir :

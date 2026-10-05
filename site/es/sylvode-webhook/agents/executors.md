@@ -1,6 +1,6 @@
 ---
 title: Referencia de Executors
-description: "Documentación detallada de los 5 tipos de executor en OpenPR-Webhook: openclaw, openprx, webhook, custom y cli."
+description: "Documentación detallada de los 5 tipos de executor en Sylvode Webhook: openclaw, openprx, webhook, custom y cli."
 ---
 
 # Referencia de Executors
@@ -284,11 +284,11 @@ Cuando `skip_callback_state = true`, todas las transiciones de estado anteriores
 
 ### Automatización en Bucle Cerrado MCP
 
-Cuando el agente IA tiene disponibles las herramientas MCP de OpenPR, puede leer de forma autónoma el contexto completo de la incidencia, corregir el problema y escribir los resultados de vuelta — formando un bucle cerrado completo.
+Cuando el agente IA tiene disponibles las herramientas MCP de Sylvode, puede leer de forma autónoma el contexto completo de la incidencia, corregir el problema y escribir los resultados de vuelta — formando un bucle cerrado completo.
 
 **Cómo funciona:**
 
-1. openpr-webhook recibe un evento webhook de tarea de bot
+1. sylvode-webhook recibe un evento webhook de tarea de bot
 2. Construye un prompt a partir de `prompt_template` y añade instrucciones MCP (predeterminadas o personalizadas)
 3. El executor CLI se ejecuta con `env_vars` inyectadas (p. ej., `OPENPR_BOT_TOKEN`)
 4. El agente IA usa herramientas MCP para leer detalles de la incidencia, corregir el código, publicar comentarios y actualizar el estado
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 Para el executor `claude-code`, si el agente necesita una configuración MCP no global, especifica la ruta:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-Esto añade `--mcp-config /etc/openpr-webhook/mcp-config.json` al comando claude.
+Esto añade `--mcp-config /etc/sylvode-webhook/mcp-config.json` al comando claude.

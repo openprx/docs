@@ -1,13 +1,13 @@
 ---
 title: États du workflow
-description: "Les problèmes OpenPR suivent un workflow personnalisable. Apprenez les états par défaut, les workflows personnalisés, le système de résolution à 3 niveaux et l'intégration du tableau kanban."
+description: "Les problèmes Sylvode suivent un workflow personnalisable. Apprenez les états par défaut, les workflows personnalisés, le système de résolution à 3 niveaux et l'intégration du tableau kanban."
 ---
 
 # États du workflow
 
-Chaque problème dans OpenPR a un **état** qui représente sa position dans le workflow. Les colonnes du tableau kanban correspondent directement à ces états.
+Chaque problème dans Sylvode a un **état** qui représente sa position dans le workflow. Les colonnes du tableau kanban correspondent directement à ces états.
 
-OpenPR est livré avec quatre états par défaut, mais prend en charge des **états de workflow entièrement personnalisés** via un système de résolution à 3 niveaux. Vous pouvez définir différents workflows par projet, par espace de travail, ou vous appuyer sur les valeurs par défaut du système.
+Sylvode est livré avec quatre états par défaut, mais prend en charge des **états de workflow entièrement personnalisés** via un système de résolution à 3 niveaux. Vous pouvez définir différents workflows par projet, par espace de travail, ou vous appuyer sur les valeurs par défaut du système.
 
 ## États par défaut
 
@@ -33,7 +33,7 @@ Ce sont les états intégrés avec lesquels chaque nouvel espace de travail comm
 
 ## Transitions d'état
 
-OpenPR permet des transitions d'état flexibles. Il n'y a pas de contraintes imposées -- n'importe quel état peut passer à n'importe quel autre état. Les patterns courants incluent :
+Sylvode permet des transitions d'état flexibles. Il n'y a pas de contraintes imposées -- n'importe quel état peut passer à n'importe quel autre état. Les patterns courants incluent :
 
 | Transition | Déclencheur | Exemple |
 |-----------|------------|---------|
@@ -46,7 +46,7 @@ OpenPR permet des transitions d'état flexibles. Il n'y a pas de contraintes imp
 
 ## Workflows personnalisés
 
-OpenPR prend en charge les états de workflow personnalisés via un système de **résolution à 3 niveaux**. Quand l'API valide un état pour un élément de travail, elle résout le workflow effectif en vérifiant trois niveaux dans l'ordre :
+Sylvode prend en charge les états de workflow personnalisés via un système de **résolution à 3 niveaux**. Quand l'API valide un état pour un élément de travail, elle résout le workflow effectif en vérifiant trois niveaux dans l'ordre :
 
 ```
 Workflow du projet  >  Workflow de l'espace de travail  >  Valeurs par défaut du système

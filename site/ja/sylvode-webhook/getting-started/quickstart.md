@@ -1,11 +1,11 @@
 ---
 title: クイックスタート
-description: "シンプルなWebhook転送エージェントでOpenPR-Webhookをセットアップし、シミュレートされたイベントでテスト。"
+description: "シンプルなWebhook転送エージェントでSylvode Webhookをセットアップし、シミュレートされたイベントでテスト。"
 ---
 
 # クイックスタート
 
-このガイドでは、シンプルなWebhook転送エージェントでOpenPR-Webhookをセットアップし、シミュレートされたイベントでテストする方法を説明します。
+このガイドでは、シンプルなWebhook転送エージェントでSylvode Webhookをセットアップし、シミュレートされたイベントでテストする方法を説明します。
 
 ## ステップ1: 設定を作成
 
@@ -36,7 +36,7 @@ url = "https://httpbin.org/post"
 ## ステップ2: サービスを起動
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 以下のメッセージが表示されるはずです：

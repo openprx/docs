@@ -1,6 +1,6 @@
 # Agent Types
 
-Agents are the core dispatch units in OpenPR-Webhook. Each agent defines how to handle a matched webhook event. You can configure multiple agents in a single deployment, and events are routed to the appropriate agent based on the `bot_context` in the webhook payload.
+Agents are the core dispatch units in Sylvode Webhook. Each agent defines how to handle a matched webhook event. You can configure multiple agents in a single deployment, and events are routed to the appropriate agent based on the `bot_context` in the webhook payload.
 
 ## Overview
 
@@ -107,7 +107,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-In this setup, OpenPR can route different events to different agents by setting the `bot_name` field in the webhook payload.
+In this setup, Sylvode can route different events to different agents by setting the `bot_name` field in the webhook payload.
 
 ## Next Steps
 

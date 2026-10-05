@@ -1,11 +1,11 @@
 ---
 title: Gestion des espaces de travail
-description: "Les espaces de travail sont l'unité organisationnelle de niveau supérieur dans OpenPR. Apprenez à créer, configurer et gérer les espaces de travail."
+description: "Les espaces de travail sont l'unité organisationnelle de niveau supérieur dans Sylvode. Apprenez à créer, configurer et gérer les espaces de travail."
 ---
 
 # Gestion des espaces de travail
 
-Un **espace de travail** est l'unité organisationnelle de niveau supérieur dans OpenPR. Il fournit une isolation multi-locataire -- chaque espace de travail possède ses propres projets, membres, étiquettes, jetons bot et paramètres de gouvernance. Les utilisateurs peuvent appartenir à plusieurs espaces de travail.
+Un **espace de travail** est l'unité organisationnelle de niveau supérieur dans Sylvode. Il fournit une isolation multi-locataire -- chaque espace de travail possède ses propres projets, membres, étiquettes, jetons bot et paramètres de gouvernance. Les utilisateurs peuvent appartenir à plusieurs espaces de travail.
 
 ## Créer un espace de travail
 

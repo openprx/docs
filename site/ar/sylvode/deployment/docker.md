@@ -1,17 +1,17 @@
 ---
 title: نشر Docker
-description: "نشر OpenPR بـ Docker Compose أو Podman. يتضمن إعداد الخدمات والشبكات والمجلدات وفحوصات الصحة."
+description: "نشر Sylvode بـ Docker Compose أو Podman. يتضمن إعداد الخدمات والشبكات والمجلدات وفحوصات الصحة."
 ---
 
 # نشر Docker
 
-يوفر OpenPR ملف `docker-compose.yml` يشغّل جميع الخدمات المطلوبة بأمر واحد.
+يوفر Sylvode ملف `docker-compose.yml` يشغّل جميع الخدمات المطلوبة بأمر واحد.
 
 ## البدء السريع
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # Edit .env with production values
 docker-compose up -d
@@ -192,7 +192,7 @@ docker exec -it openpr-postgres psql -U openpr -d openpr
 
 1. البناء بـ `--network=host` للوصول إلى DNS:
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. يستخدم Nginx للواجهة الأمامية `10.89.0.1` كمحلل DNS (افتراضي Podman) بدلاً من `127.0.0.11` (افتراضي Docker).

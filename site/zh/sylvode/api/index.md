@@ -1,11 +1,11 @@
 ---
 title: REST API 概述
-description: OpenPR 提供全面的 REST API 用于管理工作区、项目、Issue、治理等。使用 Rust 和 Axum 构建。
+description: Sylvode 提供全面的 REST API 用于管理工作区、项目、Issue、治理等。使用 Rust 和 Axum 构建。
 ---
 
 # REST API 概述
 
-OpenPR 提供使用 **Rust** 和 **Axum** 构建的 RESTful API，支持对所有平台功能的编程访问。API 使用 JSON 请求/响应格式和基于 JWT 的认证。
+Sylvode 提供使用 **Rust** 和 **Axum** 构建的 RESTful API，支持对所有平台功能的编程访问。API 使用 JSON 请求/响应格式和基于 JWT 的认证。
 
 ## 基础 URL
 

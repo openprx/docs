@@ -1,10 +1,10 @@
 # CLI 命令参考
 
-OpenPR 在 `openpr-mcp` 二进制文件中内置了命令行界面。除了运行 MCP 服务器外，它还提供了直接在终端中管理项目、工作项、评论、标签、Sprint 等功能的命令。
+Sylvode 在 `mcp-server` 二进制文件中内置了命令行界面。除了运行 MCP 服务器外，它还提供了直接在终端中管理项目、工作项、评论、标签、Sprint 等功能的命令。
 
 ## 安装
 
-CLI 作为 `mcp-server` crate 的一部分提供。构建后，二进制文件名为 `openpr-mcp`。
+CLI 作为 `mcp-server` crate 的一部分提供。构建后，二进制文件名为 `mcp-server`。
 
 ```bash
 cargo build --release -p mcp-server
@@ -37,86 +37,86 @@ export OPENPR_WORKSPACE_ID=your-workspace-uuid
 
 ```bash
 # HTTP 传输（默认）
-openpr-mcp serve --transport http --port 8090
+mcp-server serve --transport http --port 8090
 
 # Stdio 传输（用于直接集成）
-openpr-mcp serve --transport stdio
+mcp-server serve --transport stdio
 ```
 
 ### projects -- 项目管理
 
 ```bash
 # 列出工作区中的所有项目
-openpr-mcp projects list --format table
+mcp-server projects list --format table
 
 # 获取特定项目的详情
-openpr-mcp projects get <project_id>
+mcp-server projects get <project_id>
 
 # 创建新项目
-openpr-mcp projects create --name "我的项目" --key "MP"
+mcp-server projects create --name "我的项目" --key "MP"
 ```
 
 ### work-items -- 工作项管理
 
 ```bash
 # 使用过滤器列出工作项
-openpr-mcp work-items list --project-id <id> --state todo
-openpr-mcp work-items list --project-id <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items list --project-id <id> --state todo
+mcp-server work-items list --project-id <id> --state in_progress --assignee-id <user_id>
 
 # 获取特定工作项
-openpr-mcp work-items get <id>
+mcp-server work-items get <id>
 
 # 创建工作项
-openpr-mcp work-items create --project-id <id> --title "修复 Bug" --state todo
-openpr-mcp work-items create --project-id <id> --title "新功能" --state backlog --priority high
+mcp-server work-items create --project-id <id> --title "修复 Bug" --state todo
+mcp-server work-items create --project-id <id> --title "新功能" --state backlog --priority high
 
 # 更新工作项
-openpr-mcp work-items update <id> --state in_progress --assignee-id <user_id>
-openpr-mcp work-items update <id> --state done --priority low
+mcp-server work-items update <id> --state in_progress --assignee-id <user_id>
+mcp-server work-items update <id> --state done --priority low
 
 # 按文本搜索工作项
-openpr-mcp work-items search --query "认证"
+mcp-server work-items search --query "认证"
 ```
 
 ### comments -- 评论管理
 
 ```bash
 # 列出工作项的评论
-openpr-mcp comments list --work-item-id <id>
+mcp-server comments list --work-item-id <id>
 
 # 添加评论
-openpr-mcp comments create --work-item-id <id> --content "已在 commit abc123 中修复"
+mcp-server comments create --work-item-id <id> --content "已在 commit abc123 中修复"
 ```
 
 ### labels -- 标签管理
 
 ```bash
 # 列出工作区级别的标签
-openpr-mcp labels list --workspace
+mcp-server labels list --workspace
 
 # 列出项目级别的标签
-openpr-mcp labels list --project-id <id>
+mcp-server labels list --project-id <id>
 ```
 
 ### sprints -- Sprint 管理
 
 ```bash
 # 列出项目的 Sprint
-openpr-mcp sprints list --project-id <id>
+mcp-server sprints list --project-id <id>
 ```
 
 ### search -- 全局搜索
 
 ```bash
 # 跨所有实体搜索
-openpr-mcp search --query "bug"
+mcp-server search --query "bug"
 ```
 
 ### files -- 文件附件
 
 ```bash
 # 上传文件到工作项
-openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
+mcp-server files upload --work-item-id <id> --path ./screenshot.png
 ```
 
 ## 使用示例
@@ -125,24 +125,24 @@ openpr-mcp files upload --work-item-id <id> --path ./screenshot.png
 
 ```bash
 # 设置认证信息
-export OPENPR_API_URL=https://openpr.example.com
+export OPENPR_API_URL=https://sylvode.example.com
 export OPENPR_BOT_TOKEN=opr_abc123
 export OPENPR_WORKSPACE_ID=550e8400-e29b-41d4-a716-446655440000
 
 # 列出项目
-openpr-mcp projects list
+mcp-server projects list
 
 # 查看项目的待办工作项
-openpr-mcp work-items list --project-id <id> --state todo --format table
+mcp-server work-items list --project-id <id> --state todo --format table
 
 # 领取工作项
-openpr-mcp work-items update <item_id> --state in_progress --assignee-id <your_user_id>
+mcp-server work-items update <item_id> --state in_progress --assignee-id <your_user_id>
 
 # 完成后添加评论
-openpr-mcp comments create --work-item-id <item_id> --content "已完成，见 PR #42。"
+mcp-server comments create --work-item-id <item_id> --content "已完成，见 PR #42。"
 
 # 标记为完成
-openpr-mcp work-items update <item_id> --state done
+mcp-server work-items update <item_id> --state done
 ```
 
 ### JSON 输出用于脚本
@@ -151,10 +151,10 @@ openpr-mcp work-items update <item_id> --state done
 
 ```bash
 # 以 JSON 格式获取所有进行中的工作项
-openpr-mcp work-items list --project-id <id> --state in_progress --format json
+mcp-server work-items list --project-id <id> --state in_progress --format json
 
 # 按状态统计工作项数量
-openpr-mcp work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
+mcp-server work-items list --project-id <id> --format json | jq '.[] | .state' | sort | uniq -c
 ```
 
 ## 参见

@@ -1,6 +1,6 @@
 ---
 title: Sprint 管理
-description: 使用 OpenPR 的 Sprint 在时间盒迭代中计划和跟踪工作。创建 Sprint、分配 Issue 并监控进度。
+description: 使用 Sylvode 的 Sprint 在时间盒迭代中计划和跟踪工作。创建 Sprint、分配 Issue 并监控进度。
 ---
 
 # Sprint 管理

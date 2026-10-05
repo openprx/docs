@@ -1,11 +1,11 @@
 ---
 title: Puntuaciones de Confianza
-description: "El sistema de puntuación de confianza de OpenPR realiza el seguimiento de la reputación por usuario basándose en la participación, la calidad de las decisiones y la retroalimentación del equipo. Las puntuaciones de confianza influyen en el peso de los votos."
+description: "El sistema de puntuación de confianza de Sylvode realiza el seguimiento de la reputación por usuario basándose en la participación, la calidad de las decisiones y la retroalimentación del equipo. Las puntuaciones de confianza influyen en el peso de los votos."
 ---
 
 # Puntuaciones de Confianza
 
-Las puntuaciones de confianza son una métrica de reputación por usuario en OpenPR que rastrea la calidad de participación y el historial de toma de decisiones. Cuando se habilita la votación ponderada, las puntuaciones de confianza influyen directamente en el poder de voto.
+Las puntuaciones de confianza son una métrica de reputación por usuario en Sylvode que rastrea la calidad de participación y el historial de toma de decisiones. Cuando se habilita la votación ponderada, las puntuaciones de confianza influyen directamente en el poder de voto.
 
 ## Cómo Funcionan las Puntuaciones de Confianza
 

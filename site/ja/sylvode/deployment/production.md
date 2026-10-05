@@ -1,11 +1,11 @@
 ---
 title: プロダクションデプロイメント
-description: "Caddyリバースプロキシ、自動HTTPS、PostgreSQLの堅牢化、セキュリティのベストプラクティスでOpenPRをプロダクション環境にデプロイ。"
+description: "Caddyリバースプロキシ、自動HTTPS、PostgreSQLの堅牢化、セキュリティのベストプラクティスでSylvodeをプロダクション環境にデプロイ。"
 ---
 
 # プロダクションデプロイメント
 
-このガイドでは、HTTPS、リバースプロキシ、データベースの堅牢化、セキュリティのベストプラクティスを備えたプロダクション環境へのOpenPRのデプロイについて説明します。
+このガイドでは、HTTPS、リバースプロキシ、データベースの堅牢化、セキュリティのベストプラクティスを備えたプロダクション環境へのSylvodeのデプロイについて説明します。
 
 ## アーキテクチャ
 
@@ -81,7 +81,7 @@ Nginxを好む場合は、ポート3000へのプロキシパスを設定し、TL
 ## ステップ3: Docker Composeでデプロイ
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ curl -k https://your-domain.example.com/health
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # Keep only last 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ cronに追加：
 
 ```bash
 # Daily backup at 2 AM
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## 監視
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## 更新
 
-OpenPRを更新するには：
+Sylvodeを更新するには：
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

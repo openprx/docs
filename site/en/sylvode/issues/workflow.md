@@ -1,13 +1,13 @@
 ---
 title: Workflow States
-description: OpenPR issues follow a customizable workflow. Learn about default states, custom workflows, the 3-tier resolution system, and kanban board integration.
+description: Sylvode issues follow a customizable workflow. Learn about default states, custom workflows, the 3-tier resolution system, and kanban board integration.
 ---
 
 # Workflow States
 
-Every issue in OpenPR has a **state** that represents its position in the workflow. The kanban board columns map directly to these states.
+Every issue in Sylvode has a **state** that represents its position in the workflow. The kanban board columns map directly to these states.
 
-OpenPR ships with four default states, but supports fully **custom workflow states** through a 3-tier resolution system. You can define different workflows per project, per workspace, or rely on the system defaults.
+Sylvode ships with four default states, but supports fully **custom workflow states** through a 3-tier resolution system. You can define different workflows per project, per workspace, or rely on the system defaults.
 
 ## Default States
 
@@ -33,7 +33,7 @@ These are the built-in states that every new workspace starts with. You can cust
 
 ## State Transitions
 
-OpenPR allows flexible state transitions. There are no enforced constraints -- any state can transition to any other state. Common patterns include:
+Sylvode allows flexible state transitions. There are no enforced constraints -- any state can transition to any other state. Common patterns include:
 
 | Transition | Trigger | Example |
 |-----------|---------|---------|
@@ -46,7 +46,7 @@ OpenPR allows flexible state transitions. There are no enforced constraints -- a
 
 ## Custom Workflows
 
-OpenPR supports custom workflow states through a **3-tier resolution** system. When the API validates a state for a work item, it resolves the effective workflow by checking three levels in order:
+Sylvode supports custom workflow states through a **3-tier resolution** system. When the API validates a state for a work item, it resolves the effective workflow by checking three levels in order:
 
 ```
 Project workflow  >  Workspace workflow  >  System defaults

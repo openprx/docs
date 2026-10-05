@@ -1,6 +1,6 @@
 ---
 title: Справочник исполнителей
-description: "Подробная документация по всем 5 типам исполнителей OpenPR-Webhook: openclaw, openprx, webhook, custom и cli."
+description: "Подробная документация по всем 5 типам исполнителей Sylvode Webhook: openclaw, openprx, webhook, custom и cli."
 ---
 
 # Справочник исполнителей
@@ -284,11 +284,11 @@ CLI-инструмент запущен (до timeout_secs)
 
 ### MCP Closed-Loop Автоматизация
 
-Когда AI-агент имеет доступ к MCP-инструментам OpenPR, он может автономно читать полный контекст задачи, исправить проблему и записать результаты обратно — формируя полный замкнутый цикл.
+Когда AI-агент имеет доступ к MCP-инструментам Sylvode, он может автономно читать полный контекст задачи, исправить проблему и записать результаты обратно — формируя полный замкнутый цикл.
 
 **Принцип работы:**
 
-1. openpr-webhook получает webhook-событие bot-задачи
+1. sylvode-webhook получает webhook-событие bot-задачи
 2. Формирует промпт из `prompt_template` и добавляет MCP-инструкции (стандартные или пользовательские)
 3. CLI-исполнитель запускается с внедрёнными `env_vars` (например, `OPENPR_BOT_TOKEN`)
 4. AI-агент использует MCP-инструменты для чтения деталей задачи, исправления кода, публикации комментариев и обновления состояния
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 Для исполнителя `claude-code`, если агенту нужна не глобальная конфигурация MCP, укажите путь:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-Это добавляет `--mcp-config /etc/openpr-webhook/mcp-config.json` к команде claude.
+Это добавляет `--mcp-config /etc/sylvode-webhook/mcp-config.json` к команде claude.

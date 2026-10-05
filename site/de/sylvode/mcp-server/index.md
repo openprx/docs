@@ -1,11 +1,11 @@
 ---
 title: MCP-Server
-description: "OpenPR enthält einen eingebauten MCP-Server mit 34 Tools über HTTP-, stdio- und SSE-Transporte. KI-Assistenten wie Claude, Codex und Cursor mit dem Projektmanagement integrieren."
+description: "Sylvode enthält einen eingebauten MCP-Server mit 34 Tools über HTTP-, stdio- und SSE-Transporte. KI-Assistenten wie Claude, Codex und Cursor mit dem Projektmanagement integrieren."
 ---
 
 # MCP-Server
 
-OpenPR enthält einen eingebauten **MCP (Model Context Protocol)-Server**, der 34 Tools für KI-Assistenten bereitstellt, um Projekte, Issues, Sprints, Labels, Kommentare, Vorschläge und Dateien zu verwalten. Der Server unterstützt gleichzeitig drei Transportprotokolle.
+Sylvode enthält einen eingebauten **MCP (Model Context Protocol)-Server**, der 34 Tools für KI-Assistenten bereitstellt, um Projekte, Issues, Sprints, Labels, Kommentare, Vorschläge und Dateien zu verwalten. Der Server unterstützt gleichzeitig drei Transportprotokolle.
 
 ## Transportprotokolle
 
@@ -36,7 +36,7 @@ Zur MCP-Client-Konfiguration hinzufügen:
 ```json
 {
   "mcpServers": {
-    "openpr": {
+    "sylvode": {
       "command": "/path/to/mcp-server",
       "args": ["--transport", "stdio"],
       "env": {
@@ -205,7 +205,7 @@ Jedes Bot-Token:
 
 ## Agenten-Integration
 
-Für Coding-Agenten bietet OpenPR:
+Für Coding-Agenten bietet Sylvode:
 
 - **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- Workflow-Muster und Tool-Beispiele für Agenten.
 - **Skill-Paket** (`skills/openpr-mcp/SKILL.md`) -- Verwaltetes Skill mit Workflow-Vorlagen und Skripten.

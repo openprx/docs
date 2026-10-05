@@ -1,11 +1,11 @@
 ---
 title: 生产环境部署
-description: 使用 Caddy 反向代理、自动 HTTPS、PostgreSQL 加固和安全最佳实践在生产环境中部署 OpenPR。
+description: 使用 Caddy 反向代理、自动 HTTPS、PostgreSQL 加固和安全最佳实践在生产环境中部署 Sylvode。
 ---
 
 # 生产环境部署
 
-本指南涵盖在生产环境中部署 OpenPR，包括 HTTPS、反向代理、数据库加固和安全最佳实践。
+本指南涵盖在生产环境中部署 Sylvode，包括 HTTPS、反向代理、数据库加固和安全最佳实践。
 
 ## 架构
 
@@ -81,7 +81,7 @@ sudo systemctl enable --now caddy
 ## 第三步：使用 Docker Compose 部署
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ curl -k https://your-domain.example.com/health
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # 仅保留最近 30 天
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
 
 ```bash
 # 每天凌晨 2 点备份
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## 监控
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## 更新
 
-更新 OpenPR：
+更新 Sylvode：
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

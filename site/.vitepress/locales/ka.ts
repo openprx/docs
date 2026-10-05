@@ -547,8 +547,8 @@ const nav: DefaultTheme.NavItem[] = [
     { text: 'კონფიგურაცია', link: '/ka/prx-waf/configuration/' },
   ] },
   { text: 'სხვა', items: [
-    { text: 'OpenPR', link: '/ka/sylvode/' },
-    { text: 'OpenPR-Webhook', link: '/ka/sylvode-webhook/' },
+    { text: 'Sylvode', link: '/ka/sylvode/' },
+    { text: 'Sylvode Webhook', link: '/ka/sylvode-webhook/' },
     { text: 'PRX-Memory', link: '/ka/prx-memory/' },
     { text: 'PRX-Email', link: '/ka/prx-email/' },
     { text: 'Fenfa', link: '/ka/fenfa/' },

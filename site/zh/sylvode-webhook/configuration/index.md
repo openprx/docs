@@ -1,6 +1,6 @@
 # 配置参考
 
-OpenPR-Webhook 使用单一 TOML 配置文件。默认从当前目录加载 `config.toml`。你可以通过第一个命令行参数指定自定义路径。
+Sylvode Webhook 使用单一 TOML 配置文件。默认从当前目录加载 `config.toml`。你可以通过第一个命令行参数指定自定义路径。
 
 ## 完整配置模板
 
@@ -137,9 +137,10 @@ skip_callback_state = false               # 设为 true 时由 AI 通过 MCP 管
 | `webhook_secrets` | 字符串数组 | 否 | `[]` | 入站验证的 HMAC-SHA256 密钥列表。支持多密钥以实现密钥轮换。 |
 | `allow_unsigned` | Boolean | 否 | `false` | 接受未签名请求，跳过签名验证。**不建议在生产环境使用。** |
 
-**签名验证**按以下顺序检查两个请求头：
+**签名验证**按以下顺序检查三个请求头：
 1. `X-Webhook-Signature`
-2. `X-OpenPR-Signature`
+2. `X-Sylvode-Signature`
+3. `X-OpenPR-Signature` (旧名称，整个 1.x 周期内仍被接受)
 
 请求头值应为 `sha256={hex摘要}` 格式。服务会依次尝试 `webhook_secrets` 中的每个密钥，直到匹配成功。
 
@@ -182,7 +183,7 @@ CLI 代理支持通过 `[agents.cli.env_vars]` 注入自定义环境变量。这
 
 | 变量 | 说明 |
 |------|------|
-| `OPENPR_API_URL` | OpenPR API 基础 URL（供 MCP server 使用） |
+| `OPENPR_API_URL` | Sylvode API 基础 URL（供 MCP server 使用） |
 | `OPENPR_BOT_TOKEN` | 机器人认证令牌（`opr_` 前缀） |
 | `OPENPR_WORKSPACE_ID` | 目标工作区 UUID |
 
@@ -197,7 +198,7 @@ CLI 代理支持通过 `[agents.cli.env_vars]` 注入自定义环境变量。这
 非危险代理（openclaw、openprx、webhook、custom）不受影响，继续正常工作。这允许你在不修改配置文件的情况下快速锁定服务。
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./openpr-webhook config.toml
+OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
 ## 最小配置

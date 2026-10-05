@@ -1,6 +1,6 @@
 ---
 title: Sprint Management
-description: Plan and track work in time-boxed iterations with OpenPR sprints. Create sprints, assign issues, and monitor progress.
+description: Plan and track work in time-boxed iterations with Sylvode sprints. Create sprints, assign issues, and monitor progress.
 ---
 
 # Sprint Management

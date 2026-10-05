@@ -1,6 +1,6 @@
 ---
 title: Gestión de Proyectos
-description: Los proyectos organizan incidencias, sprints y etiquetas dentro de un espacio de trabajo. Aprende cómo crear y gestionar proyectos en OpenPR.
+description: Los proyectos organizan incidencias, sprints y etiquetas dentro de un espacio de trabajo. Aprende cómo crear y gestionar proyectos en Sylvode.
 ---
 
 # Gestión de Proyectos

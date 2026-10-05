@@ -1,11 +1,11 @@
 ---
 title: WSSトンネル
-description: "OpenPR-WebhookのWSSトンネルはコントロールプレーンへのアクティブなWebSocket接続を提供し、NATやファイアウォールの背後でのプッシュベースのタスクディスパッチを可能にします。"
+description: "Sylvode WebhookのWSSトンネルはコントロールプレーンへのアクティブなWebSocket接続を提供し、NATやファイアウォールの背後でのプッシュベースのタスクディスパッチを可能にします。"
 ---
 
 # WSSトンネル
 
-WSSトンネル（フェーズB）はOpenPR-WebhookからコントロールプレーンサーバーへのアクティブなWebSocket接続を提供します。インバウンドHTTP Webhookを待つ代わりに、トンネルによりコントロールプレーンが永続的な接続を通じてエージェントに直接タスクをプッシュできます。
+WSSトンネル（フェーズB）はSylvode WebhookからコントロールプレーンサーバーへのアクティブなWebSocket接続を提供します。インバウンドHTTP Webhookを待つ代わりに、トンネルによりコントロールプレーンが永続的な接続を通じてエージェントに直接タスクをプッシュできます。
 
 これはWebhookサービスがNATやファイアウォールの背後で実行されており、インバウンドHTTPリクエストを受信できない場合に特に便利です。
 
@@ -17,7 +17,7 @@ WSSトンネル（フェーズB）はOpenPR-Webhookからコントロールプ�
     |         | task.dispatch
     |         v
 +-------------------+
-| openpr-webhook    |
+| sylvode-webhook   |
 |   tunnel client   |
 |                   |
 | task.ack  ------->|
@@ -29,7 +29,7 @@ WSSトンネル（フェーズB）はOpenPR-Webhookからコントロールプ�
   CLIエージェント (codex / claude-code / opencode)
 ```
 
-1. OpenPR-WebhookがコントロールプレーンのURLへのWebSocket接続を開く
+1. Sylvode WebhookがコントロールプレーンのURLへのWebSocket接続を開く
 2. `Authorization`ヘッダーのBearerトークンで認証する
 3. 接続を維持するために定期的なハートビートメッセージを送信する
 4. コントロールプレーンから`task.dispatch`メッセージを受信する
@@ -104,7 +104,7 @@ heartbeat_secs = 20
 ## タスクディスパッチフロー
 
 ```
-コントロールプレーン              openpr-webhook
+コントロールプレーン              sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
     |                                 |--- task.ack（即時）

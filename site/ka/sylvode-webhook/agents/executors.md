@@ -1,6 +1,6 @@
 ---
 title: Executor-ის ცნობარი
-description: OpenPR-Webhook-ის 5 executor ტიპის სრული ცნობარი -- openclaw, openprx, webhook, custom და cli -- კონფიგურაციის ველებით, ქცევებითა და state გადასვლის lifecycle-ით.
+description: Sylvode Webhook-ის 5 executor ტიპის სრული ცნობარი -- openclaw, openprx, webhook, custom და cli -- კონფიგურაციის ველებით, ქცევებითა და state გადასვლის lifecycle-ით.
 ---
 
 # Executor-ის ცნობარი
@@ -284,11 +284,11 @@ CLI tool runs (up to timeout_secs)
 
 ### MCP Closed-Loop ავტომატიზაცია
 
-როდესაც AI agent-ს OpenPR MCP ინსტრუმენტები აქვს ხელმისაწვდომი, მას შეუძლია ავტონომიურად წაიკითხოს issue-ს სრული კონტექსტი, გამოასწოროს პრობლემა და შედეგები დაწეროს უკან — სრული closed loop-ის ჩამოყალიბებით.
+როდესაც AI agent-ს Sylvode MCP ინსტრუმენტები აქვს ხელმისაწვდომი, მას შეუძლია ავტონომიურად წაიკითხოს issue-ს სრული კონტექსტი, გამოასწოროს პრობლემა და შედეგები დაწეროს უკან — სრული closed loop-ის ჩამოყალიბებით.
 
 **მუშაობის პრინციპი:**
 
-1. openpr-webhook იღებს bot-task webhook მოვლენას
+1. sylvode-webhook იღებს bot-task webhook მოვლენას
 2. ამზადებს prompt-ს `prompt_template`-დან და ამატებს MCP ინსტრუქციებს (ნაგულისხმევ ან პერსონალურ)
 3. CLI executor გაუშვებს ინექცირებული `env_vars`-ებით (მაგ., `OPENPR_BOT_TOKEN`)
 4. AI agent იყენებს MCP ინსტრუმენტებს issue-ის დეტალების წასაკითხად, კოდის გამოსასწორებლად, კომენტარების დასაპოსტად და state-ის განახლებისთვის
@@ -322,7 +322,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 `claude-code` executor-ისთვის, თუ agent-ს სჭირდება არა-გლობალური MCP კონფიგურაცია, მიუთითეთ გზა:
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-ეს ამატებს `--mcp-config /etc/openpr-webhook/mcp-config.json`-ს claude ბრძანებას.
+ეს ამატებს `--mcp-config /etc/sylvode-webhook/mcp-config.json`-ს claude ბრძანებას.

@@ -1,6 +1,6 @@
 ---
 title: استكشاف الأخطاء وإصلاحها
-description: "حلول للمشكلات الشائعة في OpenPR-Webhook بما فيها أخطاء المصادقة وتصفية الأحداث وفشل اتصال النفق وأخطاء تنفيذ CLI."
+description: "حلول للمشكلات الشائعة في Sylvode Webhook بما فيها أخطاء المصادقة وتصفية الأحداث وفشل اتصال النفق وأخطاء تنفيذ CLI."
 ---
 
 # استكشاف الأخطاء وإصلاحها
@@ -13,7 +13,7 @@ description: "حلول للمشكلات الشائعة في OpenPR-Webhook بم�
 
 **الأسباب:**
 
-1. **رأس التوقيع مفقود.** يجب أن يتضمن الطلب إما `X-Webhook-Signature` أو `X-OpenPR-Signature` بالتنسيق `sha256={hex-digest}`.
+1. **رأس التوقيع مفقود.** يجب أن يتضمن الطلب `X-Webhook-Signature` أو `X-Sylvode-Signature` أو الاسم القديم `X-OpenPR-Signature` بالتنسيق `sha256={hex-digest}`.
 
 2. **سر خاطئ.** يجب أن يتطابق ملخص HMAC-SHA256 مع أحد الأسرار في `security.webhook_secrets`. تحقق من أن الجانب المرسِل والمستقبِل يستخدمان نفس سلسلة السر.
 
@@ -23,7 +23,7 @@ description: "حلول للمشكلات الشائعة في OpenPR-Webhook بم�
 
 ```bash
 # Enable debug logging
-RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
 
 # Temporarily allow unsigned requests for testing
 # (config.toml)
@@ -35,9 +35,9 @@ allow_unsigned = true
 
 **العرض:** الاستجابة هي `{"status": "ignored", "reason": "not_bot_task"}`.
 
-**السبب:** حمولة webhook لا تحتوي على `bot_context.is_bot_task = true`. يُعالج OpenPR-Webhook فقط الأحداث المُعلَّمة صراحةً كمهام بوت.
+**السبب:** حمولة webhook لا تحتوي على `bot_context.is_bot_task = true`. يُعالج Sylvode Webhook فقط الأحداث المُعلَّمة صراحةً كمهام بوت.
 
-**الإصلاح:** تأكد من إعداد منصة OpenPR لتضمين سياق البوت في حمولات webhook:
+**الإصلاح:** تأكد من إعداد منصة Sylvode لتضمين سياق البوت في حمولات webhook:
 
 ```json
 {
@@ -153,7 +153,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 **الأسباب:**
 
 1. **الثنائي غير موجود.** تحقق من وجود مسار `command` وقابليته للتنفيذ.
-2. **رفض الإذن.** يجب أن تكون لعملية openpr-webhook إذن التنفيذ.
+2. **رفض الإذن.** يجب أن تكون لعملية sylvode-webhook إذن التنفيذ.
 3. **اعتماديات مفقودة.** قد تتطلب أداة CLI برامج أو مكتبات أخرى.
 
 **التصحيح:**
@@ -176,7 +176,7 @@ tunnel_reconnect_backoff_max_secs = 120  # Max backoff
 
 3. **تفعيل سجل التصحيح:**
    ```bash
-   RUST_LOG=openpr_webhook=debug ./openpr-webhook config.toml
+   RUST_LOG=openpr_webhook=debug ./sylvode-webhook config.toml
    ```
 
 4. **التحقق من التوقيع يدوياً:**

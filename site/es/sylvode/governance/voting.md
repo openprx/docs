@@ -1,11 +1,11 @@
 ---
 title: Votación y Decisiones
-description: "El sistema de votación de OpenPR soporta votación ponderada, quórum configurable, umbrales de aprobación y registros de decisiones inmutables."
+description: "El sistema de votación de Sylvode soporta votación ponderada, quórum configurable, umbrales de aprobación y registros de decisiones inmutables."
 ---
 
 # Votación y Decisiones
 
-El sistema de votación en OpenPR determina el resultado de las propuestas de gobernanza. Soporta votación ponderada, requisitos de quórum configurables y umbrales de aprobación. Cada voto y decisión se registra con un registro de auditoría inmutable.
+El sistema de votación en Sylvode determina el resultado de las propuestas de gobernanza. Soporta votación ponderada, requisitos de quórum configurables y umbrales de aprobación. Cada voto y decisión se registra con un registro de auditoría inmutable.
 
 ## Proceso de Votación
 

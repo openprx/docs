@@ -1,17 +1,17 @@
 ---
 title: Docker 部署
-description: 使用 Docker Compose 或 Podman 部署 OpenPR。包括服务配置、网络、卷和健康检查。
+description: 使用 Docker Compose 或 Podman 部署 Sylvode。包括服务配置、网络、卷和健康检查。
 ---
 
 # Docker 部署
 
-OpenPR 提供 `docker-compose.yml`，一条命令即可启动所有所需服务。
+Sylvode 提供 `docker-compose.yml`，一条命令即可启动所有所需服务。
 
 ## 快速开始
 
 ```bash
-git clone https://github.com/openprx/openpr.git
-cd openpr
+git clone https://github.com/openprx/sylvode.git
+cd sylvode
 cp .env.example .env
 # 编辑 .env 设置生产环境值
 docker-compose up -d
@@ -192,7 +192,7 @@ docker exec -it openpr-postgres psql -U openpr -d openpr
 
 1. 构建时使用 `--network=host` 以访问 DNS：
    ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t openpr_api .
+   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
    ```
 
 2. 前端 Nginx 使用 `10.89.0.1` 作为 DNS 解析器（Podman 默认），而非 `127.0.0.11`（Docker 默认）。

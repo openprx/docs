@@ -1,6 +1,6 @@
 # Quick Start
 
-This guide walks you through setting up OpenPR-Webhook with a simple webhook forwarder agent, then testing it with a simulated event.
+This guide walks you through setting up Sylvode Webhook with a simple webhook forwarder agent, then testing it with a simulated event.
 
 ## Step 1: Create the Configuration
 
@@ -31,7 +31,7 @@ This configuration:
 ## Step 2: Start the Service
 
 ```bash
-./target/release/openpr-webhook config.toml
+./target/release/sylvode-webhook config.toml
 ```
 
 You should see:

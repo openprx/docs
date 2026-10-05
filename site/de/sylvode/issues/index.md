@@ -1,11 +1,11 @@
 ---
 title: Issues & Tracking
-description: "OpenPR-Issues sind die zentrale Arbeitseinheit. Aufgaben, Fehler und Funktionen mit Zuständen, Prioritäten, Bearbeitern, Labels und Kommentaren verfolgen."
+description: "Sylvode-Issues sind die zentrale Arbeitseinheit. Aufgaben, Fehler und Funktionen mit Zuständen, Prioritäten, Bearbeitern, Labels und Kommentaren verfolgen."
 ---
 
 # Issues & Tracking
 
-Issues (auch Work Items genannt) sind die zentrale Arbeitseinheit in OpenPR. Sie repräsentieren Aufgaben, Fehler, Funktionen oder jeden verfolgbaren Teil der Arbeit innerhalb eines Projekts.
+Issues (auch Work Items genannt) sind die zentrale Arbeitseinheit in Sylvode. Sie repräsentieren Aufgaben, Fehler, Funktionen oder jeden verfolgbaren Teil der Arbeit innerhalb eines Projekts.
 
 ## Issue-Felder
 
@@ -113,7 +113,7 @@ Unterstützte Dateitypen: Bilder (PNG, JPG, GIF, WebP), Dokumente (PDF, TXT), Da
 
 ## Suche
 
-OpenPR bietet Volltextsuche über alle Issues, Kommentare und Vorschläge mit PostgreSQL FTS:
+Sylvode bietet Volltextsuche über alle Issues, Kommentare und Vorschläge mit PostgreSQL FTS:
 
 ```bash
 # Suche über API

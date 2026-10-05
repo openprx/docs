@@ -1,11 +1,11 @@
 ---
 title: Scores de confiance
-description: "Le système de scores de confiance d'OpenPR suit la réputation par utilisateur basée sur la participation, la qualité des décisions et les retours de l'équipe. Les scores de confiance influencent le poids du vote."
+description: "Le système de scores de confiance de Sylvode suit la réputation par utilisateur basée sur la participation, la qualité des décisions et les retours de l'équipe. Les scores de confiance influencent le poids du vote."
 ---
 
 # Scores de confiance
 
-Les scores de confiance sont une métrique de réputation par utilisateur dans OpenPR qui suit la qualité de la participation et l'historique de la prise de décision. Quand le vote pondéré est activé, les scores de confiance influencent directement le pouvoir de vote.
+Les scores de confiance sont une métrique de réputation par utilisateur dans Sylvode qui suit la qualité de la participation et l'historique de la prise de décision. Quand le vote pondéré est activé, les scores de confiance influencent directement le pouvoir de vote.
 
 ## Fonctionnement des scores de confiance
 

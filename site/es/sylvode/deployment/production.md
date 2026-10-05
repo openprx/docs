@@ -1,11 +1,11 @@
 ---
 title: Despliegue en Producción
-description: "Despliega OpenPR en producción con proxy inverso Caddy, HTTPS automático, refuerzo de PostgreSQL y mejores prácticas de seguridad."
+description: "Despliega Sylvode en producción con proxy inverso Caddy, HTTPS automático, refuerzo de PostgreSQL y mejores prácticas de seguridad."
 ---
 
 # Despliegue en Producción
 
-Esta guía cubre el despliegue de OpenPR en un entorno de producción con HTTPS, un proxy inverso, refuerzo de la base de datos y mejores prácticas de seguridad.
+Esta guía cubre el despliegue de Sylvode en un entorno de producción con HTTPS, un proxy inverso, refuerzo de la base de datos y mejores prácticas de seguridad.
 
 ## Arquitectura
 
@@ -81,7 +81,7 @@ Si prefieres Nginx, configúralo con un proxy pass al puerto 3000 y usa certbot 
 ## Paso 3: Desplegar con Docker Compose
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 docker-compose up -d
 ```
 
@@ -134,12 +134,12 @@ Configura copias de seguridad automatizadas de PostgreSQL:
 
 ```bash
 #!/bin/bash
-# /opt/openpr/backup.sh
-BACKUP_DIR="/opt/openpr/backups"
+# /opt/sylvode/backup.sh
+BACKUP_DIR="/opt/sylvode/backups"
 DATE=$(date +%Y%m%d_%H%M%S)
 mkdir -p "$BACKUP_DIR"
 
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/openpr_$DATE.sql.gz"
+docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
 
 # Keep only last 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
@@ -149,7 +149,7 @@ Añade a cron:
 
 ```bash
 # Daily backup at 2 AM
-0 2 * * * /opt/openpr/backup.sh
+0 2 * * * /opt/sylvode/backup.sh
 ```
 
 ## Monitorización
@@ -185,10 +185,10 @@ docker-compose logs -f api --tail=100
 
 ## Actualización
 
-Para actualizar OpenPR:
+Para actualizar Sylvode:
 
 ```bash
-cd /opt/openpr
+cd /opt/sylvode
 git pull origin main
 docker-compose down
 docker-compose up -d --build

@@ -279,11 +279,11 @@ Quand `skip_callback_state = true`, toutes les transitions d'état ci-dessus son
 
 ### Automatisation en boucle fermée MCP
 
-Quand l'agent IA dispose des outils MCP OpenPR, il peut de manière autonome lire le contexte complet du ticket, corriger le problème et écrire les résultats -- formant une boucle fermée complète.
+Quand l'agent IA dispose des outils MCP Sylvode, il peut de manière autonome lire le contexte complet du ticket, corriger le problème et écrire les résultats -- formant une boucle fermée complète.
 
 **Fonctionnement :**
 
-1. openpr-webhook reçoit un événement webhook de tâche bot
+1. sylvode-webhook reçoit un événement webhook de tâche bot
 2. Il construit un prompt depuis `prompt_template` et ajoute les instructions MCP (par défaut ou personnalisées)
 3. L'exécuteur CLI s'exécute avec les `env_vars` injectées (par ex. `OPENPR_BOT_TOKEN`)
 4. L'agent IA utilise les outils MCP pour lire les détails du ticket, corriger le code, poster des commentaires et mettre à jour l'état
@@ -317,7 +317,7 @@ OPENPR_WORKSPACE_ID = "e5166fd1-..."
 Pour l'exécuteur `claude-code`, si l'agent a besoin d'une configuration MCP non globale, spécifiez le chemin :
 
 ```toml
-mcp_config_path = "/etc/openpr-webhook/mcp-config.json"
+mcp_config_path = "/etc/sylvode-webhook/mcp-config.json"
 ```
 
-Cela ajoute `--mcp-config /etc/openpr-webhook/mcp-config.json` à la commande claude.
+Cela ajoute `--mcp-config /etc/sylvode-webhook/mcp-config.json` à la commande claude.
