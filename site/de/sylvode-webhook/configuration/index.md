@@ -1,50 +1,45 @@
----
-title: Konfigurationsreferenz
-description: "Vollständige TOML-Konfigurationsreferenz für Sylvode Webhook: Server, Sicherheit, Feature-Flags, Laufzeit, WSS-Tunnel und Agenten."
----
-
 # Konfigurationsreferenz
 
-Sylvode Webhook verwendet eine einzige TOML-Konfigurationsdatei. Standardmäßig sucht es nach `config.toml` im aktuellen Verzeichnis. Ein benutzerdefinierter Pfad kann als erstes Befehlszeilenargument angegeben werden.
+Sylvode Webhook verwendet eine einzige TOML-Konfigurationsdatei. Standardmäßig liest es `config.toml` im aktuellen Arbeitsverzeichnis; einen anderen Pfad übergeben Sie als einziges Kommandozeilenargument. Die Datei wird einmal beim Start gelesen; starten Sie den Dienst nach Änderungen daher neu.
 
 ## Vollständiges Schema
 
 ```toml
 # ─── Server ───────────────────────────────────────────────
 [server]
-listen = "0.0.0.0:9000"               # Bind-Adresse und Port
+listen = "0.0.0.0:9090"               # Required. Bind address and port
 
-# ─── Security ─────────────────────────────────────────────
+# ─── Security (section required) ──────────────────────────
 [security]
-webhook_secrets = ["secret1", "secret2"]  # HMAC-SHA256-Secrets (unterstützt Rotation)
-allow_unsigned = false                     # Unsignierte Webhook-Anfragen erlauben (Standard: false)
+webhook_secrets = ["secret1", "secret2"]  # HMAC-SHA256 secrets, tried in order (default: [])
+allow_unsigned = false                     # Skip signature verification (default: false)
 
 # ─── Feature Flags ────────────────────────────────────────
 [features]
-tunnel_enabled = false                 # WSS-Tunnel-Subsystem aktivieren (Standard: false)
-cli_enabled = false                    # CLI-Agenten-Executor aktivieren (Standard: false)
-callback_enabled = false               # Zustandsübergangs-Callbacks aktivieren (Standard: false)
+tunnel_enabled = false                 # Enable the WSS tunnel subsystem (default: false)
+cli_enabled = false                    # Enable the cli agent type (default: false)
+callback_enabled = false               # Enable cli callbacks (default: false)
 
 # ─── Runtime Tuning ───────────────────────────────────────
 [runtime]
-cli_max_concurrency = 1               # Max. gleichzeitige CLI-Tasks (Standard: 1)
-http_timeout_secs = 15                 # HTTP-Client-Timeout (Standard: 15)
-tunnel_reconnect_backoff_max_secs = 60 # Max. Tunnel-Wiederverbindungs-Backoff (Standard: 60)
+cli_max_concurrency = 1                # Max concurrent cli tasks from the tunnel (default: 1)
+http_timeout_secs = 15                 # Outbound HTTP timeout (default: 15)
+tunnel_reconnect_backoff_max_secs = 60 # Max tunnel reconnect backoff (default: 60)
 
-# ─── WSS Tunnel ───────────────────────────────────────────
+# ─── WSS Tunnel (optional) ────────────────────────────────
 [tunnel]
-enabled = false                        # Diese Tunnel-Instanz aktivieren (Standard: false)
-url = "wss://control.example.com/ws"   # WebSocket-URL
-agent_id = "my-agent"                  # Agenten-Bezeichner
-auth_token = "bearer-token"            # Bearer-Auth-Token
-reconnect_secs = 3                     # Basis-Wiederverbindungsintervall (Standard: 3)
-heartbeat_secs = 20                    # Heartbeat-Intervall (Standard: 20, Min: 3)
-hmac_secret = "envelope-signing-key"   # Umschlag-HMAC-Signing-Secret
-require_inbound_sig = false            # Eingehende Nachrichtensignaturen erfordern (Standard: false)
+enabled = false                        # Enable this tunnel instance (default: false)
+url = "wss://control.example.com/ws"   # ws:// or wss:// URL
+agent_id = "my-agent"                  # Required when enabled; no default
+auth_token = "bearer-token"            # Required when enabled; sent as Authorization: Bearer
+reconnect_secs = 3                     # Base reconnect interval (default: 3, at least 1 is used)
+heartbeat_secs = 20                    # Heartbeat interval (default: 20, at least 3 is used)
+hmac_secret = "envelope-signing-key"   # Optional envelope HMAC secret
+require_inbound_sig = false            # Reject inbound envelopes without sig (default: false)
 
 # ─── Agents ───────────────────────────────────────────────
 
-# --- OpenClaw-Agent ---
+# --- OpenClaw Agent ---
 [[agents]]
 id = "notify-signal"
 name = "Signal Notifier"
@@ -56,40 +51,46 @@ command = "/usr/local/bin/openclaw"
 channel = "signal"
 target = "+1234567890"
 
-# --- OpenPRX-Agent (HTTP-API-Modus) ---
+# --- OpenPRX Agent (HTTP API mode) ---
 [[agents]]
 id = "openprx-signal"
 name = "OpenPRX Signal"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
 signal_api = "http://127.0.0.1:8686"
 account = "+1234567890"
 target = "+0987654321"
-channel = "signal"
 
-# --- OpenPRX-Agent (CLI-Modus) ---
+# --- OpenPRX Agent (CLI mode) ---
 [[agents]]
 id = "openprx-cli"
 name = "OpenPRX CLI"
 agent_type = "openprx"
+message_template = "[{project}] {event}: {key} {title}"
 
 [agents.openprx]
-command = "openprx message send"
+command = "/usr/local/bin/openprx-send"  # A single executable, see the Executor Reference
 channel = "signal"
 target = "+0987654321"
 
-# --- Webhook-Agent ---
+# --- Webhook Agent ---
 [[agents]]
-id = "forward-slack"
-name = "Slack Forwarder"
+id = "forward-hook"
+name = "Hook Forwarder"
 agent_type = "webhook"
 
 [agents.webhook]
-url = "https://hooks.slack.com/services/T.../B.../xxx"
-secret = "outbound-hmac-secret"        # Optional: ausgehende Anfragen signieren
+url = "https://hooks.example.com/sylvode"
+secret = "outbound-hmac-secret"        # Optional: sign outbound requests
 
-# --- Custom-Agent ---
+# Optional route constraints for this agent; empty or omitted lists mean "no constraint"
+[agents.route]
+bot_agent_types = ["webhook"]
+events = ["issue.assigned", "comment.created"]
+
+# --- Custom Agent ---
 [[agents]]
 id = "custom-script"
 name = "Custom Script"
@@ -98,9 +99,9 @@ message_template = "{event}|{key}|{title}"
 
 [agents.custom]
 command = "/usr/local/bin/handle-event.sh"
-args = ["--format", "json"]
+args = ["--format", "text"]            # The rendered message is appended as the last argument
 
-# --- CLI-Agent ---
+# --- CLI Agent ---
 [[agents]]
 id = "ai-coder"
 name = "AI Coder"
@@ -117,14 +118,13 @@ update_state_on_success = "done"
 update_state_on_fail = "todo"
 callback = "mcp"
 callback_url = "http://127.0.0.1:8090/mcp/rpc"
-callback_token = "bearer-token"
-skip_callback_state = false               # true setzen, wenn KI den Status via MCP verwaltet
-# mcp_instructions = "..."               # Benutzerdefinierte MCP-Anweisungen (überschreibt Standard)
-# mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config Pfad
+callback_token = "opr_xxx"
+skip_callback_state = false               # Set true when the AI manages state via MCP
+# mcp_instructions = "..."               # Custom MCP instructions (overrides default)
+# mcp_config_path = "/path/to/mcp.json"  # claude-code --mcp-config path
 
-[agents.cli.env_vars]                      # Umgebungsvariablen pro Agent
-# OPENPR_API_URL = "http://localhost:3000"
-# OPENPR_BOT_TOKEN = "opr_xxx"
+# [agents.cli.env_vars]                   # Extra environment variables for the executor
+# HTTPS_PROXY = "http://proxy.internal:3128"
 ```
 
 ## Abschnittsreferenz
@@ -132,100 +132,117 @@ skip_callback_state = false               # true setzen, wenn KI den Status via 
 ### `[server]`
 
 | Feld | Typ | Erforderlich | Standard | Beschreibung |
-|------|-----|-------------|---------|-------------|
-| `listen` | String | Ja | -- | TCP-Bind-Adresse im `host:port`-Format |
+|-------|------|----------|---------|-------------|
+| `listen` | String | Ja | -- | TCP-Bind-Adresse im Format `host:port` |
 
 ### `[security]`
 
+Der Abschnitt selbst ist erforderlich, auch wenn beide Felder ihre Standardwerte behalten.
+
 | Feld | Typ | Erforderlich | Standard | Beschreibung |
-|------|-----|-------------|---------|-------------|
-| `webhook_secrets` | Array von Strings | Nein | `[]` | Liste gültiger HMAC-SHA256-Secrets für eingehende Verifikation. Mehrere Secrets unterstützen Schlüsselrotation. |
-| `allow_unsigned` | Boolean | Nein | `false` | Unsignierte Anfragen ohne Signaturverifizierung akzeptieren. **Nicht für die Produktion empfohlen.** |
+|-------|------|----------|---------|-------------|
+| `webhook_secrets` | String-Array | Nein | `[]` | Gültige HMAC-SHA256-Geheimnisse für die Prüfung eingehender Anfragen. Sie werden der Reihe nach versucht, bis eines passt; während einer Schlüsselrotation lassen sich also mehrere konfigurieren. |
+| `allow_unsigned` | Boolean | Nein | `false` | Bei `true` werden Signatur-Header überhaupt nicht gelesen und jede Anfrage wird akzeptiert. **Nur für die Entwicklung.** |
 
-**Signaturverifizierung** prüft drei Header in dieser Reihenfolge:
-1. `X-Webhook-Signature`
-2. `X-Sylvode-Signature`
-3. `X-OpenPR-Signature` (alter Name, wird während der gesamten 1.x-Reihe weiterhin akzeptiert)
+**Signaturprüfung.** Die Signatur ist ein HMAC-SHA256 des unveränderten Anfrage-Bodys, gesendet als `sha256=<hex>` (das Präfix `sha256=` ist optional). Sie wird in jedem dieser Header akzeptiert:
 
-Der Header-Wert sollte im Format `sha256={hex-digest}` sein. Der Dienst versucht jedes Secret in `webhook_secrets`, bis eines übereinstimmt.
+| Header | Status |
+|--------|--------|
+| `X-Sylvode-Signature` | Kanonisch |
+| `X-Webhook-Signature` | Kanonisch; der Header, den die Sylvode-API sendet |
+| `X-OpenPR-Signature` | Alt; akzeptiert mit Veraltungsmeldung auf stderr, nicht vor v2.0 entfernt |
+
+Es gibt keine Rangfolge zwischen ihnen: Jeder vorhandene Signatur-Header wird gelesen, und alle Werte müssen nach Entfernen des Präfixes `sha256=` identisch sein. Weichen sie voneinander ab (oder wird ein Header mit unterschiedlichen Werten wiederholt) oder ist ein Wert kein sichtbares ASCII, wird die Anfrage mit `401` abgelehnt, selbst wenn einer der Werte gültig ist. Eine Anfrage ohne Signatur-Header wird mit `401` abgelehnt, sofern nicht `allow_unsigned = true` gilt.
 
 ### `[features]`
 
-Alle Feature-Flags sind standardmäßig `false`. Dieser Defense-in-Depth-Ansatz stellt sicher, dass gefährliche Funktionen explizit aktiviert werden müssen.
+Alle Feature-Flags sind standardmäßig `false`; die riskanteren Pfade müssen also ausdrücklich aktiviert werden.
 
 | Feld | Typ | Standard | Beschreibung |
-|------|-----|---------|-------------|
-| `tunnel_enabled` | Boolean | `false` | Das WSS-Tunnel-Subsystem aktivieren |
-| `cli_enabled` | Boolean | `false` | Den CLI-Agenten-Executor aktivieren |
-| `callback_enabled` | Boolean | `false` | Zustandsübergangs-Callbacks aktivieren |
+|-------|------|---------|-------------|
+| `tunnel_enabled` | Boolean | `false` | Aktiviert das WSS-Tunnel-Subsystem (benötigt außerdem `[tunnel] enabled = true`) |
+| `cli_enabled` | Boolean | `false` | Aktiviert den Agententyp `cli`; andernfalls liefert er `cli disabled by feature flag or safe mode` |
+| `callback_enabled` | Boolean | `false` | Aktiviert die Start- und Ergebnis-Callbacks von `cli`-Agenten |
+
+Die übrigen Agententypen (`openclaw`, `openprx`, `webhook`, `custom`) sind durch kein Flag eingeschränkt.
 
 ### `[runtime]`
 
 | Feld | Typ | Standard | Beschreibung |
-|------|-----|---------|-------------|
-| `cli_max_concurrency` | Integer | `1` | Maximale Anzahl gleichzeitiger CLI-Agenten-Tasks |
-| `http_timeout_secs` | Integer | `15` | Timeout für ausgehende HTTP-Anfragen (Webhook-Weiterleitung, Callbacks, Signal-API) |
-| `tunnel_reconnect_backoff_max_secs` | Integer | `60` | Maximales Backoff-Intervall für Tunnel-Wiederverbindung |
+|-------|------|---------|-------------|
+| `cli_max_concurrency` | Integer | `1` | Höchstzahl der `cli`-Aufgaben, die der Tunnel gleichzeitig ausführt (mindestens 1 wird verwendet). Aufgaben, die über `POST /webhook` eintreffen, werden dadurch nicht begrenzt. |
+| `http_timeout_secs` | Integer | `15` | Timeout für ausgehende HTTP-Anfragen (Webhook-Weiterleitung, Signal-API, Callbacks). Subprozesse von `openclaw`-, `openprx`- und `custom`-Agenten laufen nach diesem Wert oder nach 60 Sekunden in einen Timeout, je nachdem, welcher größer ist. |
+| `tunnel_reconnect_backoff_max_secs` | Integer | `60` | Obergrenze des Backoffs für Tunnel-Neuverbindungen (nie unter `reconnect_secs`) |
 
 ### `[tunnel]`
 
-Siehe [WSS-Tunnel](../tunnel/index.md) für detaillierte Dokumentation.
+Eine ausführliche Dokumentation finden Sie unter [WSS-Tunnel](../tunnel/index.md).
 
 ### `[[agents]]`
 
-Siehe [Agenten-Typen](../agents/index.md) und [Executor-Referenz](../agents/executors.md) für detaillierte Dokumentation.
+Eine ausführliche Dokumentation finden Sie unter [Agententypen](../agents/index.md) und [Executor-Referenz](../agents/executors.md).
 
 ## Umgebungsvariablen
 
 | Variable | Beschreibung |
 |----------|-------------|
-| `OPENPR_WEBHOOK_SAFE_MODE` | Auf `1`, `true`, `yes` oder `on` setzen, um Tunnel-, CLI- und Callback-Funktionen unabhängig von der Konfiguration zu deaktivieren. Nützlich für Notfall-Lockdown. |
-| `RUST_LOG` | Steuert die Protokoll-Ausführlichkeit. Standard: `openpr_webhook=info`. Beispiele: `openpr_webhook=debug`, `openpr_webhook=trace` |
+| `SYLVODE_WEBHOOK_SAFE_MODE` | `1`, `true`, `yes` oder `on` (beliebige Schreibweise) schaltet Tunnel-, CLI- und Callback-Pfade unabhängig von der Konfiguration ab. Jeder andere Wert lässt den Safe Mode ausgeschaltet. |
+| `OPENPR_WEBHOOK_SAFE_MODE` | Alter Name von `SYLVODE_WEBHOOK_SAFE_MODE`; wird weiterhin gelesen, mit Veraltungsmeldung auf stderr. Sind beide gesetzt und widersprechen sich, verweigert der Dienst den Start. |
+| `RUST_LOG` | Log-Filter. Das Target dieses Dienstes ist `sylvode_webhook`; Standard ist `sylvode_webhook=info`. Beispiele: `sylvode_webhook=debug`, `sylvode_webhook=trace`. Direktiven für das alte Target `openpr_webhook` werden mit Veraltungsmeldung in `sylvode_webhook` umgeschrieben. |
 
-### Umgebungsvariablen pro Agent
+Logs gehen nach stdout; Veraltungsmeldungen gehen nach stderr, jede höchstens einmal pro Prozess.
 
-CLI-Agenten unterstützen das Injizieren benutzerdefinierter Umgebungsvariablen via `[agents.cli.env_vars]`. Diese werden an den Executor-Unterprozess weitergegeben und sind nützlich für die Bereitstellung von MCP-Authentifizierung:
+### Agentenspezifische Umgebungsvariablen
 
-| Variable | Beschreibung |
-|----------|-------------|
-| `OPENPR_API_URL` | Sylvode-API-Basis-URL (vom MCP-Server verwendet) |
-| `OPENPR_BOT_TOKEN` | Bot-Authentifizierungstoken (Präfix `opr_`) |
-| `OPENPR_WORKSPACE_ID` | Ziel-Workspace-UUID |
+CLI-Agenten können ihrem Executor-Subprozess über `[agents.cli.env_vars]` zusätzliche Umgebungsvariablen mitgeben, zum Beispiel einen Proxy:
+
+```toml
+[agents.cli.env_vars]
+HTTPS_PROXY = "http://proxy.internal:3128"
+```
+
+Der Sylvode-MCP-Server liest keine Umgebungsvariablen; seine API-URL, sein Bot-Token und sein Arbeitsbereich stammen aus seiner eigenen Konfigurationsdatei. Siehe [MCP-Einrichtung](../agents/executors.md#mcp-closed-loop-automation). Beachten Sie, dass eine nicht leere `env_vars`-Tabelle außerdem die Standard-MCP-Anweisungen im Prompt einschaltet.
 
 ## Safe Mode
 
-Das Setzen von `OPENPR_WEBHOOK_SAFE_MODE=1` deaktiviert:
+`SYLVODE_WEBHOOK_SAFE_MODE=1` deaktiviert:
 
-- CLI-Agenten-Ausführung (`cli_enabled` auf `false` erzwungen)
-- Callback-Senden (`callback_enabled` auf `false` erzwungen)
-- WSS-Tunnel (`tunnel_enabled` auf `false` erzwungen)
+- die Ausführung von CLI-Agenten (`cli_enabled` gilt als `false`)
+- das Senden von Callbacks (`callback_enabled` gilt als `false`)
+- den WSS-Tunnel (`tunnel_enabled` gilt als `false`)
 
-Nicht gefährliche Agenten (openclaw, openprx, webhook, custom) funktionieren weiterhin normal. Dies ermöglicht eine schnelle Sperrung des Dienstes ohne Änderung der Konfigurationsdatei.
+Die übrigen Agententypen (`openclaw`, `openprx`, `webhook`, `custom`) funktionieren weiter. So lässt sich der Dienst auf reines Webhook-Verhalten beschränken, ohne die Konfigurationsdatei zu bearbeiten.
 
 ```bash
-OPENPR_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
+SYLVODE_WEBHOOK_SAFE_MODE=1 ./sylvode-webhook config.toml
 ```
 
-## Minimalkonfiguration
+Sind beide Variablen mit unterschiedlicher Bedeutung gesetzt, schlägt der Start fehl mit:
+
+```
+ERROR sylvode_webhook::app: SYLVODE_WEBHOOK_SAFE_MODE="1" and the legacy OPENPR_WEBHOOK_SAFE_MODE="0" disagree; set only SYLVODE_WEBHOOK_SAFE_MODE
+```
+
+## Minimale Konfiguration
 
 Die kleinste gültige Konfiguration:
 
 ```toml
 [server]
-listen = "0.0.0.0:9000"
+listen = "127.0.0.1:9090"
 
 [security]
 allow_unsigned = true
 ```
 
-Dies startet den Dienst ohne Agenten und ohne Signaturverifizierung. Nur für die Entwicklung nützlich.
+Damit startet der Dienst ohne Agenten und ohne Signaturprüfung, sodass jede Bot-Aufgabe mit `no_agent` beantwortet wird. Nur für die Entwicklung sinnvoll.
 
-## Produktions-Checkliste
+## Checkliste für die Produktion
 
 - [ ] Mindestens einen Eintrag in `webhook_secrets` setzen
-- [ ] `allow_unsigned = false` setzen
-- [ ] Mindestens einen Agenten konfigurieren
-- [ ] Bei CLI-Agenten: `cli_enabled = true` setzen und Executor-Whitelist überprüfen
-- [ ] Bei Tunnel: `wss://` (nicht `ws://`) verwenden, `hmac_secret` setzen und `require_inbound_sig = true`
-- [ ] `RUST_LOG=openpr_webhook=info` setzen (kein `debug`/`trace` in der Produktion für Performance)
-- [ ] Erwägen, zunächst mit `OPENPR_WEBHOOK_SAFE_MODE=1` zu betreiben, um Nicht-CLI-Funktionalität zu verifizieren
+- [ ] `allow_unsigned = false` beibehalten
+- [ ] Mindestens einen Agenten konfigurieren und `message_template` / `prompt_template` ausdrücklich setzen
+- [ ] Bei Verwendung von CLI-Agenten: `cli_enabled = true` setzen und die Executor-Whitelist prüfen
+- [ ] Bei Verwendung des Tunnels: `wss://` (nicht `ws://`) verwenden und `hmac_secret` setzen
+- [ ] `RUST_LOG=sylvode_webhook=info` beibehalten (`debug`/`trace` sind sehr ausführlich)
+- [ ] Erwägen Sie, mit `SYLVODE_WEBHOOK_SAFE_MODE=1` zu starten, um zuerst die Nicht-CLI-Pfade zu prüfen

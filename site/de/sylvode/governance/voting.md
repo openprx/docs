@@ -1,105 +1,120 @@
 ---
-title: Abstimmung & Entscheidungen
-description: "Das Abstimmungssystem von Sylvode unterstützt gewichtete Abstimmung, konfigurierbares Quorum, Genehmigungsschwellenwerte und unveränderliche Entscheidungsaufzeichnungen."
+title: Abstimmungen & Entscheidungen
+description: "Das Abstimmungssystem von Sylvode verwendet Abstimmungsregeln pro Vorschlag, Stimmgewichte aus Vertrauenspunkten, vom Worker ausgewertete Entscheidungsprotokolle sowie Veto mit Eskalation."
 ---
 
-# Abstimmung & Entscheidungen
+# Abstimmungen & Entscheidungen
 
-Das Abstimmungssystem in Sylvode bestimmt das Ergebnis von Governance-Vorschlägen. Es unterstützt gewichtete Abstimmung, konfigurierbare Quorum-Anforderungen und Genehmigungsschwellenwerte. Jede Abstimmung und jede Entscheidung wird mit einem unveränderlichen Prüfpfad aufgezeichnet.
+Die Abstimmung entscheidet über das Ergebnis eines Governance-Vorschlags. Jeder Vorschlag nennt seine **Abstimmungsregel**; Stimmen werden nach den Vertrauenspunkten der Abstimmenden gewichtet; und wenn das Abstimmungsfenster endet, wertet der Worker die Abstimmung aus und hält eine **Entscheidung** fest.
 
-## Abstimmungsprozess
+## Ablauf der Abstimmung
 
-1. Ein Vorschlag tritt in den **Abstimmungs**-Zustand ein.
-2. Berechtigte Arbeitsbereichsmitglieder geben ihre Stimmen ab (zustimmen, ablehnen oder enthalten).
-3. Wenn der Abstimmungszeitraum endet oder das Quorum erreicht ist, werden die Stimmen ausgezählt.
-4. Das Ergebnis wird durch den konfigurierten Genehmigungsschwellenwert bestimmt.
-5. Eine **Entscheidungsaufzeichnung** mit dem Ergebnis wird erstellt.
+1. Der Vorschlag geht in den Status `voting` über, entweder wenn sein Autor die Abstimmung startet oder wenn der Worker ihn nach dem Diskussionsfenster verschiebt (siehe [Vorschläge](./proposals#cycle-templates)).
+2. Teilnehmer geben ihre Stimme ab: `yes`, `no` oder `abstain`, optional mit Begründung. Solange die Abstimmung läuft, kann eine Stimme zurückgezogen werden.
+3. Ist das Abstimmungsfenster abgelaufen, zählt der Worker die Stimmen aus, wendet die Abstimmungsregel an und setzt den Vorschlag auf `approved` oder `rejected`.
+4. Ein Entscheidungsprotokoll mit dem Ergebnis wird angelegt.
 
-## Abstimmungskonfiguration
-
-Governance-Einstellungen werden pro Arbeitsbereich konfiguriert:
-
-| Einstellung | Beschreibung | Beispiel |
-|-------------|-------------|---------|
-| Quorum | Mindestprozentsatz berechtigter Wähler, die teilnehmen müssen | 50% |
-| Genehmigungsschwellenwert | Prozentsatz der Ja-Stimmen, der für die Genehmigung erforderlich ist | 66% |
-| Abstimmungszeitraum | Dauer, wie lange das Abstimmungsfenster offen bleibt | 7 Tage |
-| Gewichtete Abstimmung | Ob Vertrauenspunkte das Abstimmungsgewicht beeinflussen | An/Aus |
-
-Diese in **Arbeitsbereich-Einstellungen** > **Governance** > **Konfiguration** konfigurieren oder über die API:
+Stimmen, die nach Ablauf des Abstimmungsfensters abgegeben werden, werden abgelehnt, auch wenn der Worker den Vorschlag noch nicht ausgewertet hat.
 
 ```bash
-curl -X PUT http://localhost:8080/api/governance/config \
+# Cast a vote
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/votes \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{
-    "quorum_percentage": 50,
-    "approval_threshold": 66,
-    "voting_period_days": 7,
-    "weighted_voting": true
-  }'
+  -d '{"choice": "yes", "reason": "Improves type safety"}'
+
+# Withdraw your vote
+curl -X DELETE http://localhost:8081/api/v1/proposals/<proposal_id>/votes/mine \
+  -H "Authorization: Bearer <token>"
 ```
 
-## Gewichtete Abstimmung
+## Abstimmungsregeln
 
-Wenn gewichtete Abstimmung aktiviert ist, wird die Stimme jedes Mitglieds mit seinen Vertrauenspunkten multipliziert. Mitglieder mit höheren Vertrauenspunkten haben mehr Einfluss auf das Ergebnis. Siehe [Vertrauenspunkte](./trust-scores) für Details.
+| `voting_rule` | Angenommen, wenn |
+|---------------|---------------|
+| `simple_majority` (Standard) | Gewichtete Ja-Stimmen größer sind als gewichtete Nein-Stimmen |
+| `absolute_majority` | Gewichtete Ja-Stimmen mindestens 67 % der gewichteten Ja- plus Nein-Stimmen ausmachen |
+| `consensus` | Gewichtete Ja-Stimmen mindestens 80 % der gewichteten Ja- plus Nein-Stimmen ausmachen |
 
-## Entscheidungsaufzeichnungen
+Enthaltungen werden gezählt, fließen aber nicht gewichtet in das Ergebnis ein. Ein Vorschlag ohne jede Ja- oder Nein-Stimme wird abgelehnt.
 
-Jede abgeschlossene Abstimmung erstellt eine **Entscheidungsaufzeichnung** -- einen unveränderlichen Protokolleintrag, der enthält:
+## Gewichtete Stimmen
 
-- Den Vorschlag, über den abgestimmt wurde
-- Stimmauszählungen (zustimmen, ablehnen, enthalten)
-- Das endgültige Ergebnis (genehmigt oder abgelehnt)
-- Zeitstempel und teilnehmende Wähler
-- Entscheidungsdomäne (falls kategorisiert)
+Jede Stimme zählt mit dem Stimmgewicht des Abstimmenden, das aus seinen Vertrauenspunkten im Projekt (und in den Domänen) des Vorschlags stammt und zwischen 0,5 und 2,0 liegt. Wie das Gewicht ermittelt wird, beschreibt [Vertrauenspunkte](./trust-scores).
 
-Entscheidungsaufzeichnungen können nicht geändert oder gelöscht werden. Sie dienen als maßgebliche Geschichte der Teamentscheidungen.
+## Governance-Konfiguration {#governance-configuration}
 
-### Entscheidungen ansehen
+Governance-Einstellungen werden **pro Projekt** gespeichert und mit `GET` / `PUT /api/v1/governance/config` (mit `project_id`) oder auf der Seite **Governance → Config** gelesen bzw. geschrieben:
+
+| Feld | Beschreibung |
+|-------|-------------|
+| `review_required` | Boolesche Prüfeinstellung, die auch im Governance-Kontext des Projekts gemeldet wird |
+| `auto_review_days` | Tage nach dem Ende der Abstimmung, nach denen die Wirkungsprüfung eines Vorschlags fällig wird (`>= 0`; `30`, wenn keine Konfiguration existiert) |
+| `review_reminder_days` | Einstellung für Prüferinnerungen in Tagen (`>= 0`) |
+| `audit_report_cron` | Zeitplan der Audit-Berichte |
+| `trust_update_mode` | Modus für die Aktualisierung der Vertrauenspunkte, eine Zeichenkette mit höchstens 30 Zeichen |
+| `config` | Zusätzliche JSON-Einstellungen |
 
 ```bash
-# Entscheidungen auflisten
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions
-
-# Eine bestimmte Entscheidung abrufen
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions/<decision_id>
+curl -X PUT http://localhost:8081/api/v1/governance/config \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"project_id": "<project_uuid>", "review_required": true, "auto_review_days": 7}'
 ```
 
-## Veto-Mechanismus
+Abstimmungsschwellen sind keine Konfigurationseinstellungen: Sie ergeben sich aus `voting_rule` und `cycle_template` jedes Vorschlags.
 
-Designierte Vetoer (pro Arbeitsbereich konfiguriert) können genehmigte Vorschläge vetieren:
+## Entscheidungsprotokolle
 
-1. **Veto** -- Ein Vetoer blockiert einen genehmigten Vorschlag mit einem angegebenen Grund.
-2. **Eskalation** -- Der Antragsteller kann das Veto zu einer breiteren Abstimmung eskalieren.
-3. **Einspruch** -- Jedes Mitglied kann Einspruch gegen ein Veto einlegen.
+Wenn der Worker eine Abstimmung auswertet, legt er ein **Entscheidungsprotokoll** an mit:
 
-Vetomacht ist als Sicherheitsmechanismus für Entscheidungen mit hoher Auswirkung konzipiert. Vetoer in **Arbeitsbereich-Einstellungen** > **Governance** > **Vetoer** konfigurieren.
+- dem Vorschlag
+- dem Ergebnis (`approved` oder `rejected`)
+- der Zustimmungsquote
+- der Gesamtzahl der Stimmen sowie der Ja-, Nein- und Enthaltungsstimmen
+- dem Zeitpunkt der Entscheidung
 
-## Prüfprotokolle
-
-Alle Governance-Aktionen werden im Prüfprotokoll aufgezeichnet:
-
-- Vorschlags-Erstellung, Einreichung und Archivierung
-- Abgegebene Stimmen (wer, wann, was)
-- Entscheidungsaufzeichnungen
-- Veto-Ereignisse und Eskalationen
-- Konfigurationsänderungen
+Es gibt keine Endpunkte, um ein Entscheidungsprotokoll zu bearbeiten oder zu löschen.
 
 ```bash
-# Governance-Prüfprotokolle ansehen
+# List decisions
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/governance/audit-logs
+  http://localhost:8081/api/v1/decisions
+
+# Get a specific decision
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/decisions/<decision_id>
+
+# The decision of one proposal
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/proposals/<proposal_id>/decision
 ```
+
+## Veto und Eskalation {#veto-and-escalation}
+
+Veto-Berechtigte werden pro Projekt und Entscheidungsdomäne ernannt (`POST /api/v1/vetoers` mit `user_id`, `project_id`, `domain`).
+
+1. **Veto.** Ein Veto-Berechtigter einer der Domänen des Vorschlags legt gegen einen Vorschlag im Status `open` oder `voting` mit Begründung ein Veto ein (`POST /api/v1/proposals/{id}/veto`). Der Vorschlag wird `vetoed`. Der Veto-Berechtigte kann ein aktives Veto zurückziehen (`DELETE`).
+2. **Eskalation.** Nur der Autor des Vorschlags kann ein aktives Veto eskalieren (`POST /api/v1/proposals/{id}/veto/escalation`).
+3. **Eskalationsabstimmung.** Innerhalb von 48 Stunden nach der Eskalation stimmen die Veto-Berechtigten der Domäne des Vetos darüber ab, ob es aufgehoben oder bestätigt wird (`POST /api/v1/proposals/{id}/veto/escalation/vote` mit `{"overturn": true}` oder `false`). Haben mindestens zwei Drittel der Veto-Berechtigten dieser Domäne für die Aufhebung gestimmt, wird das Veto aufgehoben, und der Vorschlag kehrt zu `voting` zurück, wenn sein Abstimmungsfenster noch offen ist, andernfalls zu `open`.
+
+## Audit-Logs
+
+Governance-Aktionen wie Änderungen an Vorschlägen und an der Konfiguration werden mit Akteur, Aktion, Ressource sowie altem und neuem Wert in `governance_audit_logs` geschrieben:
+
+```bash
+curl -H "Authorization: Bearer <token>" \
+  "http://localhost:8081/api/v1/governance/audit-logs?project_id=<project_uuid>"
+```
+
+Filter: `project_id`, `action`, `resource_type`, `actor_id`, `start_at`, `end_at`, dazu `page` und `per_page`.
 
 ## Entscheidungsdomänen
 
-Entscheidungen können in Domänen kategorisiert werden (z.B. "Architektur", "Prozess", "Tooling") für bessere Organisation und Filterung. Domänen werden pro Arbeitsbereich konfiguriert.
+Entscheidungsdomänen kategorisieren Vorschläge pro Projekt (zum Beispiel „architecture“ oder „process“). Veto-Berechtigte und Vertrauenspunkte sind auf Domänen bezogen. Domänen werden unter `/api/v1/projects/{project_id}/domains` verwaltet.
 
 ## Nächste Schritte
 
-- [Vertrauenspunkte](./trust-scores) -- Wie Vertrauenspunkte das Abstimmungsgewicht beeinflussen
-- [Vorschläge](./proposals) -- Vorschläge erstellen, die zur Abstimmung kommen
-- [Governance-Übersicht](./index) -- Vollständige Governance-Modulreferenz
+- [Vertrauenspunkte](./trust-scores) -- Wie Stimmgewichte ermittelt werden
+- [Vorschläge](./proposals) -- Der Lebenszyklus eines Vorschlags
+- [Governance-Überblick](./index) -- Alle Governance-Module

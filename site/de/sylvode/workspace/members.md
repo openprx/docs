@@ -1,100 +1,108 @@
 ---
 title: Mitglieder & Berechtigungen
-description: "Arbeitsbereichsmitglieder, Rollen und Bot-Tokens in Sylvode verwalten. Rollenbasierte Zugangskontrolle mit Owner-, Admin- und Mitglieder-Ebenen."
+description: "Mitglieder, Rollen und Bot-Tokens eines Arbeitsbereichs in Sylvode verwalten. Arbeitsbereichsrollen owner, admin und member; Bot-Tokens mit den Berechtigungen read, write und admin, gebunden an einen Transport."
 ---
 
 # Mitglieder & Berechtigungen
 
-Sylvode verwendet rollenbasierte Zugangskontrolle (RBAC), die auf Arbeitsbereiche beschränkt ist. Jedes Arbeitsbereichsmitglied hat eine Rolle, die seine Berechtigungen bestimmt.
+Sylvode kennt zwei Ebenen von Rollen:
 
-## Rollen
+- **Systemrollen** am Benutzerkonto: `admin` oder `user`. Das erste angelegte Konto wird `admin`; Systemadministratoren verwalten Benutzerkonten unter **Admin → Users**.
+- **Arbeitsbereichsrollen** an jeder Mitgliedschaft: `owner`, `admin` oder `member`.
 
-| Rolle | Beschreibung | Berechtigungen |
-|-------|-------------|--------------|
-| **Owner** | Arbeitsbereichsersteller oder beförderte Owner | Vollzugriff: Arbeitsbereich löschen, alle Einstellungen verwalten, Mitglieder befördern/degradieren |
-| **Admin** | Arbeitsbereichsadministrator | Projekte, Mitglieder (außer Owners), Einstellungen und Governance-Konfiguration verwalten |
-| **Mitglied** | Reguläres Teammitglied | Issues, Kommentare, Labels erstellen und verwalten; an Governance teilnehmen |
+## Arbeitsbereichsrollen
 
-## Mitglieder einladen
+| Rolle | Wie sie vergeben wird | Was sie darf |
+|------|--------------------|----------------|
+| **owner** | Der Benutzer, der den Arbeitsbereich angelegt hat | Alles, was ein Admin darf, sowie `admin`-Rollen vergeben oder ändern. Die Rolle des Owners kann nicht geändert und der Owner nicht entfernt werden. |
+| **admin** | Beim Hinzufügen oder Bearbeiten eines Mitglieds gewählt | Mitglieder hinzufügen und entfernen, `member`-Rollen ändern, Bot-Tokens anlegen und widerrufen, Einstellungen des Arbeitsbereichs aktualisieren. Ein Admin kann die Rolle `admin` nicht vergeben und keinen anderen Admin ändern. |
+| **member** | Beim Hinzufügen oder Bearbeiten eines Mitglieds gewählt | In den Projekten des Arbeitsbereichs arbeiten. Members können keine Mitglieder hinzufügen oder entfernen. |
 
-Zu **Arbeitsbereich-Einstellungen** > **Mitglieder** > **Einladen** navigieren:
+## Mitglieder hinzufügen
 
-1. Die E-Mail-Adresse des Benutzers eingeben.
-2. Eine Rolle auswählen (Owner, Admin oder Mitglied).
-3. Auf **Einladen** klicken.
-
-Der eingeladene Benutzer muss ein Sylvode-Konto haben. Falls nicht, muss er sich zuerst registrieren.
+Mitglieder sind bestehende Benutzerkonten; die Web-UI hat keine Einladung per E-Mail. Öffnen Sie **Workspace → Members**, suchen Sie einen Benutzer nach Name oder E-Mail, wählen Sie `admin` oder `member` und fügen Sie ihn hinzu. Ein Benutzer ohne Konto muss zuerst von einem Systemadministrator unter **Admin → Users** angelegt werden.
 
 ## Mitglieder verwalten
 
-Aus der Mitgliederliste können Sie:
-
-- **Rolle ändern** -- Mitglieder befördern oder degradieren (Admins können Owner-Rollen nicht ändern).
-- **Entfernen** -- Ein Mitglied aus dem Arbeitsbereich entfernen.
+In der Mitgliederliste können Sie die Rolle eines Mitglieds zwischen `admin` und `member` wechseln (gemäß den obigen Regeln) und ein Mitglied entfernen.
 
 ## Benutzertypen
 
-Sylvode unterstützt zwei Entity-Typen:
+Benutzerkonten haben einen Entitätstyp:
 
-| Typ | Beschreibung | Erstellt von |
-|-----|-------------|-------------|
-| `human` | Reguläre menschliche Benutzer | Benutzerregistrierung |
-| `bot` | Bot/KI-Konten | Bot-Token-Erstellung |
+| Typ | Beschreibung | Angelegt durch |
+|------|-------------|------------|
+| `human` | Eine Person, die sich mit E-Mail und Passwort anmeldet | Die erste Registrierung oder einen Systemadministrator |
+| `bot` | Die Identität hinter einem Bot-Token | Das Anlegen eines Bot-Tokens |
 
-Bot-Benutzer werden automatisch erstellt, wenn ein Bot-Token generiert wird. Sie erscheinen in Aktivitäts-Feeds und Auditprotokollen mit ihrem Anzeigenamen.
+Das Anlegen eines Bot-Tokens legt zugleich einen Bot-Benutzer mit dem Anzeigenamen des Tokens an. Er erscheint in Aktivitätsfeeds und Audit-Logs, und Bot-Benutzer können sich nicht mit einem Passwort anmelden.
 
-## Bot-Tokens
+## Bot-Tokens {#bot-tokens}
 
-Bot-Tokens ermöglichen KI-Assistenten und externen Tools die Authentifizierung beim MCP-Server und der API. Jedes Token:
+Mit Bot-Tokens können KI-Assistenten, der MCP-Server, die `sylvode`-CLI und andere Werkzeuge die API aufrufen. Jedes Token:
 
-- Hat ein `opr_`-Präfix.
-- Ist auf einen Arbeitsbereich beschränkt.
-- Erstellt eine entsprechende `bot_mcp`-Benutzerentität.
-- Unterstützt alle Lese-/Schreiboperationen, die Arbeitsbereichsmitgliedern zur Verfügung stehen.
+- hat das Präfix `opr_` und wird nur einmal angezeigt, beim Anlegen;
+- gehört zu einem Arbeitsbereich;
+- trägt **Berechtigungen**: `read` (sichere HTTP-Methoden), `write` (ergänzt die unsicheren Methoden) oder `admin` (gilt zusätzlich als Arbeitsbereichsadministrator); jede schließt die vorherigen ein, Standard ist `read`;
+- ist an eine **Transportschnittstelle** gebunden: `rest` (der Standard), `mcp_http`, `mcp_sse`, `mcp_stdio`, `cli` oder `cli_tools_call`. Die API lehnt ein Token ab, das über einen anderen Transport vorgelegt wird als den, für den es angelegt wurde;
+- kann einen Ablaufzeitpunkt haben.
 
-### Ein Bot-Token erstellen
+Nur Owner und Admins eines Arbeitsbereichs können Bot-Tokens anlegen oder widerrufen.
 
-Zu **Arbeitsbereich-Einstellungen** > **Bot-Tokens** > **Erstellen** navigieren:
+### Bot-Token anlegen
 
-1. Einen Anzeigenamen eingeben (z.B. "Claude Assistant").
-2. Auf **Erstellen** klicken.
-3. Das Token sofort kopieren -- es wird nicht noch einmal angezeigt.
+In der Web-UI legt **Workspace → Members** Tokens mit Anzeigename und Berechtigungen an. Diese Tokens verwenden die Standardschnittstelle `rest` und sind daher für direkte Aufrufe der REST-API gedacht.
+
+Für den MCP-Server oder die CLI legen Sie das Token über die API an und wählen die Schnittstelle, mit der es verwendet wird -- `mcp_stdio` für einen stdio-MCP-Client, `mcp_http` oder `mcp_sse` für einen Client eines gemeinsam genutzten MCP-Servers, `cli` für die `sylvode`-CLI:
+
+```bash
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <access_token of a workspace owner or admin>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+```
+
+Die Antwort enthält das unverschlüsselte `token` genau einmal. Kopieren Sie es sofort.
 
 ### Bot-Tokens verwenden
 
-Bot-Tokens werden in der MCP-Server-Konfiguration verwendet:
+Ein Token für den MCP-stdio-Transport oder die CLI gehört in den Abschnitt `[mcp]` der Konfigurationsdatei:
 
-```bash
-# Umgebungsvariable
-OPENPR_BOT_TOKEN=opr_your_token_here
+```toml
+[mcp]
+bot_token = "opr_your_token_here"
+workspace_id = "your-workspace-uuid"
 ```
 
-Oder in API-Anfragen:
+Ein Client eines gemeinsam genutzten HTTP- oder SSE-MCP-Servers sendet sein eigenes Token in `Authorization: Bearer opr_...`. Ein `rest`-Token wird direkt gegen die API verwendet:
 
 ```bash
 curl -H "Authorization: Bearer opr_your_token_here" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
 ## API-Referenz
 
-```bash
-# Arbeitsbereichsmitglieder auflisten
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/members
-
-# Bot-Tokens auflisten
-curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/bots
-```
+| Methode | Endpunkt | Beschreibung |
+|--------|----------|-------------|
+| GET | `/api/v1/workspaces/{workspace_id}/members` | Mitglieder auflisten |
+| POST | `/api/v1/workspaces/{workspace_id}/members` | Mitglied hinzufügen (`user_id`, `role`) |
+| PATCH | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Rolle eines Mitglieds ändern (`role`) |
+| DELETE | `/api/v1/workspaces/{workspace_id}/members/{user_id}` | Mitglied entfernen |
+| GET | `/api/v1/workspaces/{workspace_id}/users` | Hinzuzufügende Benutzer suchen (`search`, `limit`) |
+| GET | `/api/v1/workspaces/{workspace_id}/bots` | Bot-Tokens auflisten |
+| POST | `/api/v1/workspaces/{workspace_id}/bots` | Bot-Token anlegen (`name`; optional `permissions`, `transport_surface`, `expires_at`) |
+| DELETE | `/api/v1/workspaces/{workspace_id}/bots/{bot_id}` | Bot-Token widerrufen |
+| GET | `/api/v1/workspaces/{workspace_id}/bot-operation-logs` | Bot-Operationsprotokolle (nur Metadaten) auflisten |
 
 ## MCP-Tools
 
 | Tool | Beschreibung |
 |------|-------------|
-| `members.list` | Alle Arbeitsbereichsmitglieder und ihre Rollen auflisten |
+| `members.list` | Mitglieder des Arbeitsbereichs und ihre Rollen auflisten |
+| `bot_operation_logs.list` | Bot-Operationsprotokolle (nur Metadaten) auflisten |
 
 ## Nächste Schritte
 
-- [Arbeitsbereichsverwaltung](./index) -- Arbeitsbereichskonfiguration
-- [MCP-Server](../mcp-server/) -- KI-Assistenten mit Bot-Tokens konfigurieren
+- [Arbeitsbereichsverwaltung](./index) -- Konfiguration des Arbeitsbereichs
+- [MCP-Server](../mcp-server/) -- Bot-Tokens mit KI-Assistenten verwenden

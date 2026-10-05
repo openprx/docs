@@ -1,24 +1,19 @@
----
-title: WSS-Tunnel
-description: "Der WSS-Tunnel ermöglicht Push-basierte Task-Verteilung von einer Steuerungsebene an Sylvode Webhook über eine persistente WebSocket-Verbindung."
----
-
 # WSS-Tunnel
 
-Der WSS-Tunnel (Phase B) stellt eine aktive WebSocket-Verbindung von Sylvode Webhook zu einem Steuerungsebenen-Server bereit. Anstatt auf eingehende HTTP-Webhooks zu warten, ermöglicht der Tunnel der Steuerungsebene, Tasks direkt über eine persistente Verbindung an den Agenten zu pushen.
+Der WSS-Tunnel ist eine ausgehende WebSocket-Verbindung von Sylvode Webhook zu einem Control-Plane-Server. Statt auf eingehende HTTP-Webhooks zu warten, schickt die Control Plane Aufgaben über die dauerhafte Verbindung an den Dienst, und der Dienst führt sie mit einem `cli`-Agenten aus.
 
-Dies ist besonders nützlich, wenn der Webhook-Dienst hinter einem NAT oder einer Firewall läuft und keine eingehenden HTTP-Anfragen empfangen kann.
+Das ist nützlich, wenn der Dienst hinter NAT oder einer Firewall läuft und keine eingehenden HTTP-Anfragen empfangen kann. Der Endpunkt `POST /webhook` funktioniert parallel zum Tunnel weiter.
 
 ## Funktionsweise
 
 ```
-Steuerungsebene (wss://...)
+Control Plane (wss://...)
     ^         |
     |         | task.dispatch
     |         v
 +-------------------+
 | sylvode-webhook   |
-|   Tunnel-Client   |
+|   tunnel client   |
 |                   |
 | task.ack  ------->|
 | heartbeat ------->|
@@ -26,30 +21,32 @@ Steuerungsebene (wss://...)
 +-------------------+
     |
     v
-  CLI-Agent (codex / claude-code / opencode)
+  CLI agent (codex / claude-code / opencode)
 ```
 
-1. Sylvode Webhook öffnet eine WebSocket-Verbindung zur Steuerungsebenen-URL
-2. Authentifiziert sich mit einem Bearer-Token im `Authorization`-Header
-3. Sendet periodische Heartbeat-Nachrichten, um die Verbindung aufrechtzuerhalten
-4. Empfängt `task.dispatch`-Nachrichten von der Steuerungsebene
-5. Quittiert sofort mit `task.ack`
-6. Führt den Task asynchron über den CLI-Agenten aus
-7. Sendet `task.result` zurück, wenn die Ausführung abgeschlossen ist
+1. Sylvode Webhook öffnet eine WebSocket-Verbindung zur URL der Control Plane
+2. Er authentifiziert sich mit `Authorization: Bearer <auth_token>` in der Upgrade-Anfrage
+3. Er sendet alle `heartbeat_secs` einen Heartbeat-Umschlag
+4. Er empfängt `task.dispatch`-Nachrichten von der Control Plane
+5. Er bestätigt jede davon sofort mit `task.ack`
+6. Er führt die Aufgabe asynchron mit einem `cli`-Agenten aus
+7. Er sendet `task.result`, wenn der Lauf abgeschlossen ist
 
 ## Tunnel aktivieren
 
-Der Tunnel erfordert **zwei** aktivierte Dinge:
+Der Tunnel erfordert **beides**:
 
 1. Feature-Flag: `features.tunnel_enabled = true`
 2. Tunnel-Abschnitt: `tunnel.enabled = true`
 
-Beide Bedingungen müssen erfüllt sein, und `OPENPR_WEBHOOK_SAFE_MODE` darf nicht gesetzt sein.
+außerdem darf `SYLVODE_WEBHOOK_SAFE_MODE` (bzw. das alte `OPENPR_WEBHOOK_SAFE_MODE`) nicht eingeschaltet sein. Andernfalls zeigt das Start-Log `tunnel subsystem disabled (feature flag or safe mode)`.
+
+`url`, `agent_id` und `auth_token` müssen ebenfalls gesetzt und nicht leer sein. Fehlt einer davon, protokolliert der Dienst beim Start einmal `tunnel enabled but url is missing` (bzw. `agent_id` / `auth_token`) und läuft ohne Tunnel; er versucht es nicht erneut.
 
 ```toml
 [features]
 tunnel_enabled = true
-cli_enabled = true  # Normalerweise für die Task-Ausführung erforderlich
+cli_enabled = true  # Required: tasks are run by a cli agent
 
 [tunnel]
 enabled = true
@@ -58,11 +55,21 @@ agent_id = "my-webhook-agent"
 auth_token = "your-bearer-token"
 reconnect_secs = 3
 heartbeat_secs = 20
+
+[[agents]]
+id = "coder"
+name = "Code Agent"
+agent_type = "cli"
+
+[agents.cli]
+executor = "codex"
+workdir = "/opt/projects/backend"
+prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 ```
 
-## Nachrichtenumschlag-Format
+## Format des Nachrichtenumschlags
 
-Alle Tunnel-Nachrichten verwenden einen Standard-Umschlag:
+Alle Tunnel-Nachrichten sind JSON-Textframes mit diesem Umschlag:
 
 ```json
 {
@@ -76,65 +83,76 @@ Alle Tunnel-Nachrichten verwenden einen Standard-Umschlag:
 ```
 
 | Feld | Typ | Beschreibung |
-|------|-----|-------------|
-| `id` | String (UUID) | Eindeutiger Nachrichtenbezeichner |
+|-------|------|-------------|
+| `id` | String (UUID v4 bei ausgehenden Nachrichten) | Nachrichtenbezeichner |
 | `type` | String | Nachrichtentyp (siehe unten) |
 | `ts` | Integer | Unix-Zeitstempel (Sekunden) |
-| `agent_id` | String | ID des sendenden Agenten |
-| `payload` | Objekt | Typspezifische Nutzlast |
-| `sig` | String (optional) | HMAC-SHA256-Signatur des Umschlags |
+| `agent_id` | String | `tunnel.agent_id` bei ausgehenden Nachrichten |
+| `payload` | Beliebiges JSON | Typspezifischer Payload |
+| `sig` | String (optional) | `sha256=<hex>`-HMAC-SHA256 des Umschlags; fehlt, wenn nicht signiert |
 
 ## Nachrichtentypen
 
-### Ausgehend (Agent zur Steuerungsebene)
+### Ausgehend (Dienst an Control Plane)
 
-| Typ | Wann | Nutzlast |
-|-----|------|---------|
-| `heartbeat` | Alle N Sekunden | `{"alive": true}` |
-| `task.ack` | Sofort beim Empfang eines Tasks | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
-| `task.result` | Nach Task-Abschluss | `{"run_id": "...", "issue_id": "...", "status": "success/failed", "summary": "..."}` |
-| `error` | Bei Protokollfehlern | `{"reason": "invalid_json/missing_signature/bad_signature", "msg_id": "..."}` |
+| Typ | Wann | Payload |
+|------|------|---------|
+| `heartbeat` | Alle `heartbeat_secs` | `{"alive": true}` |
+| `task.ack` | Sofort beim Empfang einer Aufgabe | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
+| `task.result` | Nach Abschluss der Aufgabe | `{"run_id": "...", "issue_id": "...", "status": "...", "summary": "..."}` |
+| `error` | Bei einer abgelehnten eingehenden Nachricht | `{"reason": "invalid_json"}` oder `{"reason": "missing_signature" or "bad_signature", "msg_id": "..."}` |
 
-### Eingehend (Steuerungsebene zum Agenten)
+`task.result` meldet den `status` `success`, `failed` oder `timeout`. Die `summary` lautet `cli execution completed` bei Erfolg, sonst `cli execution failed` / `cli execution timeout`, `cli disabled by feature flag or safe mode`, wenn `cli_enabled` ausgeschaltet ist, oder `no cli agent configured`, wenn kein geeigneter Agent existiert. In `task.ack` und in einem Ergebnis `no cli agent configured` ist `issue_id` die `issue_id` der Zuweisung (oder die in `body` gefundene) und kann `null` sein; in jedem anderen `task.result` ist es die im Aufgaben-Body gefundene Issue-ID oder `unknown`.
 
-| Typ | Zweck | Nutzlast |
-|-----|-------|---------|
-| `task.dispatch` | Einem Agenten einen Task zuweisen | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+### Eingehend (Control Plane an Dienst)
 
-## Task-Dispatch-Ablauf
+| Typ | Zweck | Payload |
+|------|---------|---------|
+| `task.dispatch` | Diesem Dienst eine Aufgabe zuweisen | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+
+Eingehende Nachrichten jedes anderen Typs sowie Nicht-Text-Frames werden ignoriert.
+
+## Ablauf der Aufgabenzuweisung
 
 ```
-Steuerungsebene                   sylvode-webhook
+Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
-    |                                 |--- task.ack (sofort)
-    |<--- task.ack ------------------|
+    |<--- task.ack (immediate) ------|
     |                                 |
-    |                                 |--- CLI-Agent ausführen
-    |                                 |    (asynchron, bis Timeout)
+    |                                 |--- run cli agent
+    |                                 |    (async, up to timeout_secs)
     |                                 |
-    |<--- task.result ---------------|--- task.result
+    |<--- task.result ---------------|
     |                                 |
 ```
 
-Die `task.dispatch`-Nutzlastfelder:
+Die Felder des `task.dispatch`-Payloads (alle optional):
 
 | Feld | Typ | Beschreibung |
-|------|-----|-------------|
-| `run_id` | String | Eindeutiger Run-Bezeichner (wird automatisch generiert, wenn fehlend) |
-| `issue_id` | String | Issue-ID zum Bearbeiten |
-| `agent` | String (optional) | Ziel-Agenten-ID (fällt auf den ersten `cli`-Agenten zurück) |
-| `body` | Objekt | Vollständige Webhook-Nutzlast zum Übergeben an den Dispatcher |
+|-------|------|-------------|
+| `run_id` | String | Laufbezeichner; fehlt er, wird `run-<uuid>` erzeugt |
+| `issue_id` | String | Issue-ID, die in `task.ack` zurückgegeben wird; fehlt sie, wird sie wie der Platzhalter `{issue_id}` aus `body` gelesen. Der Lauf selbst (Prompt, Callbacks, `task.result`) liest die Issue-ID immer aus dem Body |
+| `agent` | String | ID des zu verwendenden `cli`-Agenten. Fehlt sie, wird der erste `cli`-Agent verwendet; ist sie gesetzt, aber kein `cli`-Agent hat diese ID, schlägt die Aufgabe mit `no cli agent configured` fehl |
+| `body` | Object | Payload, der dem Agenten zum Aufbau des Prompts übergeben wird; fehlt er, wird der gesamte `payload` verwendet |
 
-## HMAC-Umschlag-Signierung
+Der Lauf folgt den Regeln des [cli-Executors](../agents/executors.md#cli), mit einem Unterschied: Sind Callbacks aktiviert, wird bei jedem Ergebnis ein Ergebnis-Callback gesendet.
 
-Wenn `tunnel.hmac_secret` konfiguriert ist, werden alle ausgehenden Umschläge signiert:
+## HMAC-Signierung der Umschläge
 
-1. Der Umschlag wird mit `sig` auf `null` gesetzt zu JSON serialisiert
-2. HMAC-SHA256 wird über die JSON-Bytes mit dem Secret berechnet
-3. Die Signatur wird als `sha256={hex}` im Feld `sig` gesetzt
+Ist `tunnel.hmac_secret` konfiguriert, wird jeder ausgehende Umschlag signiert:
 
-Für eingehende Nachrichten wird, wenn `tunnel.require_inbound_sig = true`, jede Nachricht ohne gültige Signatur mit einem `error`-Umschlag abgelehnt.
+1. Der Umschlag wird ohne das Feld `sig` zu JSON serialisiert
+2. Über diese Bytes wird mit dem Geheimnis ein HMAC-SHA256 berechnet
+3. Die Signatur wird als `sha256=<hex>` in das Feld `sig` geschrieben
+
+Eingehende Nachrichten werden in dieser Reihenfolge geprüft:
+
+- `require_inbound_sig = true` und kein `sig`: abgelehnt mit einem `error`-Umschlag (`missing_signature`)
+- `hmac_secret` gesetzt und `sig` fehlt oder passt nicht: abgelehnt mit einem `error`-Umschlag (`bad_signature`)
+- `hmac_secret` nicht gesetzt: `sig` wird nicht geprüft
+
+`hmac_secret` allein verlangt also bereits eine gültige Signatur bei jeder eingehenden Nachricht; `require_inbound_sig` ohne `hmac_secret` verlangt nur, dass ein Feld `sig` vorhanden ist.
 
 ```toml
 [tunnel]
@@ -142,41 +160,43 @@ hmac_secret = "shared-secret-with-control-plane"
 require_inbound_sig = true
 ```
 
-## Wiederverbindungsverhalten
+## Verhalten bei Neuverbindung
 
-Der Tunnel-Client verbindet sich bei Trennung automatisch wieder:
+Der Tunnel-Client verbindet sich automatisch neu:
 
-- Anfängliche Retry-Verzögerung: `reconnect_secs` (Standard: 3 Sekunden)
-- Backoff: verdoppelt sich bei jedem aufeinanderfolgenden Fehler
-- Maximales Backoff: `runtime.tunnel_reconnect_backoff_max_secs` (Standard: 60 Sekunden)
-- Wird auf Basisverzögerung bei erfolgreicher Verbindung zurückgesetzt
+- Anfängliche Wartezeit: `reconnect_secs` (Standard: 3 Sekunden; mindestens 1 wird verwendet)
+- Backoff: verdoppelt sich nach jedem Versuch
+- Maximaler Backoff: `runtime.tunnel_reconnect_backoff_max_secs` (Standard: 60 Sekunden; nie unter `reconnect_secs`)
+- Wird nach einer erfolgreichen Verbindung auf die Basiswartezeit zurückgesetzt
 
-## Parallelitätskontrolle
+Eine URL, die nicht mit `ws://` oder `wss://` beginnt, wird als Fehler protokolliert und nach demselben Zeitplan erneut versucht.
 
-Die CLI-Task-Ausführung über den Tunnel wird durch `runtime.cli_max_concurrency` begrenzt:
+## Steuerung der Nebenläufigkeit
+
+Über den Tunnel gestartete CLI-Läufe werden durch `runtime.cli_max_concurrency` begrenzt:
 
 ```toml
 [runtime]
-cli_max_concurrency = 2  # 2 gleichzeitige CLI-Tasks erlauben (Standard: 1)
+cli_max_concurrency = 2  # Allow 2 concurrent CLI tasks (default: 1)
 ```
 
-Tasks, die das Parallelitätslimit überschreiten, warten auf eine Semaphor-Genehmigung. Dies verhindert Überlastung des Computers, wenn mehrere Tasks in rascher Folge verteilt werden.
+Aufgaben über dem Limit warten auf einen freien Platz; ihr `task.ack` wird trotzdem sofort gesendet. Das Limit gilt nicht für `cli`-Aufgaben, die über `POST /webhook` eintreffen.
 
 ## Konfigurationsreferenz
 
 | Feld | Standard | Beschreibung |
-|------|---------|-------------|
+|-------|---------|-------------|
 | `tunnel.enabled` | `false` | Tunnel aktivieren/deaktivieren |
-| `tunnel.url` | -- | WebSocket-URL (`wss://` oder `ws://`) |
-| `tunnel.agent_id` | `openpr-webhook` | Agenten-Bezeichner |
-| `tunnel.auth_token` | -- | Bearer-Token für Authentifizierung |
-| `tunnel.reconnect_secs` | `3` | Basis-Wiederverbindungsintervall |
-| `tunnel.heartbeat_secs` | `20` | Heartbeat-Intervall (Minimum 3s) |
-| `tunnel.hmac_secret` | -- | HMAC-SHA256-Signing-Secret |
-| `tunnel.require_inbound_sig` | `false` | Unsignierte eingehende Nachrichten ablehnen |
+| `tunnel.url` | -- | WebSocket-URL (`wss://` oder `ws://`); erforderlich |
+| `tunnel.agent_id` | -- | Bezeichner, den die Control Plane für diesen Dienst registriert hat; erforderlich, kein Standard |
+| `tunnel.auth_token` | -- | Bearer-Token zur Authentifizierung; erforderlich |
+| `tunnel.reconnect_secs` | `3` | Basisintervall für Neuverbindungen (mindestens 1 wird verwendet) |
+| `tunnel.heartbeat_secs` | `20` | Heartbeat-Intervall (mindestens 3 wird verwendet) |
+| `tunnel.hmac_secret` | -- | HMAC-SHA256-Geheimnis zum Signieren und Prüfen von Umschlägen |
+| `tunnel.require_inbound_sig` | `false` | Eingehende Nachrichten ohne `sig` ablehnen |
 
 ## Sicherheitshinweise
 
-- Immer `wss://` in der Produktion verwenden. Der Dienst protokolliert eine Warnung, wenn `ws://` verwendet wird.
-- Das `auth_token` wird als HTTP-Header während des WebSocket-Upgrades gesendet; sicherstellen, dass TLS verwendet wird.
-- `require_inbound_sig` mit einem `hmac_secret` aktivieren, um gefälschte Task-Dispatches zu verhindern.
+- Verwenden Sie in der Produktion immer `wss://`. Der Dienst protokolliert bei jedem Verbindungsversuch über `ws://` die Meldung `tunnel using insecure ws:// transport; prefer wss:// in production`.
+- Das `auth_token` wird während des WebSocket-Upgrades als HTTP-Header gesendet; verwenden Sie TLS.
+- Setzen Sie `hmac_secret`, um gefälschte Aufgabenzuweisungen zu verhindern.

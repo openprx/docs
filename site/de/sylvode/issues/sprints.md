@@ -1,25 +1,18 @@
 ---
 title: Sprint-Verwaltung
-description: "Arbeit in zeitlich begrenzten Iterationen mit Sylvode-Sprints planen und verfolgen. Sprints erstellen, Issues zuweisen und Fortschritt überwachen."
+description: "Arbeit in zeitlich begrenzten Iterationen mit Sylvode-Sprints planen und verfolgen. Sprints anlegen, Issues zuweisen und Sprints durch ihre Status führen."
 ---
 
 # Sprint-Verwaltung
 
-Sprints sind zeitlich begrenzte Iterationen zur Organisation und Verfolgung von Arbeit. Jeder Sprint gehört zu einem Projekt und hat ein Start- und Enddatum sowie eine Reihe zugewiesener Issues.
+Sprints sind zeitlich begrenzte Iterationen, um Arbeit zu organisieren und zu verfolgen. Jeder Sprint gehört zu einem Projekt und hat einen Namen, optionale Daten und einen Status. In der Web-UI werden Sprints in der Ansicht **Cycles** des Projekts verwaltet.
 
-## Einen Sprint erstellen
-
-### Über die Web-UI
-
-1. Zum Projekt navigieren.
-2. Zum Abschnitt **Sprints** gehen.
-3. Auf **Neuer Sprint** klicken.
-4. Sprint-Name, Startdatum und Enddatum eingeben.
+## Sprint anlegen
 
 ### Über die API
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/sprints \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -48,49 +41,62 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
 
 ## Sprint-Felder
 
-| Feld | Typ | Erforderlich | Beschreibung |
-|------|-----|-------------|-------------|
-| Name | string | Ja | Sprint-Name (z.B. "Sprint 1", "Q1 Woche 3") |
-| Startdatum | date | Nein | Sprint-Startdatum |
-| Enddatum | date | Nein | Sprint-Enddatum |
-| Status | enum | Auto | Aktiv, abgeschlossen oder geplant |
+| Feld | API-Name | Erforderlich | Beschreibung |
+|-------|----------|----------|-------------|
+| Name | `name` | Ja | Name des Sprints (zum Beispiel „Sprint 1“) |
+| Beschreibung | `description` | Nein | Sprint-Ziel oder Notizen |
+| Startdatum | `start_date` | Nein | Startdatum des Sprints |
+| Enddatum | `end_date` | Nein | Enddatum des Sprints |
+| Status | `status` | Nein | `planned` (Standard), `active`, `completed` oder `cancelled` |
 
-## Issues einem Sprint zuweisen
+Der Status wird beim Anlegen oder Aktualisieren eines Sprints ausdrücklich gesetzt. Wechselt der Status eines Sprints zu `active`, wird das Webhook-Ereignis `sprint.started` ausgelöst, ein Wechsel zu `completed` löst `sprint.completed` aus.
 
-Issues einem Sprint durch Aktualisieren der `sprint_id` des Issues zuweisen:
+## Issues Sprints zuweisen
+
+Setzen Sie die `sprint_id` des Issues:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"sprint_id": "<sprint_uuid>"}'
 ```
 
-Oder über die Web-UI, Issues in den Sprint-Bereich ziehen oder das Issue-Detailfeld verwenden.
+Die MCP-Tools `work_items.create` und `work_items.update` akzeptieren ebenfalls `sprint_id`.
 
-## Sprint-Planungs-Workflow
+## Sprint-Endpunkte
 
-Ein typischer Sprint-Planungs-Workflow:
+| Methode | Endpunkt | Beschreibung |
+|--------|----------|-------------|
+| POST | `/api/v1/projects/{project_id}/sprints` | Sprint anlegen |
+| GET | `/api/v1/projects/{project_id}/sprints` | Sprints des Projekts auflisten |
+| PUT | `/api/v1/sprints/{id}` | Sprint aktualisieren, einschließlich seines Status |
+| DELETE | `/api/v1/sprints/{id}` | Sprint löschen |
 
-1. **Sprint erstellen** mit Start- und Enddatum.
-2. **Backlog überprüfen** -- Issues identifizieren, die einbezogen werden sollen.
-3. **Issues verschieben** aus Backlog/Zu tun in den Sprint.
-4. **Prioritäten setzen** und Bearbeiter für Sprint-Issues festlegen.
-5. **Sprint starten** -- Team beginnt Arbeit.
-6. **Fortschritt verfolgen** im Board und Sprint-Ansicht.
-7. **Sprint abschließen** -- Erledigte/verbleibende Elemente überprüfen.
+## Ablauf der Sprint-Planung
+
+Ein typischer Zyklus:
+
+1. **Sprint anlegen** mit Start- und Enddatum; er beginnt als `planned`.
+2. **Backlog prüfen** und bei den aufzunehmenden Issues `sprint_id` setzen.
+3. **Prioritäten und Bearbeiter festlegen** für die Issues des Sprints.
+4. **Sprint starten**, indem Sie seinen Status auf `active` setzen.
+5. **Fortschritt verfolgen** auf dem Board.
+6. **Sprint abschließen**, indem Sie seinen Status auf `completed` setzen.
 
 ## MCP-Tools
 
-| Tool | Parameter | Beschreibung |
-|------|-----------|-------------|
-| `sprints.list` | `project_id` | Sprints in einem Projekt auflisten |
-| `sprints.create` | `project_id`, `name` | Sprint mit optionalen Daten erstellen |
+| Tool | Erforderliche Parameter | Beschreibung |
+|------|---------------------|-------------|
+| `sprints.list` | `project_id` | Sprints eines Projekts auflisten |
+| `sprints.create` | `project_id`, `name` | Sprint anlegen; optional `description`, `start_date`, `end_date`, `status` |
 | `sprints.update` | `sprint_id` | Name, Daten oder Status aktualisieren |
-| `sprints.delete` | `sprint_id` | Einen Sprint löschen |
+| `sprints.delete` | `sprint_id` | Sprint löschen |
+
+Die CLI bietet `sylvode sprints list --project <PROJECT>`.
 
 ## Nächste Schritte
 
-- [Workflow-Zustände](./workflow) -- Issue-Zustandsübergänge verstehen
-- [Labels](./labels) -- Sprint-Issues kategorisieren
-- [Issues-Übersicht](./index) -- Vollständige Issue-Feldreferenz
+- [Workflow-Zustände](./workflow) -- Issue-Zustände
+- [Labels](./labels) -- Issues kategorisieren
+- [Issues-Überblick](./index) -- Issue-Felder

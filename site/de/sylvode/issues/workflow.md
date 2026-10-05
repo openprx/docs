@@ -1,140 +1,177 @@
 ---
 title: Workflow-Zustände
-description: "Sylvode-Issues folgen einem anpassbaren Workflow. Erfahren Sie mehr über Standardzustände, benutzerdefinierte Workflows, das 3-Ebenen-Auflösungssystem und die Kanban-Board-Integration."
+description: "Sylvode-Issues folgen einem Workflow. Erfahren Sie mehr über die eingebauten Zustände, eigene Workflows, die Ermittlung des wirksamen Workflows und das Kanban-Board."
 ---
 
 # Workflow-Zustände
 
-Jedes Issue in Sylvode hat einen **Zustand**, der seine Position im Workflow repräsentiert. Die Kanban-Board-Spalten werden direkt diesen Zuständen zugeordnet.
+Jedes Issue in Sylvode hat einen **Zustand**, der seine Position in einem Workflow angibt. Das Kanban-Board zeigt eine Spalte pro Zustand.
 
-Sylvode wird mit vier Standardzuständen ausgeliefert, unterstützt aber vollständig **benutzerdefinierte Workflow-Zustände** durch ein 3-Ebenen-Auflösungssystem. Sie können verschiedene Workflows pro Projekt, pro Arbeitsbereich oder die Systemstandards verwenden.
+Sylvode bringt einen eingebauten System-Workflow mit vier Zuständen mit und unterstützt eigene Workflows. Der Workflow, der für ein Projekt gilt -- sein **wirksamer Workflow** --, wird zuerst beim Projekt, dann beim Arbeitsbereich und zuletzt beim Systemstandard gesucht.
 
-## Standardzustände
+## Eingebaute Zustände
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["Zu tun"]
-    TD --> IP["In Bearbeitung"]
-    IP --> DN["Erledigt"]
-
-    IP -.->|"blockiert"| TD
-    DN -.->|"wiedereröffnet"| IP
-    BL -.->|"priorisiert"| IP
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> DN["Done"]
 ```
 
-| Zustand | Wert | Beschreibung |
-|---------|------|-------------|
-| **Backlog** | `backlog` | Ideen, zukünftige Arbeit und ungeplante Elemente. Noch nicht geplant. |
-| **Zu tun** | `todo` | Geplant und priorisiert. Bereit zur Aufnahme. |
-| **In Bearbeitung** | `in_progress` | Wird aktiv von einem Bearbeiter bearbeitet. |
-| **Erledigt** | `done` | Abgeschlossen und verifiziert. |
+| Zustand | Schlüssel | Kategorie | Anfangszustand | Endzustand |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `active` | ja | nein |
+| Todo | `todo` | `active` | nein | nein |
+| In Progress | `in_progress` | `active` | nein | nein |
+| Done | `done` | `done` | nein | ja |
 
-Dies sind die eingebauten Zustände, mit denen jeder neue Arbeitsbereich beginnt. Sie können diese anpassen oder zusätzliche Zustände hinzufügen, wie unten unter [Benutzerdefinierte Workflows](#benutzerdefinierte-workflows) beschrieben.
+Der Standard-Workflow des Systems kann nicht geändert werden. Legen Sie einen eigenen Workflow an, um Zustände zu ändern. Seine Kategorie `done` wird von der Migration gesetzt, die ihn anlegt; selbst angelegte Zustände wählen aus den unter [Eigene Workflows](#custom-workflows) aufgeführten Kategorien.
 
-## Zustandsübergänge
+## Zustandsänderungen
 
-Sylvode erlaubt flexible Zustandsübergänge. Es gibt keine erzwungenen Einschränkungen -- jeder Zustand kann zu jedem anderen übergehen. Häufige Muster sind:
+Die API prüft nur, ob der neue Zustand zum wirksamen Workflow des Projekts gehört; sie schränkt nicht ein, welcher Zustand auf welchen folgen darf. Jeder Zustand kann von jedem anderen aus gesetzt werden.
 
-| Übergang | Auslöser | Beispiel |
-|----------|---------|---------|
-| Backlog -> Zu tun | Sprint-Planung, Priorisierung | Issue in kommenden Sprint gezogen |
-| Zu tun -> In Bearbeitung | Entwickler nimmt Arbeit auf | Bearbeiter beginnt Implementierung |
-| In Bearbeitung -> Erledigt | Arbeit abgeschlossen | Pull Request zusammengeführt |
-| In Bearbeitung -> Zu tun | Arbeit blockiert oder pausiert | Warten auf externe Abhängigkeit |
-| Erledigt -> In Bearbeitung | Issue wiedereröffnet | Bug-Regression entdeckt |
-| Backlog -> In Bearbeitung | Dringender Hotfix | Kritisches Produktionsproblem |
+Wird ein Zustand gesendet, der nicht zum wirksamen Workflow gehört, wird die Anfrage mit einem Fehlerumschlag abgelehnt, dessen `code` `400` ist und dessen Meldung die zulässigen Zustände aufzählt (`state must be one of: ...`).
 
-## Benutzerdefinierte Workflows
+## Eigene Workflows {#custom-workflows}
 
-Sylvode unterstützt benutzerdefinierte Workflow-Zustände durch ein **3-Ebenen-Auflösungs**-System. Wenn die API einen Zustand für ein Work Item validiert, löst sie den effektiven Workflow auf, indem drei Ebenen der Reihe nach geprüft werden:
+Der wirksame Workflow eines Projekts wird in dieser Reihenfolge ermittelt:
 
 ```
-Projekt-Workflow  >  Arbeitsbereichs-Workflow  >  Systemstandards
+Project workflow  >  Workspace workflow  >  System default
 ```
 
-Wenn ein Projekt seinen eigenen Workflow definiert, hat dieser Vorrang. Andernfalls wird der Arbeitsbereichs-Workflow verwendet. Wenn keiner existiert, gelten die vier Systemstandard-Zustände.
+Workflows werden pro Arbeitsbereich angelegt und Projekten zugewiesen; die REST-API hat keinen Endpunkt, der einem ganzen Arbeitsbereich einen Workflow zuweist. Eigene Workflows werden in den Tabellen `workflows` und `workflow_states` gespeichert (Migration `0024_workflow_config.sql`).
 
-### Benutzerdefinierten Workflow über API erstellen
+Jeder Zustand hat diese Eigenschaften:
 
-**Schritt 1 -- Einen Workflow für ein Projekt erstellen:**
+| Feld | Typ | Beschreibung |
+|-------|------|-------------|
+| `key` | string | Maschinenlesbarer Bezeichner (zum Beispiel `in_review`), eindeutig innerhalb des Workflows |
+| `display_name` | string | Menschenlesbarer Name (zum Beispiel „In Review“) |
+| `category` | string | `unstarted`, `active`, `completed` oder `cancelled` (Standard `active`) |
+| `position` | integer | Anzeigereihenfolge, eindeutig innerhalb des Workflows |
+| `color` | string | Farbe des Zustandsabzeichens |
+| `is_initial` | boolean | Ob dies der Standardzustand für neue Issues ist |
+| `is_terminal` | boolean | Ob dieser Zustand den Abschluss darstellt |
+
+### Eigenen Workflow über die API anlegen
+
+**Schritt 1 -- Workflow im Arbeitsbereich anlegen:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/workflows \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "name": "Engineering Flow",
-    "project_id": "<project_uuid>"
+    "description": "Adds review and QA states"
   }'
 ```
 
 **Schritt 2 -- Zustände zum Workflow hinzufügen:**
 
 ```bash
-curl -X POST http://localhost:8080/api/workflows/<workflow_id>/states \
+curl -X POST http://localhost:8081/api/v1/workflows/<workflow_id>/states \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
     "key": "in_review",
-    "display_name": "Im Review",
+    "display_name": "In Review",
     "category": "active",
-    "position": 3,
+    "position": 4,
     "color": "#f59e0b",
     "is_initial": false,
     "is_terminal": false
   }'
 ```
 
-### Beispiel: 6-Zustands-Engineering-Workflow
+**Schritt 3 -- Workflow einem Projekt zuweisen:**
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/projects/<project_id>/workflow \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"workflow_id": "<workflow_id>"}'
+```
+
+Mit `"workflow_id": null` wird der projekteigene Workflow entfernt, sodass wieder der Workflow des Arbeitsbereichs oder des Systems gilt.
+
+### Workflow-Endpunkte
+
+| Methode | Endpunkt | Beschreibung |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/workflows` | Workflow anlegen (`name`, optional `description`) |
+| GET | `/api/v1/workspaces/{workspace_id}/workflows` | Workflows auflisten |
+| GET / PUT / DELETE | `/api/v1/workflows/{workflow_id}` | Workflow lesen, aktualisieren oder löschen |
+| GET / POST | `/api/v1/workflows/{workflow_id}/states` | Zustände auflisten oder hinzufügen |
+| PUT | `/api/v1/workflows/{workflow_id}/states/reorder` | Zustände neu anordnen (`state_ids`) |
+| PUT / DELETE | `/api/v1/workflow-states/{state_id}` | Zustand aktualisieren oder löschen |
+| PUT | `/api/v1/projects/{project_id}/workflow` | Einem Projekt einen Workflow zuweisen (`workflow_id`) |
+| GET | `/api/v1/projects/{project_id}/workflow/effective` | Den wirksamen Workflow des Projekts lesen |
+
+Die Web-UI verwaltet Workflows unter **Workspace → Workflows**.
+
+### Beispiel: Engineering-Workflow mit 6 Zuständen
 
 ```mermaid
 graph LR
-    BL["Backlog"] --> TD["Zu tun"]
-    TD --> IP["In Bearbeitung"]
-    IP --> IR["Im Review"]
+    BL["Backlog"] --> TD["Todo"]
+    TD --> IP["In Progress"]
+    IP --> IR["In Review"]
     IR --> QA["QA"]
-    QA --> DN["Erledigt"]
-
-    IR -.->|"Änderungen angefordert"| IP
-    QA -.->|"fehlgeschlagen"| IP
+    QA --> DN["Done"]
 ```
 
-| Zustand | Schlüssel | Kategorie | Initial | Terminal |
-|---------|-----------|-----------|---------|----------|
-| Backlog | `backlog` | backlog | ja | nein |
-| Zu tun | `todo` | planned | nein | nein |
-| In Bearbeitung | `in_progress` | active | nein | nein |
-| Im Review | `in_review` | active | nein | nein |
-| QA | `qa` | active | nein | nein |
-| Erledigt | `done` | completed | nein | ja |
+| Zustand | Schlüssel | Kategorie | Anfangszustand | Endzustand |
+|-------|-----|----------|---------|----------|
+| Backlog | `backlog` | `unstarted` | ja | nein |
+| Todo | `todo` | `unstarted` | nein | nein |
+| In Progress | `in_progress` | `active` | nein | nein |
+| In Review | `in_review` | `active` | nein | nein |
+| QA | `qa` | `active` | nein | nein |
+| Done | `done` | `completed` | nein | ja |
 
 ## Kanban-Board
 
-Die Board-Ansicht zeigt Issues als Karten in Spalten entsprechend den Workflow-Zuständen. Eine Karte per Drag-and-Drop zwischen Spalten verschieben, um ihren Zustand zu ändern.
+Die Ansicht **Board** des Projekts zeigt die Issues als Karten in einer Spalte pro Zustand des wirksamen Workflows, in der Reihenfolge der Zustände. `GET /api/v1/projects/{project_id}/board` liefert die Board-Daten.
 
-## Zustand über API aktualisieren
+## Zustand über die API ändern
 
 ```bash
-# Issue zu "in_progress" verschieben
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+# Move an issue to "in_progress"
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"state": "in_progress"}'
 ```
 
+## Zustand über MCP ändern
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "work_items.update",
+    "arguments": {
+      "work_item_id": "<issue_uuid>",
+      "state": "in_progress"
+    }
+  }
+}
+```
+
 ## Prioritätsstufen
 
-Zusätzlich zu Zuständen kann jedes Issue eine Prioritätsstufe haben:
-
-| Priorität | Wert | Beschreibung |
-|-----------|------|-------------|
-| Niedrig | `low` | Nice-to-have, kein Zeitdruck |
-| Mittel | `medium` | Standardpriorität, geplante Arbeit |
-| Hoch | `high` | Wichtig, sollte bald bearbeitet werden |
-| Dringend | `urgent` | Kritisch, braucht sofortige Aufmerksamkeit |
+| Priorität | Wert |
+|----------|-------|
+| Niedrig | `low` |
+| Mittel | `medium` (Standard) |
+| Hoch | `high` |
+| Dringend | `urgent` |
 
 ## Nächste Schritte
 
-- [Sprint-Planung](./sprints) -- Issues in zeitlich begrenzte Iterationen organisieren
-- [Labels](./labels) -- Kategorisierung zu Issues hinzufügen
-- [Issues-Übersicht](./index) -- Vollständige Issue-Feldreferenz
+- [Sprint-Planung](./sprints) -- Issues in Sprints organisieren
+- [Labels](./labels) -- Issues kategorisieren
+- [Issues-Überblick](./index) -- Issue-Felder

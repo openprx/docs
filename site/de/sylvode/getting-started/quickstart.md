@@ -1,137 +1,152 @@
 ---
 title: Schnellstart
-description: "Sylvode in Betrieb nehmen und den ersten Arbeitsbereich, das erste Projekt und die ersten Issues in 5 Minuten erstellen."
+description: "Sylvode starten, den ersten Administrator anlegen und den ersten Arbeitsbereich, das erste Projekt und die ersten Issues erstellen."
 ---
 
 # Schnellstart
 
-Diese Anleitung führt Sie durch die Einrichtung von Sylvode und die Erstellung Ihres ersten Arbeitsbereichs, Projekts und Ihrer ersten Issues. Sie setzt voraus, dass Sie bereits die [Installation](./installation) abgeschlossen haben.
+Diese Anleitung führt Sie durch den Start von Sylvode und das Anlegen Ihres ersten Arbeitsbereichs, Projekts und Ihrer ersten Issues. Sie setzt voraus, dass Sie die [Installation](./installation) mit Docker Compose abgeschlossen haben, sodass die API unter `http://localhost:8081` und die Web-UI unter `http://localhost:3000` erreichbar ist.
 
 ## Schritt 1: Sylvode starten
 
-Falls noch nicht geschehen, die Dienste starten:
+Im Repository-Verzeichnis:
 
 ```bash
-cd sylvode
-docker-compose up -d
+bash scripts/start.sh
 ```
 
-Warten, bis alle Dienste gesund sind:
+Das Skript wartet, bis API, MCP-Server und Frontend antworten, und gibt dann die Dienst-URLs und die Ausgabe von `docker compose ps` aus. Die Dienste können Sie jederzeit erneut prüfen:
 
 ```bash
-docker-compose ps
+docker compose ps
 ```
 
-## Schritt 2: Admin-Konto registrieren
+## Schritt 2: Ersten Administrator anlegen
 
-http://localhost:3000 im Browser öffnen. Auf **Registrieren** klicken und ein Konto erstellen.
+Die Web-UI hat eine Anmeldeseite, aber keine Registrierungsseite. Solange die Datenbank überhaupt keine Benutzer enthält, legt `POST /api/v1/auth/register` das erste Konto ohne Authentifizierung an und gibt ihm die Systemrolle `admin`:
 
-::: tip Erster Benutzer ist Admin
-Der erste registrierte Benutzer erhält automatisch die **Admin**-Rolle. Dieser Benutzer kann alle Arbeitsbereiche, Projekte und Systemeinstellungen verwalten.
+```bash
+curl -X POST http://localhost:8081/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@example.com",
+    "name": "Admin",
+    "password": "a-long-password"
+  }'
+```
+
+`email`, `name` und `password` sind erforderlich, und das Passwort muss mindestens 8 Zeichen lang sein.
+
+::: warning Nur das erste Konto ist offen
+Sobald ein Benutzer existiert, verlangt derselbe Endpunkt das Bearer-Token eines Systemadministrators und legt gewöhnliche `user`-Konten an. Legen Sie das erste Konto an, bevor die API für andere erreichbar ist. Administratoren legen weitere Konten in der Web-UI unter **Admin → Users** an.
 :::
 
-## Schritt 3: Arbeitsbereich erstellen
+Für eine befüllte Demo legt `scripts/bootstrap-restaurant-demo.sh` stattdessen ein Demokonto, einen Arbeitsbereich, ein Projekt `restaurant_ordering_default` mit Beispieldatensätzen und ein Bot-Token des Arbeitsbereichs an. Nicht lokale API-URLs lehnt es ab, sofern nicht `OPENPR_DEMO_ALLOW_REMOTE=1` gesetzt ist.
 
-Nach dem Einloggen den ersten Arbeitsbereich erstellen:
+## Schritt 3: Anmelden und Arbeitsbereich anlegen
 
-1. Auf dem Dashboard auf **Arbeitsbereich erstellen** klicken.
-2. Einen Namen (z.B. "Mein Team") und einen Slug (z.B. "mein-team") eingeben.
-3. Auf **Erstellen** klicken.
+Öffnen Sie `http://localhost:3000`, melden Sie sich mit dem Konto aus Schritt 2 an und legen Sie einen Arbeitsbereich an:
 
-Ein Arbeitsbereich ist der übergeordnete Container für alle Ihre Projekte und Mitglieder.
+1. Öffnen Sie **Workspace** und wählen Sie das Anlegen eines Arbeitsbereichs.
+2. Geben Sie einen Namen ein. Der Slug wird aus dem Namen erzeugt und kann bearbeitet werden.
+3. Bestätigen Sie.
 
-## Schritt 4: Projekt erstellen
+Ein Arbeitsbereich ist der oberste Container für Projekte, Mitglieder, Labels und Bot-Tokens. Der Benutzer, der ihn anlegt, wird sein **Owner**.
 
-Im Arbeitsbereich:
+## Schritt 4: Projekt anlegen
 
-1. Auf **Neues Projekt** klicken.
-2. Einen Namen (z.B. "Backend API") und einen Projektschlüssel (z.B. "API") eingeben. Der Schlüssel wird als Präfix für Issue-Bezeichner verwendet (z.B. API-1, API-2).
-3. Auf **Erstellen** klicken.
+Legen Sie im Arbeitsbereich ein Projekt an:
 
-## Schritt 5: Issues erstellen
+1. Geben Sie einen Namen und einen Projektschlüssel ein (zum Beispiel `API`). Der Schlüssel darf nur Großbuchstaben und Ziffern enthalten.
+2. Wählen Sie einen Projekttyp.
+3. Bestätigen Sie.
 
-Zum Projekt navigieren und Issues erstellen:
+Issue-Bezeichner setzen sich aus dem Projektschlüssel und einer fortlaufenden Nummer pro Projekt zusammen, zum Beispiel `API-1`, `API-2`.
 
-1. Auf **Neues Issue** klicken.
-2. Titel und Beschreibung eingeben.
-3. Den Zustand setzen (backlog, todo, in_progress oder done).
-4. Optional Priorität (low, medium, high, urgent), Bearbeiter und Labels setzen.
-5. Auf **Erstellen** klicken.
+## Schritt 5: Issues anlegen
 
-Issues können auch über die API oder den MCP-Server erstellt werden:
+Öffnen Sie das Projekt und legen Sie ein Issue mit einem Titel und optional Beschreibung, Zustand, Priorität, Bearbeiter und Fälligkeitsdatum an. Issues lassen sich auch über die REST-API anlegen:
 
 ```bash
-# Ein Issue über die REST-API erstellen
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your_token>" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
-    "title": "CI-Pipeline einrichten",
+    "title": "Set up CI pipeline",
     "state": "todo",
     "priority": "high"
   }'
 ```
 
-## Schritt 6: Kanban-Board einrichten
+Das `access_token` liefert `POST /api/v1/auth/login` (siehe [Authentifizierung](../api/authentication)). Fehlt `state`, wird der Standardzustand des Projekts verwendet; fehlt `priority`, ist sie `medium`.
 
-Zur **Board**-Ansicht in Ihrem Projekt navigieren. Issues sind in Spalten nach Zustand organisiert:
+## Schritt 6: Kanban-Board verwenden
 
-| Spalte | Zustand | Beschreibung |
-|--------|---------|-------------|
-| Backlog | `backlog` | Ideen und zukünftige Arbeit |
-| Zu tun | `todo` | Für den aktuellen Zyklus geplant |
-| In Bearbeitung | `in_progress` | Wird aktiv bearbeitet |
-| Erledigt | `done` | Abgeschlossene Arbeit |
+Öffnen Sie die Ansicht **Board** des Projekts. Issues sind in einer Spalte pro Workflow-Zustand angeordnet. Mit dem eingebauten Workflow sind das:
 
-Issues per Drag-and-Drop zwischen Spalten verschieben, um deren Zustand zu aktualisieren.
+| Spalte | Zustand |
+|--------|-------|
+| Backlog | `backlog` |
+| Todo | `todo` |
+| In Progress | `in_progress` |
+| Done | `done` |
 
-## Schritt 7: Teammitglieder einladen
+Projekte können stattdessen einen eigenen Workflow verwenden; siehe [Workflow-Zustände](../issues/workflow).
 
-Zu **Arbeitsbereich-Einstellungen** > **Mitglieder** gehen:
+## Schritt 7: Teammitglieder hinzufügen
 
-1. Auf **Mitglied einladen** klicken.
-2. Die E-Mail-Adresse eingeben.
-3. Eine Rolle auswählen: **Owner**, **Admin** oder **Mitglied**.
+Mitglieder sind bestehende Benutzerkonten. Öffnen Sie **Workspace → Members**, suchen Sie einen Benutzer, wählen Sie eine Rolle und fügen Sie ihn hinzu.
 
-| Rolle | Berechtigungen |
-|-------|--------------|
-| Owner | Vollzugriff, kann Arbeitsbereich löschen |
-| Admin | Projekte, Mitglieder und Einstellungen verwalten |
-| Mitglied | Issues und Kommentare erstellen und verwalten |
+| Rolle | Wie zugewiesen |
+|------|--------------|
+| `owner` | Der Ersteller des Arbeitsbereichs. Die Rolle des Owners kann nicht geändert werden. |
+| `admin` | Beim Hinzufügen oder Bearbeiten eines Mitglieds gewählt. Admins verwalten Mitglieder und Arbeitsbereichseinstellungen. |
+| `member` | Beim Hinzufügen oder Bearbeiten eines Mitglieds gewählt. |
 
-## Schritt 8: KI-Assistenten verbinden (Optional)
+Die genauen Regeln finden Sie unter [Mitglieder & Berechtigungen](../workspace/members).
 
-Den MCP-Server einrichten, damit KI-Assistenten Ihre Projekte verwalten können:
+## Schritt 8: KI-Assistenten verbinden (optional)
 
-1. Zu **Arbeitsbereich-Einstellungen** > **Bot-Tokens** gehen.
-2. Ein neues Bot-Token erstellen. Es hat das `opr_`-Präfix.
-3. Den KI-Assistenten mit dem Token konfigurieren.
+1. Legen Sie ein Bot-Token für den MCP-stdio-Transport an. Ein Bot-Token ist an den Transport gebunden, über den es verwendet wird, und in der Web-UI angelegte Tokens sind für die direkte REST-Nutzung gedacht. Legen Sie dieses daher als Owner oder Admin des Arbeitsbereichs über die API an:
 
-Beispiel-Claude-Desktop-Konfiguration:
+   ```bash
+   curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer <access_token>" \
+     -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+   ```
 
-```json
-{
-  "mcpServers": {
-    "sylvode": {
-      "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
-    }
-  }
-}
-```
+   Die Antwort enthält das unverschlüsselte `token` genau einmal; kopieren Sie es.
+2. Tragen Sie das Token und die Arbeitsbereichs-ID in den Abschnitt `[mcp]` einer Sylvode-Konfigurationsdatei ein:
 
-Der KI-Assistent kann nun Projekte auflisten, Issues erstellen, Sprints verwalten und vieles mehr durch 34 MCP-Tools.
+   ```toml
+   [mcp]
+   api_url = "http://localhost:8081"
+   bot_token = "opr_your_token_here"
+   workspace_id = "your-workspace-uuid"
+   ```
 
-## Was als Nächstes?
+3. Richten Sie Ihren MCP-Client mit dieser Datei auf das Binary `mcp-server` aus. Für Claude Desktop:
 
-- [Arbeitsbereichsverwaltung](../workspace/) -- Mehr über Arbeitsbereichsorganisation und Mitglieder-Rollen erfahren
-- [Issues & Workflow](../issues/) -- Tiefer in Issue-Tracking und Zustandsverwaltung eintauchen
-- [Sprint-Planung](../issues/sprints) -- Sprint-Zyklen einrichten
-- [Governance-Center](../governance/) -- Vorschläge, Abstimmungen und Vertrauenspunkte aktivieren
-- [API-Referenz](../api/) -- Integration mit externen Tools
-- [MCP-Server](../mcp-server/) -- Vollständige MCP-Tool-Referenz für KI-Assistenten
+   ```json
+   {
+     "mcpServers": {
+       "sylvode": {
+         "command": "/path/to/mcp-server",
+         "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+       }
+     }
+   }
+   ```
+
+Das Binary `mcp-server` liest keine Umgebungsvariablen, daher gibt es keinen `env`-Block; verwenden Sie einen absoluten Pfad, weil der Client das Arbeitsverzeichnis bestimmt. Der Assistent kann dann Projekte auflisten, Issues anlegen, Sprints verwalten und die übrigen MCP-Tools aufrufen. Die Transporte HTTP und SSE beschreibt [MCP-Server](../mcp-server/).
+
+## Wie geht es weiter?
+
+- [Arbeitsbereichsverwaltung](../workspace/) -- Arbeitsbereiche, Projekte und Mitglieder
+- [Issues & Workflow](../issues/) -- Issue-Felder und Zustände
+- [Sprint-Planung](../issues/sprints) -- Sprints
+- [Governance-Center](../governance/) -- Vorschläge, Abstimmungen und Vertrauenspunkte
+- [API-Referenz](../api/) -- REST-API
+- [MCP-Server](../mcp-server/) -- MCP-Transporte und Tools
+- [CLI](../cli/) -- Das Kommandozeilenwerkzeug `sylvode`

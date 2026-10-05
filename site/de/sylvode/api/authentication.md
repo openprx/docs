@@ -1,24 +1,24 @@
 ---
 title: Authentifizierung
-description: "Sylvode verwendet JWT-Tokens für die Benutzerauthentifizierung und Bot-Tokens für KI/MCP-Zugriff. Erfahren Sie mehr über Registrierung, Anmeldung, Token-Erneuerung und Bot-Tokens."
+description: "Sylvode verwendet JWT-Access- und Refresh-Tokens für Benutzer und Bot-Tokens des Arbeitsbereichs für KI-Assistenten, den MCP-Server und die CLI. Registrierung, Anmeldung, Refresh, Abmeldung und Bot-Tokens."
 ---
 
 # Authentifizierung
 
-Sylvode verwendet **JWT (JSON Web Tokens)** für die Benutzerauthentifizierung und **Bot-Tokens** für den Zugriff von KI-Assistenten und MCP-Server.
+Sylvode verwendet **JWT-Access- und Refresh-Tokens** für Benutzer und **Bot-Tokens** für KI-Assistenten, den MCP-Server, die `sylvode`-CLI und andere Automatisierung.
 
 ## Benutzerauthentifizierung (JWT)
 
-### Registrieren
+### Registrierung
 
-Ein neues Konto erstellen:
+`POST /api/v1/auth/register` nimmt `email`, `name` und `password` (mindestens 8 Zeichen) entgegen:
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/register \
+curl -X POST http://localhost:8081/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
-    "name": "John Doe",
+    "name": "Jane Doe",
     "password": "SecurePassword123"
   }'
 ```
@@ -33,23 +33,30 @@ Antwort:
     "user": {
       "id": "uuid",
       "email": "user@example.com",
-      "name": "John Doe",
-      "role": "user"
+      "name": "Jane Doe",
+      "role": "admin"
     },
-    "access_token": "eyJ...",
-    "refresh_token": "eyJ..."
+    "tokens": {
+      "access_token": "eyJ...",
+      "refresh_token": "eyJ...",
+      "token_type": "Bearer",
+      "access_expires_in": 1296000,
+      "refresh_expires_in": 1728000
+    }
   }
 }
 ```
 
-::: tip Erster Benutzer
-Der erste registrierte Benutzer erhält automatisch die `admin`-Rolle. Alle weiteren Benutzer sind standardmäßig `user`.
+Die Antwort setzt das Access- und das Refresh-Token außerdem als Cookies.
+
+::: tip Wer sich registrieren kann
+Solange die Datenbank keine Benutzer enthält, ist die Registrierung offen, und das neue Konto erhält die Systemrolle `admin`. Danach muss die Anfrage das Access-Token eines Systemadministrators tragen, und das neue Konto erhält die Rolle `user`. Die Web-UI hat keine Registrierungsseite; Administratoren legen Konten unter **Admin → Users** an.
 :::
 
-### Anmelden
+### Anmeldung
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:8081/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -57,95 +64,111 @@ curl -X POST http://localhost:8080/api/auth/login \
   }'
 ```
 
-Die Antwort enthält `access_token`, `refresh_token` und Benutzerinformationen mit `role`.
+Die Antwort hat dieselbe Form wie die Registrierungsantwort: `user` mit seiner `role` sowie `tokens`. Bot-Benutzer können sich nicht anmelden.
 
-### Das Zugriffstoken verwenden
+### Access-Token verwenden
 
-Das Zugriffstoken im `Authorization`-Header für alle authentifizierten Anfragen einfügen:
+Senden Sie das Access-Token im Header `Authorization`:
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/workspaces
+  http://localhost:8081/api/v1/workspaces
 ```
 
-### Token-Erneuerung
+### Token-Refresh
 
-Wenn das Zugriffstoken abläuft, das Aktualisierungstoken verwenden, um ein neues Tokenpaar zu erhalten:
+Läuft das Access-Token ab, verwenden Sie das Refresh-Token, um ein neues Paar zu erhalten. Das Refresh-Token kann im Body oder, aus einem Browser, als Cookie `refresh_token` gesendet werden:
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/refresh \
+curl -X POST http://localhost:8081/api/v1/auth/refresh \
   -H "Content-Type: application/json" \
   -d '{"refresh_token": "eyJ..."}'
 ```
 
-### Aktuellen Benutzer abrufen
+### Aktueller Benutzer
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/auth/me
+  http://localhost:8081/api/v1/auth/me
 ```
 
-Gibt das Profil des aktuellen Benutzers zurück, einschließlich `role` (admin/user).
+Liefert den aktuellen Benutzer einschließlich `role` (`admin` oder `user`).
 
 ## Token-Konfiguration
 
-JWT-Token-Lebensdauern werden über Umgebungsvariablen konfiguriert:
+Token-Signierung und -Lebensdauern werden im Abschnitt `[auth]` der Konfigurationsdatei festgelegt, nicht in Umgebungsvariablen:
 
-| Variable | Standard | Beschreibung |
-|----------|---------|-------------|
-| `JWT_SECRET` | `change-me-in-production` | Geheimschlüssel zum Signieren von Tokens |
-| `JWT_ACCESS_TTL_SECONDS` | `2592000` (30 Tage) | Zugriffstoken-Lebensdauer |
-| `JWT_REFRESH_TTL_SECONDS` | `604800` (7 Tage) | Aktualisierungstoken-Lebensdauer |
+| Schlüssel | Standard | Beschreibung |
+|-----|---------|-------------|
+| `jwt_secret` | keiner; **erforderlich** | Signiert jedes Access- und Refresh-Token. Mindestens 16 Zeichen; 64 Hex-Zeichen empfohlen |
+| `access_ttl_seconds` | `1296000` (15 Tage) | Lebensdauer des Access-Tokens |
+| `refresh_ttl_seconds` | `1728000` (20 Tage) | Lebensdauer des Refresh-Tokens |
 
-::: danger Produktionssicherheit
-`JWT_SECRET` immer auf einen starken, zufälligen Wert in der Produktion setzen. Der Standardwert ist unsicher.
+```toml
+[auth]
+jwt_secret = "<output of openssl rand -hex 32>"
+access_ttl_seconds = 86400
+refresh_ttl_seconds = 1728000
+```
+
+::: danger Sicherheit in der Produktion
+Erzeugen Sie `jwt_secret` mit `openssl rand -hex 32` und halten Sie es geheim. Eine Rotation macht jedes ausgestellte Token ungültig. Platzhalterwerte werden beim Start abgelehnt.
 :::
 
-## Bot-Token-Authentifizierung
+## Authentifizierung mit Bot-Tokens
 
-Bot-Tokens bieten Authentifizierung für KI-Assistenten und automatisierte Tools. Sie sind arbeitsbereichsbezogen und verwenden das Präfix `opr_`.
+Bot-Tokens authentifizieren KI-Assistenten und automatisierte Werkzeuge. Sie gehören zu einem Arbeitsbereich und verwenden das Präfix `opr_`.
 
-### Bot-Tokens erstellen
+### Bot-Tokens anlegen
 
-Bot-Tokens werden über die Arbeitsbereichs-Einstellungs-UI oder API verwaltet:
+Owner und Admins eines Arbeitsbereichs legen Bot-Tokens in der Web-UI (**Workspace → Members**) oder über die API an:
 
 ```bash
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/bots \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <admin_token>" \
-  -d '{"name": "Claude Assistant"}'
+  -H "Authorization: Bearer <access_token>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "rest"}'
 ```
+
+Die Antwort enthält das unverschlüsselte `token` genau einmal.
 
 ### Bot-Tokens verwenden
 
-Bot-Tokens werden genauso wie JWT-Tokens verwendet:
+Bot-Tokens werden wie Access-Tokens gesendet:
 
 ```bash
 curl -H "Authorization: Bearer opr_abc123..." \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
-### Bot-Token-Eigenschaften
+### Eigenschaften von Bot-Tokens
 
 | Eigenschaft | Beschreibung |
-|-------------|-------------|
+|----------|-------------|
 | Präfix | `opr_` |
 | Geltungsbereich | Ein Arbeitsbereich |
-| Entity-Typ | Erstellt eine `bot_mcp`-Benutzerentität |
-| Berechtigungen | Gleich wie Arbeitsbereichsmitglied |
-| Prüfpfad | Alle Aktionen werden unter Bot-Benutzer protokolliert |
+| Berechtigungen | `read` (sichere HTTP-Methoden; der Standard), `write` (ergänzt unsichere Methoden), `admin` (gilt zusätzlich als Arbeitsbereichsadministrator) |
+| Transportschnittstelle | `rest` (Standard), `mcp_http`, `mcp_sse`, `mcp_stdio`, `cli` oder `cli_tools_call`; auf jedem anderen Transport wird das Token abgelehnt |
+| Ablauf | Optionales `expires_at` |
+| Identität | Legt einen Bot-Benutzer an; Aktionen werden unter diesem Bot aufgezeichnet |
 
-## Authentifizierungs-Endpunkte Übersicht
+In der Web-UI angelegte Tokens verwenden die Schnittstelle `rest`. Für den MCP-Server und die CLI siehe [Bot-Tokens](../workspace/members#bot-tokens).
+
+## Übersicht der Auth-Endpunkte
 
 | Endpunkt | Methode | Beschreibung |
-|----------|---------|-------------|
-| `/api/auth/register` | POST | Konto erstellen |
-| `/api/auth/login` | POST | Anmelden und Tokens erhalten |
-| `/api/auth/refresh` | POST | Token-Paar erneuern |
-| `/api/auth/me` | GET | Aktuelle Benutzerinformationen abrufen |
+|----------|--------|-------------|
+| `/api/v1/auth/register` | POST | Konto anlegen; offen, solange kein Benutzer existiert, danach ist das Token eines Systemadministrators erforderlich |
+| `/api/v1/auth/login` | POST | Anmelden und Tokens erhalten |
+| `/api/v1/auth/refresh` | POST | Token-Paar erneuern |
+| `/api/v1/auth/logout` | POST | Abmelden |
+| `/api/v1/auth/me` | GET | Aktueller Benutzer |
+| `/api/v1/auth/me/profile` | PUT | Name, E-Mail und Avatar aktualisieren |
+| `/api/v1/auth/me/password` | PUT | Passwort ändern |
+| `/api/v1/auth/me/preferences` | GET, PUT | Benachrichtigungseinstellungen |
 
 ## Nächste Schritte
 
-- [Endpunktreferenz](./endpoints) -- Vollständige API-Dokumentation
-- [MCP-Server](../mcp-server/) -- Bot-Token-Verwendung mit MCP
-- [Mitglieder & Berechtigungen](../workspace/members) -- Rollenbasierter Zugriff
+- [Endpunkt-Referenz](./endpoints) -- Liste der Endpunkte
+- [MCP-Server](../mcp-server/) -- Bot-Tokens mit MCP
+- [Mitglieder & Berechtigungen](../workspace/members) -- Rollen

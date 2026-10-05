@@ -1,74 +1,77 @@
 ---
 title: Projektverwaltung
-description: "Projekte organisieren Issues, Sprints und Labels innerhalb eines Arbeitsbereichs. Erfahren Sie, wie Sie Projekte in Sylvode erstellen und verwalten."
+description: "Projekte organisieren Issues, Sprints, Formulare und Governance innerhalb eines Arbeitsbereichs. Erfahren Sie, wie Sie Projekte in Sylvode anlegen und verwalten."
 ---
 
 # Projektverwaltung
 
-Ein **Projekt** lebt innerhalb eines Arbeitsbereichs und dient als Container für Issues, Sprints, Labels und Governance-Vorschläge. Jedes Projekt hat einen eindeutigen **Schlüssel** (z.B. `API`, `FRONT`, `OPS`), der Issue-Bezeichner als Präfix voranstellt.
+Ein **Projekt** liegt innerhalb eines Arbeitsbereichs und enthält Issues, Sprints, Formulare, Ressourcen und Governance-Vorschläge. Jedes Projekt hat einen **Schlüssel** (zum Beispiel `API`, `FRONT`, `OPS2`), der seinen Issue-Bezeichnern vorangestellt wird.
 
-## Ein Projekt erstellen
+## Projekt anlegen
 
-Zum Arbeitsbereich navigieren und auf **Neues Projekt** klicken:
+Öffnen Sie in Ihrem Arbeitsbereich **Projects** und legen Sie ein Projekt an:
 
 | Feld | Erforderlich | Beschreibung | Beispiel |
-|------|-------------|-------------|---------|
-| Name | Ja | Anzeigename | "Backend API" |
-| Schlüssel | Ja | 2-5 Zeichen Präfix für Issues | "API" |
-| Beschreibung | Nein | Projektzusammenfassung | "REST-API und Geschäftslogik" |
+|-------|----------|-------------|---------|
+| Name | Ja | Anzeigename | „Backend API“ |
+| Schlüssel | Ja | Nur Großbuchstaben und Ziffern | „API“ |
+| Projekttyp | Nein | Szenariotyp wie `code_project` | `code_project` |
+| Beschreibung | Nein | Projektzusammenfassung | „REST-API und Geschäftslogik“ |
 
-Der Schlüssel muss im Arbeitsbereich eindeutig sein und bestimmt Issue-Bezeichner: `API-1`, `API-2`, usw.
+Issue-Bezeichner setzen sich aus dem Schlüssel und einer fortlaufenden Nummer pro Projekt zusammen: `API-1`, `API-2` und so weiter.
 
-## Projekt-Dashboard
+Ein Projekt lässt sich auch aus einer Szenariovorlage (`scenario_template_key`) anlegen, die ihren Workflow, ihre Formulare und Ressourcen installiert; `GET /api/v1/scenario-templates` listet sie auf.
 
-Jedes Projekt bietet:
+## Projektansichten
 
-- **Board** -- Kanban-Ansicht mit Drag-and-Drop-Spalten (Backlog, Zu tun, In Bearbeitung, Erledigt).
-- **Issues** -- Listenansicht mit Filterung, Sortierung und Volltextsuche.
-- **Sprints** -- Sprint-Planung und Zyklusverwaltung. Siehe [Sprints](../issues/sprints).
-- **Labels** -- Projekteigene Labels zur Kategorisierung. Siehe [Labels](../issues/labels).
-- **Einstellungen** -- Projektname, Schlüssel, Beschreibung und Mitgliedereinstellungen.
+Die Web-UI bietet pro Projekt diese Ansichten:
 
-## Issue-Zähler
-
-Die Projektübersicht zeigt Issue-Zähler nach Zustand:
-
-| Zustand | Beschreibung |
-|---------|-------------|
-| Backlog | Ideen und zukünftige Arbeit |
-| Zu tun | Für den aktuellen Zyklus geplant |
-| In Bearbeitung | Wird aktiv bearbeitet |
-| Erledigt | Abgeschlossene Arbeit |
+- **Issues** -- Listenansicht mit Filtern und Suche.
+- **Board** -- Kanban-Ansicht mit einer Spalte pro Workflow-Zustand.
+- **Cycles** -- Sprint-Planung. Siehe [Sprints](../issues/sprints).
+- **Forms** -- universelle Geschäftsformulare und ihre Datensätze.
 
 ## API-Referenz
 
 ```bash
-# Projekte in einem Arbeitsbereich auflisten
+# List projects in a workspace
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 
-# Ein Projekt erstellen
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/projects \
+# Create a project
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/projects \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"name": "Backend API", "key": "API"}'
 
-# Projekt mit Issue-Zählern abrufen
+# Get a project
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects/<project_id>
+  http://localhost:8081/api/v1/projects/<project_id>
 ```
+
+| Methode | Endpunkt | Beschreibung |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/projects` | Projekt anlegen (`key`, `name`; optional `description`, `type_key`, `type_settings`, `scenario_template_key`) |
+| GET | `/api/v1/workspaces/{workspace_id}/projects` | Projekte auflisten |
+| GET | `/api/v1/projects/{id}` | Projekt abrufen |
+| PUT | `/api/v1/projects/{id}` | Projekt aktualisieren |
+| DELETE | `/api/v1/projects/{id}` | Projekt löschen |
+| GET | `/api/v1/export/project/{id}` | Projekt exportieren |
+| POST | `/api/v1/workspaces/{workspace_id}/import/project` | Projekt importieren |
 
 ## MCP-Tools
 
-| Tool | Parameter | Beschreibung |
-|------|-----------|-------------|
-| `projects.list` | -- | Alle Projekte im Arbeitsbereich auflisten |
-| `projects.get` | `project_id` | Projektdetails mit Issue-Zählern abrufen |
-| `projects.create` | `key`, `name` | Ein neues Projekt erstellen |
-| `projects.update` | `project_id` | Name oder Beschreibung aktualisieren |
-| `projects.delete` | `project_id` | Ein Projekt löschen |
+| Tool | Erforderliche Parameter | Beschreibung |
+|------|---------------------|-------------|
+| `projects.list` | -- | Projekte des Arbeitsbereichs des Bots auflisten |
+| `projects.get` | `project_id` | Projektdetails abrufen |
+| `projects.create` | `key`, `name` | Projekt anlegen |
+| `projects.update` | `project_id` | Name, Schlüssel, Beschreibung oder Typ aktualisieren |
+| `projects.delete` | `project_id` | Projekt löschen |
+
+Die `sylvode`-CLI bietet `projects list`, `projects get <ID>` und `projects create --key <KEY> --name <NAME>`; siehe [CLI](../cli/).
 
 ## Nächste Schritte
 
-- [Issues](../issues/) -- Issues innerhalb von Projekten erstellen und verwalten
-- [Mitglieder](./members) -- Projektzugriff über Arbeitsbereichs-Rollen verwalten
+- [Issues](../issues/) -- Issues in Projekten anlegen und verwalten
+- [Mitglieder](./members) -- Arbeitsbereichsrollen

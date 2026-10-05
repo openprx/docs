@@ -1,159 +1,158 @@
 ---
 title: Fehlerbehebung
-description: "Lösungen für häufige Sylvode-Probleme einschließlich Datenbankverbindungen, Authentifizierungsfehler, Docker-Probleme und MCP-Server-Konfiguration."
+description: "Lösungen für häufige Probleme mit Sylvode -- Konfigurationsfehler, Datenbankverbindungen, Authentifizierung, Bot-Tokens, Docker und Podman, der MCP-Server und das Frontend."
 ---
 
 # Fehlerbehebung
 
-Diese Seite behandelt häufige Probleme und ihre Lösungen beim Betrieb von Sylvode.
+Diese Seite behandelt häufige Probleme beim Betrieb von Sylvode und ihre Lösungen.
+
+## Konfiguration
+
+### „configuration file not found“
+
+```
+Error: configuration file not found at /path/./config/sylvode.toml. Sylvode is configured by file only and reads no environment variables: ...
+```
+
+Die Binaries lesen nur ihre TOML-Datei, relativ zum Arbeitsverzeichnis, sofern `--config` nicht angegeben ist. Umgebungsvariablen wie eine Datenbank-URL werden ignoriert.
+
+**Lösung**: Kopieren Sie `config/sylvode.example.toml` nach `config/sylvode.toml`, ersetzen Sie jeden Platzhalter `replace_with_*` und starten Sie das Binary aus dem Verzeichnis, das `config/` enthält, oder übergeben Sie `--config /absolute/path/to/sylvode.toml`.
+
+### „both config/sylvode.toml and legacy config/openpr.toml exist“
+
+Sowohl die neue als auch die alte Datei sind vorhanden, und Sylvode wählt nicht stillschweigend eine davon aus.
+
+**Lösung**: Entfernen oder archivieren Sie eine davon, oder übergeben Sie ausdrücklich `--config`. Siehe [Migration von OpenPR](../getting-started/migrating-from-openpr).
+
+### Start schlägt mit „unknown field“ oder einer Liste unbrauchbarer Werte fehl
+
+Unbekannte Schlüssel werden abgelehnt, und die Prüfung meldet jeden fehlenden oder ungültigen Wert in einem einzigen Fehler. Eine Datei, die noch das entfernte `mcp.auth_token` enthält, wird mit einer Erklärung abgelehnt.
+
+**Lösung**: Korrigieren Sie alle gemeldeten Werte in einem Durchgang und nehmen Sie `config/sylvode.example.toml` als Referenz. Für die Compose-Dateien meldet `bash scripts/start.sh --check-config` Probleme, ohne etwas zu starten.
 
 ## Datenbankverbindung
 
-### API startet nicht mit "connection refused"
+### API startet nicht mit „connection refused“
 
-Der API-Server startet, bevor PostgreSQL bereit ist.
+**Lösung**: Im Compose-Stack wartet die API auf den Health-Check von PostgreSQL (`depends_on` mit `condition: service_healthy`). Bei einem Lauf auf dem Host muss `database.url` `localhost` und den veröffentlichten Port nennen, nicht den Compose-Hostnamen `postgres`; `scripts/dev-up.sh` veröffentlicht das PostgreSQL von Compose auf `127.0.0.1:5432`.
 
-**Lösung**: Die Docker-Compose-Datei enthält Integritätsprüfungen und `depends_on` mit `condition: service_healthy`. Falls das Problem weiterhin besteht, die `start_period` für PostgreSQL erhöhen:
+### Jede Abfrage schlägt mit einem Authentifizierungsfehler fehl
 
-```yaml
-postgres:
-  healthcheck:
-    start_period: 30s  # Increase from default 10s
-```
+Das Passwort in `database.url` stimmt nicht mit dem überein, mit dem das PostgreSQL-Volume initialisiert wurde. Das PostgreSQL-Image übernimmt `POSTGRES_PASSWORD` nur, wenn es ein leeres Volume initialisiert.
 
-### "role openpr does not exist"
+**Lösung**: Sorgen Sie dafür, dass `database.url` in `config/sylvode.compose.toml` das Passwort verwendet, mit dem das Volume angelegt wurde. `scripts/start.sh` verweigert den Start, wenn `.env` und `database.url` voneinander abweichen.
 
-Der PostgreSQL-Benutzer wurde nicht erstellt.
+### Migrationen
 
-**Lösung**: Überprüfen, ob `POSTGRES_USER` und `POSTGRES_PASSWORD` in der Docker-Compose-Umgebung gesetzt sind. Bei manuellem Betrieb von PostgreSQL:
-
-```bash
-createuser -U postgres openpr
-createdb -U postgres -O openpr openpr
-```
-
-### Migrationen nicht angewendet
-
-Migrationen werden nur beim ersten Start des PostgreSQL-Containers automatisch ausgeführt (über `docker-entrypoint-initdb.d`).
-
-**Lösung**: Wenn die Datenbank bereits existiert, Migrationen manuell anwenden:
-
-```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr
-# Dann jede Migrations-SQL-Datei der Reihe nach ausführen
-```
-
-Oder das Volume neu erstellen:
-
-```bash
-docker-compose down -v
-docker-compose up -d
-```
-
-::: warning Datenverlust
-`docker-compose down -v` löscht das Datenbank-Volume. Daten zuerst sichern.
-:::
+Die API wendet fehlende Migrationen beim Start an und verzeichnet sie in ihrem Migrationsprotokoll; schlägt eine Migration fehl, hält die API an. `[migrations] replay` und `continue_on_error` dienen der Wiederherstellung und sollten danach wieder ausgeschaltet werden.
 
 ## Authentifizierung
 
-### "Invalid token" nach Serverneustart
+### „Invalid token“ nach einem Neustart
 
-JWT-Tokens werden mit `JWT_SECRET` signiert. Wenn sich dieser Wert zwischen Neustarts ändert, werden alle vorhandenen Tokens ungültig.
+Tokens werden mit `auth.jwt_secret` signiert. Ändert sich der Wert, werden alle bestehenden Tokens ungültig.
 
-**Lösung**: Ein festes `JWT_SECRET` in `.env` setzen:
+**Lösung**: Halten Sie `auth.jwt_secret` in der Konfigurationsdatei fest und melden Sie sich nach einer Rotation erneut an.
 
-```bash
-JWT_SECRET=your-fixed-random-secret-here
-```
+### Registrierung liefert „admin access required“
 
-### Erster Benutzer ist kein Admin
+Die Registrierung ist nur offen, solange kein Benutzer existiert. Nach dem ersten Konto benötigt `POST /api/v1/auth/register` das Token eines Systemadministrators.
 
-Die Admin-Rolle wird dem ersten Benutzer zugewiesen, der sich registriert. Wenn `role: "user"` anstelle von `role: "admin"` angezeigt wird, wurde zuerst ein anderes Konto registriert.
-
-**Lösung**: Die Datenbank verwenden, um die Rolle zu aktualisieren:
+**Lösung**: Legen Sie weitere Konten als Administrator an (**Admin → Users**). Hat jemand anderes das erste Konto angelegt, stufen Sie Ihr Konto in der Datenbank hoch:
 
 ```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr \
+docker compose exec postgres psql -U openpr -d openpr \
   -c "UPDATE users SET role = 'admin' WHERE email = 'your@email.com';"
 ```
 
+### Ein Bot-Token wird mit „bot credential is not valid for the presented transport“ abgelehnt
+
+Bot-Tokens sind an eine Transportschnittstelle gebunden. Ein in der Web-UI angelegtes Token verwendet `rest` und wird abgelehnt, wenn es über den MCP-Server oder die CLI vorgelegt wird.
+
+**Lösung**: Legen Sie ein Token mit der passenden `transport_surface` an (`mcp_stdio`, `mcp_http`, `mcp_sse` oder `cli`); siehe [Bot-Tokens](../workspace/members#bot-tokens).
+
 ## Docker / Podman
 
-### Podman-Build schlägt mit DNS-Fehler fehl
+### `scripts/start.sh` meldet, dass ein Konfigurationspfad ein Verzeichnis ist
 
-Das Standard-Netzwerk von Podman hat keinen DNS-Zugriff während des Builds.
+`docker compose` legt ein Verzeichnis an, wenn es eine noch nicht existierende Konfigurationsdatei einbindet.
 
-**Lösung**: Immer `--network=host` beim Erstellen von Images mit Podman verwenden:
+**Lösung**: Entfernen Sie das Verzeichnis (`rmdir config/sylvode.compose.toml`) und führen Sie `scripts/start.sh` erneut aus.
+
+### Container beenden sich mit einem glibc-Fehler
+
+Die Binaries werden auf dem Host gebaut und in `SYLVODE_RUNTIME_BASE` kopiert, das eine glibc mitbringen muss, die mindestens so neu ist wie die des Hosts.
+
+**Lösung**: Setzen Sie `SYLVODE_RUNTIME_BASE` in `.env` auf ein passendes Image, zum Beispiel `debian:trixie-slim` auf einem Debian-13-Host. Auf Debian-Hosts erledigt `scripts/start.sh` das automatisch.
+
+### Uploads schlagen mit 500 fehl
+
+Die Container laufen als uid 1000 und können nicht in `./uploads` schreiben.
+
+**Lösung**: `sudo chown -R 1000:1000 uploads`, oder unter rootless Podman `podman unshare chown -R 1000:1000 uploads`.
+
+### Frontend zeigt „502 Bad Gateway“
+
+Das nginx des Frontends erreicht die API nicht.
+
+**Lösung**: Prüfen Sie, ob:
+1. Der API-Container läuft: `docker compose ps`
+2. Die API in ihrem Container antwortet: `docker compose exec api curl -f http://localhost:8080/health`
+3. Die API im Container auf `0.0.0.0:8080` lauscht (`[server] bind_addr` in `config/sylvode.compose.toml`), weil nginx an `api:8080` weiterleitet
+
+### Portkonflikte
+
+Ein anderer Dienst belegt bereits einen veröffentlichten Port.
+
+**Lösung**: Ändern Sie den Host-Port in `.env`, statt `docker-compose.yml` zu bearbeiten:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-```
-
-### Frontend zeigt "502 Bad Gateway"
-
-Der Nginx-Container kann den API-Server nicht erreichen.
-
-**Lösung**: Überprüfen, ob:
-1. Der API-Container läuft: `docker-compose ps`
-2. Die API-Integritätsprüfung bestanden wird: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. Beide Container im selben Netzwerk sind: `docker network inspect sylvode_openpr-network`
-
-### Port-Konflikte
-
-Ein anderer Dienst verwendet denselben Port.
-
-**Lösung**: Die externe Port-Zuordnung in `docker-compose.yml` ändern:
-
-```yaml
-api:
-  ports:
-    - "8082:8080"  # Changed from 8081
+SYLVODE_API_PORT=8082
+SYLVODE_FRONTEND_PORT=3001
+SYLVODE_MCP_PORT=8091
 ```
 
 ## MCP-Server
 
-### "tools/list returns empty"
+### Jede Anfrage liefert 401
 
-Der MCP-Server kann keine Verbindung zur API herstellen.
+`/mcp/rpc`, `/sse` und `/messages` verlangen `Authorization: Bearer <opr_ bot token>`; nur `/health` ist offen.
 
-**Lösung**: Umgebungsvariablen überprüfen:
+**Lösung**: Senden Sie im Header Ihr eigenes Bot-Token des Arbeitsbereichs, für einen gemeinsam genutzten Server angelegt mit `transport_surface` `mcp_http` oder `mcp_sse`.
 
-```bash
-docker exec openpr-mcp-server env | grep OPENPR
-```
+### Tool-Aufrufe schlagen fehl, obwohl der Server läuft
 
-Überprüfen, ob:
-- `OPENPR_API_URL` auf den richtigen API-Endpunkt zeigt
-- `OPENPR_BOT_TOKEN` ein gültiges Bot-Token ist (beginnt mit `opr_`)
-- `OPENPR_WORKSPACE_ID` eine gültige Arbeitsbereichs-UUID ist
+Der MCP-Server leitet jeden Aufruf an die API unter `mcp.api_url` weiter.
+
+**Lösung**: Prüfen Sie den Abschnitt `[mcp]` der Datei, die der Server liest:
+
+- `api_url` muss von dort erreichbar sein, wo der Server läuft: `http://api:8080` innerhalb des Compose-Netzwerks, `http://localhost:8081` vom Host aus
+- `workspace_id` muss die UUID des Arbeitsbereichs sein, zu dem Ihr Bot-Token gehört
+- bei stdio muss `bot_token` ein gültiges `opr_`-Token sein, das für `mcp_stdio` angelegt wurde
 
 ### stdio-Transport funktioniert nicht
 
-Das MCP-Binary muss als Befehl im KI-Client konfiguriert sein.
-
-**Lösung**: Sicherstellen, dass der Binary-Pfad korrekt ist und die Umgebungsvariablen gesetzt sind:
+**Lösung**: Verwenden Sie absolute Pfade für das Binary und für `--config`, weil der MCP-Client das Arbeitsverzeichnis bestimmt:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/absolute/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_...",
-        "OPENPR_WORKSPACE_ID": "..."
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
     }
   }
 }
 ```
 
+Der Server protokolliert nach stderr; stdout trägt nur JSON-RPC.
+
 ### SSE-Verbindung bricht ab
 
-SSE-Verbindungen können von Proxy-Servern mit kurzen Timeouts geschlossen werden.
+Reverse-Proxys können SSE-Streams puffern oder in einen Timeout laufen lassen.
 
-**Lösung**: Falls ein Reverse-Proxy verwendet wird, den Timeout für den SSE-Endpunkt erhöhen:
+**Lösung**: Deaktivieren Sie die Pufferung für den SSE-Endpunkt, zum Beispiel:
 
 ```
 # Caddy
@@ -164,45 +163,24 @@ reverse_proxy /sse localhost:8090 {
 
 ## Frontend
 
-### Leere Seite nach der Bereitstellung
+### Anmeldung funktioniert, aber Seiten bleiben leer
 
-Das Frontend-Build verwendet möglicherweise die falsche API-URL.
+API-Anfragen schlagen fehl. Prüfen Sie in der Browser-Konsole (F12), ob `/api`-Anfragen fehlschlagen.
 
-**Lösung**: `VITE_API_URL` vor dem Erstellen setzen:
-
-```bash
-VITE_API_URL=https://your-domain.example.com/api npm run build
-```
-
-### Anmeldung funktioniert, aber Seiten sind leer
-
-API-Anfragen schlagen lautlos fehl. Die Browser-Konsole (F12) auf 401- oder CORS-Fehler prüfen.
-
-**Lösung**: Sicherstellen, dass die API vom Browser aus erreichbar ist und CORS konfiguriert ist. Das Frontend sollte API-Anfragen über Nginx weiterleiten.
+**Lösung**: Liefern Sie das Frontend über sein nginx (oder einen anderen Proxy) aus, sodass `/api` die API auf demselben Origin erreicht, wie es der Compose-Stack tut.
 
 ## Leistung
 
 ### Langsame Suchen
 
-Die PostgreSQL-Volltextsuche kann bei großen Datensätzen ohne geeignete Indizes langsam sein.
+Die Suche verwendet einen Teilstringvergleich ohne Beachtung der Groß-/Kleinschreibung (`ILIKE`) über Issue-Titel und -Beschreibungen, Projektnamen und -schlüssel sowie Kommentartexte.
 
-**Lösung**: Sicherstellen, dass FTS-Indizes existieren (sie werden durch die Migrationen erstellt):
-
-```sql
--- Check for existing indexes
-SELECT indexname FROM pg_indexes WHERE tablename = 'work_items';
-```
-
-### Hohe Speichernutzung
-
-Der API-Server verarbeitet Datei-Uploads im Arbeitsspeicher.
-
-**Lösung**: Upload-Größen begrenzen und das Verzeichnis `uploads/` überwachen. Periodische Bereinigung für alte Uploads in Betracht ziehen.
+**Lösung**: Grenzen Sie die Suche mit `type` und `limit` ein, oder durchsuchen Sie ein einzelnes Projekt mit `work_items.list` und dessen Filtern.
 
 ## Hilfe erhalten
 
-Wenn das Problem hier nicht behandelt wird:
+Wenn Ihr Problem hier nicht behandelt wird:
 
-1. Die [GitHub Issues](https://github.com/openprx/sylvode/issues) auf bekannte Probleme prüfen.
-2. Die API- und MCP-Server-Protokolle auf Fehlermeldungen überprüfen.
-3. Ein neues Issue mit Fehlerprotokollen, Umgebungsdetails und Reproduktionsschritten öffnen.
+1. Prüfen Sie die [GitHub-Issues](https://github.com/openprx/openpr/issues) auf bekannte Probleme.
+2. Sehen Sie sich die Logs von API, Worker und MCP-Server an (`docker compose logs`).
+3. Eröffnen Sie ein neues Issue mit Ihrer Fehlerausgabe, Ihrer Umgebung und den Schritten zur Reproduktion.
