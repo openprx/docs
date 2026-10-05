@@ -5,6 +5,8 @@ description: "Sylvode ist eine Open-Source-Projektmanagementplattform mit eingeb
 
 # Sylvode
 
+> Sylvode hieß früher OpenPR. Die umbenannten Namen und das Kompatibilitätsfenster finden Sie unter [Migration von OpenPR](./getting-started/migrating-from-openpr).
+
 **Sylvode** ist eine Open-Source-Projektmanagementplattform für Teams, die transparente Governance, KI-unterstützte Workflows und volle Kontrolle über ihre Projektdaten benötigen. Sie kombiniert Issue-Tracking, Sprint-Planung, Kanban-Boards und ein vollständiges Governance-Center -- Vorschläge, Abstimmungen, Vertrauenspunkte, Veto-Mechanismen -- in einer einzigen selbst-gehosteten Plattform.
 
 Sylvode ist mit **Rust** (Axum + SeaORM) im Backend und **SvelteKit** im Frontend entwickelt, gestützt auf **PostgreSQL**. Es bietet eine REST-API und einen eingebauten MCP-Server mit 34 Tools über drei Transport-Protokolle und ist damit ein erstklassiger Tool-Provider für KI-Assistenten wie Claude, Codex und andere MCP-kompatible Clients.
@@ -99,6 +101,7 @@ Weitere Installationsmethoden finden Sie im [Installationsleitfaden](./getting-s
 |-----------|-------------|
 | [Installation](./getting-started/installation) | Docker Compose, Quellcode-Build und Bereitstellungsoptionen |
 | [Schnellstart](./getting-started/quickstart) | Sylvode in 5 Minuten zum Laufen bringen |
+| [Migration von OpenPR](./getting-started/migrating-from-openpr) | Umbenannte Namen, Kompatibilitätsfenster und Upgrade-Schritte |
 | [Arbeitsbereiche](./workspace/) | Arbeitsbereiche, Projekte und Mitglieder-Rollen |
 | [Issues & Tracking](./issues/) | Issues, Workflow-Zustände, Sprints und Labels |
 | [Governance-Center](./governance/) | Vorschläge, Abstimmungen, Entscheidungen und Vertrauenspunkte |

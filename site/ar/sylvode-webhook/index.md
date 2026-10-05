@@ -7,6 +7,8 @@ description: "Sylvode Webhook خدمة إرسال أحداث webhook لـ Sylvod
 
 Sylvode Webhook خدمة إرسال أحداث webhook لـ [Sylvode](https://github.com/openprx/sylvode). تستقبل أحداث webhook من منصة Sylvode وتصفيها بناءً على سياق البوت وتوجهها إلى وكيل واحد أو أكثر من الوكلاء المُهيَّئين للمعالجة.
 
+> تغيّر اسم Sylvode Webhook مع Sylvode. تستمر الأسماء القديمة للملف التنفيذي والصورة ورأس التوقيع في العمل طوال إصدارات 1.x؛ راجع [دليل الترحيل](/ar/sylvode/getting-started/migrating-from-openpr).
+
 ## ما تفعله
 
 عند وقوع حدث في Sylvode (مثل إنشاء مهمة أو تحديثها)، ترسل المنصة طلب POST لـ webhook إلى هذه الخدمة. تقوم Sylvode Webhook بعد ذلك بـ:

@@ -463,6 +463,7 @@ const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
       { text: '概述', link: '/zh/sylvode/' },
       { text: '安装', link: '/zh/sylvode/getting-started/installation' },
       { text: '快速开始', link: '/zh/sylvode/getting-started/quickstart' },
+      { text: '从 OpenPR 迁移', link: '/zh/sylvode/getting-started/migrating-from-openpr' },
     ],
   },
   {

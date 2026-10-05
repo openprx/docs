@@ -368,6 +368,7 @@ const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
     { text: 'Обзор', link: '/ru/sylvode/' },
     { text: 'Установка', link: '/ru/sylvode/getting-started/installation' },
     { text: 'Быстрый старт', link: '/ru/sylvode/getting-started/quickstart' },
+    { text: 'Миграция с OpenPR', link: '/ru/sylvode/getting-started/migrating-from-openpr' },
   ] },
   { text: 'Рабочее пространство', collapsed: false, items: [
     { text: 'Обзор', link: '/ru/sylvode/workspace/' },

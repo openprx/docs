@@ -1,6 +1,6 @@
 ---
 title: 프로덕션 배포
-description: "Caddy 리버스 프록시, 자동 HTTPS, PostgreSQL 강화, 보안 모범 사례로 Sylvode을 프로덕션에 배포."
+description: "Caddy 리버스 프록시, 자동 HTTPS, PostgreSQL 강화, 보안 모범 사례로 Sylvode를 프로덕션에 배포."
 ---
 
 # 프로덕션 배포

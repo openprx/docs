@@ -463,6 +463,7 @@ const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
       { text: '개요', link: '/ko/sylvode/' },
       { text: '설치', link: '/ko/sylvode/getting-started/installation' },
       { text: '빠른 시작', link: '/ko/sylvode/getting-started/quickstart' },
+      { text: 'OpenPR에서 마이그레이션', link: '/ko/sylvode/getting-started/migrating-from-openpr' },
     ],
   },
   {

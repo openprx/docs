@@ -368,6 +368,7 @@ const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
     { text: 'მიმოხილვა', link: '/ka/sylvode/' },
     { text: 'ინსტალაცია', link: '/ka/sylvode/getting-started/installation' },
     { text: 'სწრაფი დაწყება', link: '/ka/sylvode/getting-started/quickstart' },
+    { text: 'OpenPR-დან მიგრაცია', link: '/ka/sylvode/getting-started/migrating-from-openpr' },
   ] },
   { text: 'სამუშაო სივრცე', collapsed: false, items: [
     { text: 'მიმოხილვა', link: '/ka/sylvode/workspace/' },

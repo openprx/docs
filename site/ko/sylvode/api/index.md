@@ -1,11 +1,11 @@
 ---
 title: REST API 개요
-description: "Sylvode은 워크스페이스, 프로젝트, 이슈, 거버넌스 등을 관리하는 포괄적인 REST API를 제공합니다. Rust와 Axum으로 구축되었습니다."
+description: "Sylvode는 워크스페이스, 프로젝트, 이슈, 거버넌스 등을 관리하는 포괄적인 REST API를 제공합니다. Rust와 Axum으로 구축되었습니다."
 ---
 
 # REST API 개요
 
-Sylvode은 모든 플랫폼 기능에 프로그래밍적 접근을 위해 **Rust**와 **Axum**으로 구축된 RESTful API를 제공합니다. API는 JSON 요청/응답 형식과 JWT 기반 인증을 지원합니다.
+Sylvode는 모든 플랫폼 기능에 프로그래밍적 접근을 위해 **Rust**와 **Axum**으로 구축된 RESTful API를 제공합니다. API는 JSON 요청/응답 형식과 JWT 기반 인증을 지원합니다.
 
 ## 기본 URL
 

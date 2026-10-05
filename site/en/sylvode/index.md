@@ -5,6 +5,8 @@ description: Sylvode is an open-source project management platform with built-in
 
 # Sylvode
 
+> Sylvode was formerly named OpenPR. See [Migrating from OpenPR](./getting-started/migrating-from-openpr) for the renamed names and the compatibility window.
+
 **Sylvode** is an open-source project management platform designed for teams that need transparent governance, AI-assisted workflows, and full control over their project data. It combines issue tracking, sprint planning, kanban boards, and a complete governance center -- proposals, voting, trust scores, veto mechanisms -- into a single self-hosted platform.
 
 Sylvode is built with **Rust** (Axum + SeaORM) on the backend and **SvelteKit** on the frontend, backed by **PostgreSQL**. It exposes a REST API and a built-in MCP server with 34 tools across three transport protocols, making it a first-class tool provider for AI assistants like Claude, Codex, and other MCP-compatible clients.
@@ -99,6 +101,7 @@ See the [Installation Guide](./getting-started/installation) for all deployment 
 |---------|-------------|
 | [Installation](./getting-started/installation) | Docker Compose, source build, and deployment options |
 | [Quick Start](./getting-started/quickstart) | Get Sylvode running in 5 minutes |
+| [Migrating from OpenPR](./getting-started/migrating-from-openpr) | Renamed names, compatibility window and upgrade steps |
 | [Workspace Management](./workspace/) | Workspaces, projects, and member roles |
 | [Issues & Tracking](./issues/) | Issues, workflow states, sprints, and labels |
 | [Governance Center](./governance/) | Proposals, voting, decisions, and trust scores |

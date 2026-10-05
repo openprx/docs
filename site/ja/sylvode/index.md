@@ -5,6 +5,8 @@ description: "Sylvodeはオープンソースのプロジェクト管理プラ�
 
 # Sylvode
 
+> Sylvode の旧名称は OpenPR です。名称が変わったものと互換性の期間については [OpenPR からの移行](./getting-started/migrating-from-openpr) を参照してください。
+
 **Sylvode**は、透明なガバナンス、AI支援ワークフロー、プロジェクトデータの完全制御を必要とするチーム向けに設計されたオープンソースのプロジェクト管理プラットフォームです。イシュー追跡、スプリント計画、カンバンボード、完全なガバナンスセンター（提案、投票、信頼スコア、拒否権メカニズム）を単一のセルフホスティングプラットフォームに統合しています。
 
 Sylvodeはバックエンドに**Rust**（Axum + SeaORM）、フロントエンドに**SvelteKit**を使用し、**PostgreSQL**で裏付けられています。REST APIと34ツールを3つのトランスポートプロトコルで提供する組み込みMCPサーバーを公開し、Claude、Codex、その他のMCP互換クライアントなどのAIアシスタントにとってファーストクラスのツールプロバイダーとなっています。
@@ -99,6 +101,7 @@ docker-compose up -d
 |---------|-------------|
 | [インストール](./getting-started/installation) | Docker Compose、ソースビルド、デプロイメントオプション |
 | [クイックスタート](./getting-started/quickstart) | 5分でSylvodeを起動 |
+| [OpenPR からの移行](./getting-started/migrating-from-openpr) | 名称の変更点、互換性の期間、アップグレード手順 |
 | [ワークスペース管理](./workspace/) | ワークスペース、プロジェクト、メンバーロール |
 | [イシューと追跡](./issues/) | イシュー、ワークフロー状態、スプリント、ラベル |
 | [ガバナンスセンター](./governance/) | 提案、投票、決定、信頼スコア |

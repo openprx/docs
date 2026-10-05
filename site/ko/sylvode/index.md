@@ -1,21 +1,23 @@
 ---
 title: Sylvode 개요
-description: "Sylvode은 내장 거버넌스, AI 에이전트 통합, MCP 지원을 갖춘 오픈소스 프로젝트 관리 플랫폼입니다. Rust(Axum + SeaORM), SvelteKit, PostgreSQL로 구축되었습니다."
+description: "Sylvode는 내장 거버넌스, AI 에이전트 통합, MCP 지원을 갖춘 오픈소스 프로젝트 관리 플랫폼입니다. Rust(Axum + SeaORM), SvelteKit, PostgreSQL로 구축되었습니다."
 ---
 
 # Sylvode
 
+> Sylvode의 이전 이름은 OpenPR입니다. 바뀐 이름과 호환 기간은 [OpenPR에서 마이그레이션](./getting-started/migrating-from-openpr)을 참고하세요.
+
 **Sylvode**은 투명한 거버넌스, AI 지원 워크플로우, 프로젝트 데이터에 대한 완전한 제어가 필요한 팀을 위한 오픈소스 프로젝트 관리 플랫폼입니다. 이슈 추적, 스프린트 계획, 칸반 보드와 완전한 거버넌스 센터 -- 제안, 투표, 신뢰 점수, 거부권 메커니즘 -- 를 단일 자체 호스팅 플랫폼에 통합합니다.
 
-Sylvode은 백엔드에 **Rust**(Axum + SeaORM), 프론트엔드에 **SvelteKit**, 데이터베이스로 **PostgreSQL**을 사용합니다. REST API와 세 가지 전송 프로토콜에 걸쳐 34개의 도구를 갖춘 내장 MCP 서버를 제공하며, Claude, Codex 등 MCP 호환 클라이언트를 위한 최고급 도구 제공자가 됩니다.
+Sylvode는 백엔드에 **Rust**(Axum + SeaORM), 프론트엔드에 **SvelteKit**, 데이터베이스로 **PostgreSQL**을 사용합니다. REST API와 세 가지 전송 프로토콜에 걸쳐 34개의 도구를 갖춘 내장 MCP 서버를 제공하며, Claude, Codex 등 MCP 호환 클라이언트를 위한 최고급 도구 제공자가 됩니다.
 
-## Sylvode을 선택하는 이유
+## Sylvode를 선택하는 이유
 
-대부분의 프로젝트 관리 도구는 커스터마이징이 제한된 클로즈드 소스 SaaS 플랫폼이거나 거버넌스 기능이 없는 오픈소스 대안입니다. Sylvode은 다른 접근 방식을 취합니다:
+대부분의 프로젝트 관리 도구는 커스터마이징이 제한된 클로즈드 소스 SaaS 플랫폼이거나 거버넌스 기능이 없는 오픈소스 대안입니다. Sylvode는 다른 접근 방식을 취합니다:
 
 - **자체 호스팅 및 감사 가능.** 프로젝트 데이터는 인프라에 남습니다. 모든 기능, 모든 결정 기록, 모든 감사 로그가 제어됩니다.
 - **내장 거버넌스.** 제안, 투표, 신뢰 점수, 거부권, 에스컬레이션은 부가적인 기능이 아닌 완전한 API 지원을 갖춘 핵심 모듈입니다.
-- **AI 네이티브.** 내장 MCP 서버가 Sylvode을 AI 에이전트를 위한 도구 제공자로 전환합니다. 봇 토큰, AI 작업 할당, 웹훅 콜백이 완전 자동화 워크플로우를 가능하게 합니다.
+- **AI 네이티브.** 내장 MCP 서버가 Sylvode를 AI 에이전트를 위한 도구 제공자로 전환합니다. 봇 토큰, AI 작업 할당, 웹훅 콜백이 완전 자동화 워크플로우를 가능하게 합니다.
 - **Rust 성능.** 백엔드는 최소한의 리소스 사용으로 수천 개의 동시 요청을 처리합니다. PostgreSQL 전문 검색이 모든 엔티티에 걸쳐 즉각적인 조회를 제공합니다.
 
 ## 주요 기능
@@ -99,6 +101,7 @@ docker-compose up -d
 |------|------|
 | [설치](./getting-started/installation) | Docker Compose, 소스 빌드, 배포 옵션 |
 | [빠른 시작](./getting-started/quickstart) | 5분 안에 Sylvode 실행 |
+| [OpenPR에서 마이그레이션](./getting-started/migrating-from-openpr) | 바뀐 이름, 호환 기간, 업그레이드 순서 |
 | [워크스페이스 관리](./workspace/) | 워크스페이스, 프로젝트, 멤버 역할 |
 | [이슈 및 추적](./issues/) | 이슈, 워크플로우 상태, 스프린트, 레이블 |
 | [거버넌스 센터](./governance/) | 제안, 투표, 결정, 신뢰 점수 |

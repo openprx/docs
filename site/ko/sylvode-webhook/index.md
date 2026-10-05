@@ -7,6 +7,8 @@ description: "Sylvode 플랫폼용 웹훅 이벤트 디스패처 서비스. HMAC
 
 Sylvode Webhook은 [Sylvode](https://github.com/openprx/sylvode)을 위한 웹훅 이벤트 디스패처 서비스입니다. Sylvode 플랫폼으로부터 웹훅 이벤트를 수신하고, 봇 컨텍스트를 기반으로 필터링하며, 처리를 위해 하나 이상의 설정 가능한 에이전트로 라우팅합니다.
 
+> Sylvode Webhook은 Sylvode와 함께 이름이 바뀌었습니다. 이전 실행 파일, 이미지, 서명 헤더 이름은 1.x 전체 기간 동안 계속 동작합니다. 자세한 내용은 [마이그레이션 가이드](/ko/sylvode/getting-started/migrating-from-openpr)를 참고하세요.
+
 ## 동작 방식
 
 Sylvode에서 이벤트가 발생하면 (예: 이슈 생성 또는 업데이트), 플랫폼은 이 서비스로 웹훅 POST 요청을 보냅니다. Sylvode Webhook은 다음을 수행합니다:

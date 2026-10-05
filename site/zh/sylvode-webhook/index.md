@@ -2,6 +2,8 @@
 
 Sylvode Webhook 是 [Sylvode](https://github.com/openprx/sylvode) 平台的 Webhook 事件分发服务。它接收来自 Sylvode 的 Webhook 事件，根据机器人上下文过滤后，将事件路由到一个或多个已配置的代理（Agent）进行处理。
 
+> Sylvode Webhook 随 Sylvode 一同改名。旧的可执行文件名、镜像名和签名请求头在整个 1.x 周期内继续可用，详见[迁移指南](/zh/sylvode/getting-started/migrating-from-openpr)。
+
 ## 核心功能
 
 当 Sylvode 平台发生事件（如创建或更新工单）时，平台会向本服务发送 Webhook POST 请求。Sylvode Webhook 随后执行以下流程：

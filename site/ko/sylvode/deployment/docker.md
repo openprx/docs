@@ -5,7 +5,7 @@ description: "Docker Compose 또는 Podman으로 Sylvode 배포. 서비스 설�
 
 # Docker 배포
 
-Sylvode은 단일 명령어로 모든 필요한 서비스를 실행하는 `docker-compose.yml`을 제공합니다.
+Sylvode는 단일 명령어로 모든 필요한 서비스를 실행하는 `docker-compose.yml`을 제공합니다.
 
 ## 빠른 시작
 

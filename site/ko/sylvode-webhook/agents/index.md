@@ -112,7 +112,7 @@ OPENPR_API_URL = "http://localhost:3000"
 OPENPR_BOT_TOKEN = "opr_xxx"
 ```
 
-이 설정에서 Sylvode은 웹훅 페이로드의 `bot_name` 필드를 설정하여 다른 이벤트를 다른 에이전트로 라우팅할 수 있습니다.
+이 설정에서 Sylvode는 웹훅 페이로드의 `bot_name` 필드를 설정하여 다른 이벤트를 다른 에이전트로 라우팅할 수 있습니다.
 
 ## 다음 단계
 

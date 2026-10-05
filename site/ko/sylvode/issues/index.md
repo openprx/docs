@@ -128,7 +128,7 @@ curl -X POST http://localhost:8080/api/v1/upload \
 
 ## 검색
 
-Sylvode은 PostgreSQL FTS를 사용하여 모든 이슈, 댓글, 제안에서 전문 검색을 제공합니다:
+Sylvode는 PostgreSQL FTS를 사용하여 모든 이슈, 댓글, 제안에서 전문 검색을 제공합니다:
 
 ```bash
 # API를 통해 검색

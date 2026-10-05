@@ -2,6 +2,8 @@
 
 Sylvode Webhook est un service de dispatch d'événements webhook pour [Sylvode](https://github.com/openprx/sylvode). Il reçoit les événements webhook de la plateforme Sylvode, les filtre selon le contexte bot, et les achemine vers un ou plusieurs agents configurables pour traitement.
 
+> Sylvode Webhook a été renommé en même temps que Sylvode. Les anciens noms d'exécutable, d'image et d'en-tête de signature continuent de fonctionner pendant toute la série 1.x ; consultez le [guide de migration](/fr/sylvode/getting-started/migrating-from-openpr).
+
 ## Ce qu'il fait
 
 Lorsqu'un événement se produit dans Sylvode (par exemple, un ticket est créé ou mis à jour), la plateforme envoie une requête POST webhook à ce service. Sylvode Webhook effectue alors les opérations suivantes :

@@ -7,6 +7,8 @@ description: Sylvode Webhook-ის მიმოხილვა -- HMAC-SHA256 �
 
 Sylvode Webhook [Sylvode](https://github.com/openprx/sylvode)-ის webhook-მოვლ-გამომ-სერვ. ის Sylvode-პლ-დან webhook-მოვლ-ებს იღ, ბოტ-კ-ის-ის-ების-ფ-ებ-ად ფ-ილ და ამ-ის-ს ერ-ვ-ე კ-ებ-ად ამ-ად გა-ებ.
 
+> Sylvode Webhook-ს სახელი Sylvode-თან ერთად შეეცვალა. შესრულებადი ფაილის, იმიჯისა და ხელმოწერის header-ის ძველი სახელები მთელი 1.x სერიის განმავლობაში აგრძელებს მუშაობას; იხილეთ [მიგრაციის სახელმძღვანელო](/ka/sylvode/getting-started/migrating-from-openpr).
+
 ## რას აკეთებს
 
 Sylvode-ში მოვლ-ის შ (მ, issue-ი შ-ი ან განახ), პლ-ა ამ სერვ-ს webhook POST-მ-ს გ. Sylvode Webhook შ:

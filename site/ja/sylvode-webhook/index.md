@@ -7,6 +7,8 @@ description: "Sylvode WebhookはSylvodeプラットフォームのWebhookイベ�
 
 Sylvode Webhookは[Sylvode](https://github.com/openprx/sylvode)向けのWebhookイベントディスパッチャーサービスです。SylvodeプラットフォームからWebhookイベントを受信し、ボットコンテキストに基づいてフィルタリングし、処理のために1つ以上の設定可能なエージェントにルーティングします。
 
+> Sylvode Webhook は Sylvode とともに名称が変わりました。旧来の実行ファイル名、イメージ名、署名ヘッダー名は 1.x 系列の間は引き続き動作します。詳しくは[移行ガイド](/ja/sylvode/getting-started/migrating-from-openpr)を参照してください。
+
 ## 機能概要
 
 Sylvodeでイベントが発生すると（例：イシューが作成または更新された）、プラットフォームはこのサービスにWebhookのPOSTリクエストを送信します。Sylvode Webhookは以下を実行します：

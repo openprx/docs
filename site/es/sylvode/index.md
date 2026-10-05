@@ -5,6 +5,8 @@ description: "Sylvode es una plataforma de gestión de proyectos de código abie
 
 # Sylvode
 
+> Sylvode se llamaba antes OpenPR. Consulte [Migrar desde OpenPR](./getting-started/migrating-from-openpr) para ver los nombres renombrados y el periodo de compatibilidad.
+
 **Sylvode** es una plataforma de gestión de proyectos de código abierto diseñada para equipos que necesitan gobernanza transparente, flujos de trabajo asistidos por IA y control total sobre sus datos de proyecto. Combina seguimiento de incidencias, planificación de sprints, tableros kanban y un centro de gobernanza completo -- propuestas, votación, puntuaciones de confianza, mecanismos de veto -- en una única plataforma autoalojada.
 
 Sylvode está construida con **Rust** (Axum + SeaORM) en el backend y **SvelteKit** en el frontend, respaldada por **PostgreSQL**. Expone una API REST y un servidor MCP integrado con 34 herramientas en tres protocolos de transporte, convirtiéndola en un proveedor de herramientas de primera clase para asistentes de IA como Claude, Codex y otros clientes compatibles con MCP.
@@ -99,6 +101,7 @@ Consulta la [Guía de Instalación](./getting-started/installation) para todos l
 |---------|-------------|
 | [Instalación](./getting-started/installation) | Docker Compose, compilación desde fuente y opciones de despliegue |
 | [Inicio Rápido](./getting-started/quickstart) | Pon Sylvode en marcha en 5 minutos |
+| [Migrar desde OpenPR](./getting-started/migrating-from-openpr) | Nombres renombrados, periodo de compatibilidad y pasos de actualización |
 | [Gestión de Espacios de Trabajo](./workspace/) | Espacios de trabajo, proyectos y roles de miembros |
 | [Incidencias y Seguimiento](./issues/) | Incidencias, estados del flujo de trabajo, sprints y etiquetas |
 | [Centro de Gobernanza](./governance/) | Propuestas, votación, decisiones y puntuaciones de confianza |

@@ -1,11 +1,11 @@
 ---
 title: 설치
-description: "Docker Compose, Podman, 또는 Rust와 Node.js로 소스 빌드를 사용하여 Sylvode을 설치합니다."
+description: "Docker Compose, Podman, 또는 Rust와 Node.js로 소스 빌드를 사용하여 Sylvode를 설치합니다."
 ---
 
 # 설치
 
-Sylvode은 세 가지 설치 방법을 지원합니다. Docker Compose가 완전히 작동하는 인스턴스를 가장 빠르게 실행하는 방법입니다.
+Sylvode는 세 가지 설치 방법을 지원합니다. Docker Compose가 완전히 작동하는 인스턴스를 가장 빠르게 실행하는 방법입니다.
 
 ::: tip 권장
 **Docker Compose**는 단일 명령으로 모든 서비스(API, 프론트엔드, 워커, MCP 서버, PostgreSQL)를 시작합니다. Rust 툴체인이나 Node.js가 필요하지 않습니다.
@@ -83,7 +83,7 @@ MCP_SERVER_PORT=8090
 
 ## 방법 2: Podman
 
-Sylvode은 Docker 대안으로 Podman과 함께 작동합니다. 주요 차이점은 Podman이 DNS 확인을 위해 빌드 시 `--network=host`가 필요하다는 것입니다:
+Sylvode는 Docker 대안으로 Podman과 함께 작동합니다. 주요 차이점은 Podman이 DNS 확인을 위해 빌드 시 `--network=host`가 필요하다는 것입니다:
 
 ```bash
 git clone https://github.com/openprx/sylvode.git

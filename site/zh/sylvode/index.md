@@ -5,6 +5,8 @@ description: Sylvode 是开源项目管理平台，内置治理中心、AI 代�
 
 # Sylvode
 
+> Sylvode 原名 OpenPR。改名项和兼容窗口请参阅[从 OpenPR 迁移](./getting-started/migrating-from-openpr)。
+
 **Sylvode** 是一个开源项目管理平台，专为需要透明治理、AI 辅助工作流和完全掌控项目数据的团队而设计。它将问题跟踪、Sprint 计划、看板面板和完整的治理中心——提案、投票、信任分、否决机制——整合在一个可自托管的平台中。
 
 Sylvode 后端使用 **Rust** (Axum + SeaORM) 构建，前端使用 **SvelteKit**，数据库使用 **PostgreSQL**。它提供 REST API 和内置 MCP 服务器（34 个工具，三种传输协议），使其成为 Claude、Codex 等 MCP 兼容 AI 助手的一流工具提供方。
@@ -99,6 +101,7 @@ docker-compose up -d
 |------|------|
 | [安装](./getting-started/installation) | Docker Compose、源码编译和部署选项 |
 | [快速上手](./getting-started/quickstart) | 5 分钟运行 Sylvode |
+| [从 OpenPR 迁移](./getting-started/migrating-from-openpr) | 改名项、兼容窗口与升级步骤 |
 | [工作区管理](./workspace/) | 工作区、项目和成员角色 |
 | [Issue 与跟踪](./issues/) | Issue、工作流状态、Sprint 和标签 |
 | [治理中心](./governance/) | 提案、投票、决策和信任分 |
