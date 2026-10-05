@@ -1,208 +1,184 @@
 ---
 title: 安装
-description: 使用 Docker Compose、Podman 或从源码编译安装 Sylvode。
+description: 通过 Docker Compose（scripts/start.sh）、Podman 安装 Sylvode，或从源码构建 Rust 二进制与 SvelteKit 前端。
 ---
 
 # 安装
 
-Sylvode 支持三种安装方式。Docker Compose 是获取完整运行实例的最快方式。
+Sylvode 可以通过 `scripts/start.sh` 以 Docker Compose 方式安装，也可以使用 Podman 或从源码安装。Compose 方式是获得完整实例的最快途径。
 
 ::: tip 推荐
-**Docker Compose** 使用一条命令即可启动所有服务（API、前端、Worker、MCP 服务器、PostgreSQL），无需 Rust 工具链或 Node.js。
+`scripts/start.sh` 会生成配置、构建 release 二进制，并用 `docker compose` 启动所有服务（PostgreSQL、API、Worker、MCP 服务器、前端）。
 :::
 
-## 前置要求
+## 前置要求 {#prerequisites}
 
-| 要求 | 最低版本 | 说明 |
-|------|----------|------|
-| Docker | 20.10+ | 或 Podman 3.0+ 配合 podman-compose |
-| Docker Compose | 2.0+ | Docker Desktop 已包含 |
-| Rust（源码编译） | 1.75.0 | Docker 安装不需要 |
-| Node.js（源码编译） | 20+ | 用于编译 SvelteKit 前端 |
-| PostgreSQL（源码编译） | 15+ | Docker 方式已包含 PostgreSQL |
-| 磁盘空间 | 500 MB | 镜像 + 数据库 |
-| 内存 | 1 GB | 生产环境建议 2 GB+ |
+| 要求 | 用于 | 说明 |
+|-------------|------------|-------|
+| 带 `docker compose` 插件的 Docker，或 Podman | Compose 安装 | `scripts/start.sh` 调用 `docker compose` |
+| Rust 工具链 | Compose 安装与源码构建 | `scripts/start.sh` 在宿主机上运行 `cargo build --workspace --release`，`Dockerfile.prebuilt` 再把这些二进制复制进镜像。`rust-toolchain.toml` 将 Rust 固定为 1.97.1 |
+| 带 `tomllib` 的 Python 3（3.11+） | Compose 安装 | `scripts/start.sh` 用它校验生成的文件 |
+| `curl` | Compose 安装 | 用于等待各服务开始响应 |
+| Bun | 前端源码构建 | Compose 的前端镜像在容器内用 Bun 构建 |
+| PostgreSQL 16 | 源码构建 | Compose 栈运行的是 `postgres:16` 镜像 |
 
-## 方式一：Docker Compose（推荐）
+## 方式一：Docker Compose（推荐） {#method-1-docker-compose-recommended}
 
-克隆仓库并启动所有服务：
-
-```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
-```
-
-将启动五个服务：
-
-| 服务 | 容器名 | 端口 | 说明 |
-|------|--------|------|------|
-| PostgreSQL | `openpr-postgres` | 5432 | 数据库（自动迁移） |
-| API | `openpr-api` | 8081 (映射 8080) | REST API 服务器 |
-| Worker | `openpr-worker` | -- | 后台任务处理器 |
-| MCP 服务器 | `openpr-mcp-server` | 8090 | MCP 工具服务器 |
-| 前端 | `openpr-frontend` | 3000 | SvelteKit 网页 UI |
-
-验证所有服务正在运行：
+克隆仓库并运行启动脚本：
 
 ```bash
-docker-compose ps
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-::: warning 首个用户
-第一个注册的用户自动成为 **管理员**。请在向他人分享 URL 之前先注册管理员账号。
-:::
+脚本首次运行时会：
 
-### 环境变量
+1. 从 `.env.example` 创建 `.env`，并生成随机的 `POSTGRES_PASSWORD`。该文件只由 `docker compose` 和 PostgreSQL 镜像读取。
+2. 生成 `config/sylvode.compose.toml`（由 API 和 Worker 读取）与 `config/sylvode.compose.mcp.toml`（由 MCP 服务器读取），其中包含随机的本地引导密钥，且不会打印出来。
+3. 校验这两个文件以及 `.env`。
+4. 构建 release 二进制并运行 `docker compose up -d --build`。
+5. 等待 API、MCP 服务器和前端开始响应，然后打印它们的 URL。
 
-编辑 `.env` 自定义部署：
+生成的文件包含真实密钥：投入生产前请替换这些引导值，且切勿提交到仓库。
+
+Compose 文件定义了以下服务：
+
+| 服务 | 发布端口 | 说明 |
+|---------|----------------|-------------|
+| `postgres` | 无（仅 compose 网络内） | PostgreSQL 16；数据库和角色均为 `openpr` |
+| `api` | `8081`（容器端口 `8080`） | REST API |
+| `worker` | 无 | 后台流水线 |
+| `mcp-server` | `8090` | MCP 服务器，HTTP 传输 |
+| `frontend` | `3000`（容器端口 `80`） | nginx 上的 Web 界面；将 `/api` 代理到 API |
+| `webhook` | `9090`，仅在启用 `connectors` profile 时 | 可选的 [Sylvode Webhook](/zh/sylvode-webhook/) 接收器 |
+
+除非 `SYLVODE_BIND_HOST` 另有设置，端口都发布在 `127.0.0.1` 上；compose 变量见[配置参考](../configuration/#docker-compose-variables)。
+
+检查服务状态：
 
 ```bash
-# 数据库
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT（生产环境务必修改！）
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# 前端
-VITE_API_URL=http://localhost:8080
-
-# MCP 服务器
-MCP_SERVER_PORT=8090
+docker compose ps
 ```
 
-::: danger 安全
-部署到生产环境前，务必修改 `JWT_SECRET` 和数据库密码。使用强随机值。
+脚本还可接受以下选项之一：
+
+| 选项 | 作用 |
+|--------|--------|
+| `--check-config` | 生成缺失的文件，校验配置文件和 `.env`，然后退出，不启动任何服务 |
+| `--pull` | 构建前先运行 `docker compose pull` |
+| `--no-build` | 跳过 `cargo build`，使用 `target/release` 中已有的二进制（`api`、`worker`、`mcp-server`） |
+
+::: warning 首个账号
+Web 界面没有注册页面。首个账号需在数据库中尚无用户时通过 `POST /api/v1/auth/register` 创建，它会成为系统管理员。请在 API 对他人可达之前完成这一步；参见[快速上手](./quickstart)。
 :::
 
 ## 方式二：Podman
 
-Sylvode 支持使用 Podman 作为 Docker 替代方案。关键区别在于 Podman 构建时需要 `--network=host` 以解决 DNS 问题：
+`scripts/start.sh` 运行的是 `docker compose`，因此在 Podman 主机上需要提供一个驱动 Podman 的 `docker` 命令（例如 `podman-docker` 兼容包），并配一个 compose provider。使用 podman-compose 时，设置 `SYLVODE_COMPOSE_STAGED=1` 会让脚本先构建一次，再按依赖顺序逐个启动服务：
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-
-# 使用网络访问构建镜像
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
-
-# 启动服务
-sudo podman-compose up -d
+SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ```
 
-::: tip Podman DNS
-前端 Nginx 容器使用 `10.89.0.1` 作为 DNS 解析器（Podman 默认网络 DNS），而非 `127.0.0.11`（Docker 默认）。这在 Nginx 配置中已经设置好。
+::: tip 前端容器内的 DNS
+前端的 nginx 在请求时才解析 `api` 服务。它的解析器在容器启动时根据容器自身的 `/etc/resolv.conf` 写入，因此无需修改镜像即可在 Docker 和 Podman 网络上工作。
 :::
 
-## 方式三：源码编译
+在 rootless Podman 下，如果容器内的 `./uploads` 不属于 uid 1000，`scripts/start.sh` 会发出警告，并打印可修复该问题的 `podman unshare chown` 命令。
+
+## 方式三：源码构建
 
 ### 后端
 
 ```bash
-# 前置要求：Rust 1.75+、PostgreSQL 15+
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-
-# 配置
-cp .env.example .env
-# 编辑 .env 设置 PostgreSQL 连接字符串
-
-# 编译所有二进制文件
-cargo build --release -p api -p worker -p mcp-server
+git clone https://github.com/openprx/openpr.git
+cd openpr
+cargo build --workspace --release
 ```
 
-二进制文件位于：
-- `target/release/api` -- REST API 服务器
-- `target/release/worker` -- 后台 Worker
-- `target/release/mcp-server` -- MCP 工具服务器
+二进制文件位于 `target/release/`：
+
+- `api` -- REST API 服务器
+- `worker` -- 后台 Worker
+- `mcp-server` -- MCP 服务器（同时也是旧版 CLI 名称）
+- `sylvode` -- 命令行工具
+- `list-tools` -- 打印 MCP 工具注册表
+
+### 数据库
+
+`scripts/dev-up.sh` 只启动 compose 中的 PostgreSQL 服务，并将其发布在 `127.0.0.1:5432`。你也可以使用自己的 PostgreSQL 16，并创建名为 `openpr` 的数据库和角色。
+
+`migrations/` 中的 SQL 文件会编译进 API 二进制，API 启动时会按顺序应用所有缺失的迁移，无需手动执行迁移步骤。
+
+### 配置
+
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+至少要为 API 和 Worker 设置 `database.url` 与 `auth.jwt_secret`，并为 MCP 服务器设置 `[mcp]` 段。在宿主机上运行时通过发布端口访问 PostgreSQL，因此 `database.url` 必须写 `localhost`，而不是 compose 内的主机名 `postgres`。参见[配置参考](../configuration/)。
 
 ### 前端
 
 ```bash
 cd frontend
-npm install    # 或：bun install
-npm run build  # 或：bun run build
+bun install
+bun run build
 ```
 
-编译输出在 `frontend/build/`。使用 Nginx 或其他静态文件服务器提供服务。
-
-### 数据库设置
-
-创建数据库并运行迁移：
-
-```bash
-# 创建数据库
-createdb -U postgres openpr
-
-# 迁移在 API 服务器首次启动时自动执行
-# 或手动执行：
-psql -U openpr -d openpr -f migrations/0001_initial.sql
-# ... 按顺序执行剩余迁移
-```
+构建产物是位于 `frontend/build/` 的静态单页应用。请用一个同时把 `/api` 代理到 API 的 Web 服务器来提供它，随附的 `frontend/nginx.conf` 就是这样做的。
 
 ### 启动服务
 
 ```bash
-# 终端 1：API 服务器
-./target/release/api
+# Terminal 1: API server (listens on server.bind_addr, default 0.0.0.0:8081)
+./target/release/api --config config/sylvode.toml
 
-# 终端 2：Worker
-./target/release/worker
+# Terminal 2: worker
+./target/release/worker --config config/sylvode.toml
 
-# 终端 3：MCP 服务器
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+# Terminal 3: MCP server over HTTP (default bind address 127.0.0.1:8090)
+./target/release/mcp-server serve --config config/sylvode.toml --transport http
 ```
+
+`--config` 是可选的：每个二进制都会在其工作目录下查找 `config/sylvode.toml`。
 
 ## 验证安装
 
-所有服务启动后，验证各端点：
-
 ```bash
-# API 健康检查
-curl http://localhost:8080/health
+# API health check
+curl http://localhost:8081/health
 
-# MCP 服务器健康检查
+# MCP server health check (the only MCP path that needs no bot token)
 curl http://localhost:8090/health
 
-# 前端
+# Frontend
 curl -s http://localhost:3000 | head -5
 ```
 
-打开浏览器访问 http://localhost:3000 进入网页 UI。
+然后在浏览器中打开 `http://localhost:3000`。
 
 ## 卸载
 
 ### Docker Compose
 
 ```bash
-cd sylvode
-docker-compose down -v  # -v 删除卷（数据库数据）
-docker rmi $(docker images 'sylvode*' -q)
+cd openpr
+bash scripts/stop.sh     # docker compose down
+bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```
 
-### 源码编译
+### 源码构建
 
 ```bash
-# 停止运行中的服务（在每个终端 Ctrl+C）
-# 删除二进制文件
-rm -f target/release/api target/release/worker target/release/mcp-server
-
-# 删除数据库（可选）
-dropdb -U postgres openpr
+# Stop the running processes, then remove the build output
+cargo clean
 ```
 
 ## 下一步
 
-- [快速上手](./quickstart) -- 5 分钟创建首个工作区和项目
-- [Docker 部署](../deployment/docker) -- 生产 Docker 配置
-- [生产环境部署](../deployment/production) -- Caddy、PostgreSQL 和安全加固
+- [快速上手](./quickstart) -- 创建首个管理员、工作区和项目
+- [Docker 部署](../deployment/docker) -- Compose 栈详解
+- [生产环境部署](../deployment/production) -- 反向代理、密钥与备份

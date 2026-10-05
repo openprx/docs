@@ -1,67 +1,69 @@
 # Sylvode Webhook
 
-Sylvode Webhook 是 [Sylvode](https://github.com/openprx/sylvode) 平台的 Webhook 事件分发服务。它接收来自 Sylvode 的 Webhook 事件，根据机器人上下文过滤后，将事件路由到一个或多个已配置的代理（Agent）进行处理。
+Sylvode Webhook 是 [Sylvode](https://github.com/openprx/openpr) 的 Webhook 接收与代理分发服务。它接收 Sylvode 部署发来的 Webhook 投递，只保留发给机器人的那部分，并把每一条路由到一个已配置的代理（Agent）进行处理。
 
-> Sylvode Webhook 随 Sylvode 一同改名。旧的可执行文件名、镜像名和签名请求头在整个 1.x 周期内继续可用，详见[迁移指南](/zh/sylvode/getting-started/migrating-from-openpr)。
+> Sylvode Webhook 随 Sylvode 一同改名。旧的可执行文件名、镜像名和签名请求头名在整个 1.x 周期内继续可用，详见[迁移指南](/zh/sylvode/getting-started/migrating-from-openpr)。
 
-## 核心功能
+## 功能说明
 
-当 Sylvode 平台发生事件（如创建或更新工单）时，平台会向本服务发送 Webhook POST 请求。Sylvode Webhook 随后执行以下流程：
+当 Sylvode 中发生事件（例如工单被指派给机器人用户，或机器人用户在评论中被提及）时，Sylvode API 会向本服务发送一个带签名的 Webhook `POST` 请求。Sylvode Webhook 随后：
 
-1. **验证请求** -- 使用 HMAC-SHA256 签名校验请求合法性
-2. **过滤事件** -- 仅处理 `bot_context.is_bot_task = true` 的事件
-3. **路由到代理** -- 根据名称或类型匹配已配置的代理
-4. **执行分发** -- 执行代理动作（发送消息、调用 CLI 工具、转发到其他 Webhook 等）
+1. **验证请求** -- 对原始请求体计算 HMAC-SHA256 签名，并与已配置的密钥进行校验
+2. **过滤事件** -- 只处理机器人任务：即 `bot_context.is_bot_task = true` 且带有 `bot_name` 或 `bot_id` 的负载，或者携带 `task_id` 与 `ai_participant_id` 的 worker AI 任务信封。其余请求一律返回 `{"status":"ignored","reason":"not_bot_task"}`
+3. **选择代理** -- 先按代理 `id` 或 `name` 匹配，再按代理类型匹配，并可通过每个代理的 `[agents.route]` 规则加以限制
+4. **执行分发** -- 执行代理的动作（发送消息、运行命令、转发负载、启动 AI 编码 CLI），并在 HTTP 响应中返回结果
 
 ## 架构概览
 
 ```
-Sylvode 平台
+Sylvode API
     |
-    | POST /webhook (HMAC-SHA256 签名)
+    | POST /webhook (X-Webhook-Signature: sha256=<hex>)
     v
 +-------------------+
 | sylvode-webhook   |
 |                   |
-| 签名验证          |
-| 事件过滤          |
-| 代理匹配          |
+| Signature verify  |
+| Bot-task filter   |
+| Agent selection   |
 +-------------------+
-    |           |           |
-    v           v           v
- openclaw    webhook     cli 代理
- (Signal/    (HTTP       (codex /
-  Telegram)  转发)       claude-code)
+    |          |          |          |          |
+    v          v          v          v          v
+ openclaw   openprx    webhook    custom     cli agent
+ (command)  (Signal    (HTTP      (command)  (codex /
+            API or     forward)              claude-code /
+            command)                         opencode)
 ```
 
 ## 核心特性
 
-- **HMAC-SHA256 签名验证** -- 支持多密钥轮换的入站 Webhook 签名校验
-- **机器人任务过滤** -- 自动忽略非机器人任务的事件
-- **5 种代理/执行器类型** -- openclaw、openprx、webhook、custom、cli
-- **消息模板** -- 支持占位符变量的灵活通知格式化
-- **状态转换** -- 任务开始、成功或失败时自动更新工单状态
-- **WSS 隧道**（Phase B） -- 与控制面建立持久 WebSocket 连接，支持推送式任务下发
-- **MCP 闭环自动化** -- AI 代理读取完整工单上下文，并通过 Sylvode MCP 工具将结果写回
-- **代理级环境变量** -- 为每个代理单独注入 `OPENPR_BOT_TOKEN`、`OPENPR_API_URL` 等环境变量
-- **安全优先的默认值** -- 危险功能（隧道、CLI、回调）默认关闭，需显式开启特性标志
+- **HMAC-SHA256 签名验证** -- 校验入站 Webhook；可配置多个密钥以便轮换
+- **机器人任务过滤** -- 不是发给机器人的事件会被确认接收并忽略
+- **5 种代理类型** -- `openclaw`、`openprx`、`webhook`、`custom`、`cli`
+- **路由约束** -- 可将代理限定于指定的机器人名称或 id、机器人代理类型、项目类型、触发类型、事件或表单键
+- **消息模板** -- 基于消息的代理支持占位符
+- **状态回调** -- CLI 代理可通过 Sylvode MCP 服务器或普通 HTTP 端点，将任务的开始与结果回报给 Sylvode，并设置工单状态
+- **WSS 隧道** -- 向控制面建立出站 WebSocket 连接，由控制面向 CLI 代理推送任务
+- **MCP 闭环自动化** -- AI 编码代理通过 Sylvode MCP 工具读取工单并写回结果
+- **代理级环境变量** -- 为 CLI 执行器单独配置环境变量（`[agents.cli.env_vars]`）
+- **安全优先的默认值** -- 隧道、CLI 和回调路径默认关闭，需通过特性标志开启；`SYLVODE_WEBHOOK_SAFE_MODE` 会强制关闭这三者
 
 ## 支持的代理类型
 
-| 类型 | 用途 | 协议 |
+| 类型 | 用途 | 机制 |
 |------|------|------|
-| `openclaw` | 通过 OpenClaw CLI 发送 Signal/Telegram 通知 | Shell 命令 |
-| `openprx` | 通过 OpenPRX Signal API 或 CLI 发送消息 | HTTP API / Shell |
-| `webhook` | 将完整事件负载转发到 HTTP 端点 | HTTP POST |
-| `custom` | 执行自定义 Shell 命令 | Shell 命令 |
-| `cli` | 运行 AI 编码代理处理工单（codex、claude-code、opencode） | 子进程 |
+| `openclaw` | 通过 OpenClaw CLI 发送通知（例如 Signal 或 Telegram） | 子进程 |
+| `openprx` | 通过 OpenPRX Signal API 守护进程或 CLI 命令发送消息 | HTTP API / 子进程 |
+| `webhook` | 将事件负载转发到 HTTP 端点，可选签名 | HTTP POST |
+| `custom` | 运行一条命令，渲染后的消息作为其最后一个参数 | 子进程 |
+| `cli` | 运行 AI 编码代理（`codex`、`claude-code`、`opencode`）处理工单 | 子进程，后台运行 |
 
 ## 快速导航
 
 - [安装指南](getting-started/installation.md)
 - [快速上手](getting-started/quickstart.md)
 - [代理类型](agents/index.md)
-- [执行器详解](agents/executors.md)
+- [执行器参考](agents/executors.md)
 - [WSS 隧道](tunnel/index.md)
 - [配置参考](configuration/index.md)
 - [故障排查](troubleshooting/index.md)

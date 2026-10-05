@@ -1,137 +1,152 @@
 ---
 title: 快速上手
-description: 运行 Sylvode 并在 5 分钟内创建第一个工作区、项目和 Issue。
+description: 启动 Sylvode，创建首个管理员，并创建第一个工作区、项目和 Issue。
 ---
 
 # 快速上手
 
-本指南将引导你设置 Sylvode 并创建第一个工作区、项目和 Issue。假设你已经完成了 [安装](./installation)。
+本指南将带你启动 Sylvode，并创建第一个工作区、项目和 Issue。这里假设你已经用 Docker Compose 完成了[安装](./installation)，即 API 发布在 `http://localhost:8081`，Web 界面发布在 `http://localhost:3000`。
 
 ## 第一步：启动 Sylvode
 
-如果尚未启动，运行服务：
+在仓库目录下运行：
 
 ```bash
-cd sylvode
-docker-compose up -d
+bash scripts/start.sh
 ```
 
-等待所有服务就绪：
+脚本会等待 API、MCP 服务器和前端开始响应，然后打印各服务的 URL 以及 `docker compose ps` 的输出。之后你随时可以再次检查服务状态：
 
 ```bash
-docker-compose ps
+docker compose ps
 ```
 
-## 第二步：注册管理员账号
+## 第二步：创建首个管理员
 
-在浏览器中打开 http://localhost:3000，点击 **注册** 创建账号。
+Web 界面有登录页，但没有注册页。在数据库中还没有任何用户时，`POST /api/v1/auth/register` 无需认证即可创建首个账号，并赋予它系统 `admin` 角色：
 
-::: tip 首个用户即管理员
-第一个注册的用户自动获得 **admin** 角色。该用户可以管理所有工作区、项目和系统设置。
+```bash
+curl -X POST http://localhost:8081/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@example.com",
+    "name": "Admin",
+    "password": "a-long-password"
+  }'
+```
+
+`email`、`name` 和 `password` 均为必填，密码至少 8 个字符。
+
+::: warning 只有首个账号是开放注册的
+一旦存在任意一个用户，同一端点就要求提供系统管理员的 Bearer Token，并且只会创建普通的 `user` 账号。请在 API 对其他人可达之前创建首个账号。之后的账号由管理员在 Web 界面的 **Admin → Users** 中创建。
 :::
 
-## 第三步：创建工作区
+如果想要一个预置数据的演示实例，可以运行 `scripts/bootstrap-restaurant-demo.sh`：它会创建一个演示账号、一个工作区、一个带示例记录的 `restaurant_ordering_default` 项目，以及一个工作区 Bot Token。除非设置了 `OPENPR_DEMO_ALLOW_REMOTE=1`，它会拒绝非本地的 API URL。
 
-登录后，创建第一个工作区：
+## 第三步：登录并创建工作区
 
-1. 在仪表盘点击 **创建工作区**。
-2. 输入名称（如"我的团队"）和标识（如"my-team"）。
-3. 点击 **创建**。
+打开 `http://localhost:3000`，用第二步的账号登录，然后创建工作区：
 
-工作区是所有项目和成员的顶级容器。
+1. 打开 **Workspace**，选择创建工作区。
+2. 输入名称。标识（slug）会根据名称自动生成，也可以修改。
+3. 确认。
+
+工作区是项目、成员、标签和 Bot Token 的顶级容器。创建它的用户会成为它的 **owner**。
 
 ## 第四步：创建项目
 
-在工作区内：
+在工作区内创建项目：
 
-1. 点击 **新建项目**。
-2. 输入名称（如"后端 API"）和项目键（如"API"）。项目键用作 Issue 标识符的前缀（如 API-1、API-2）。
-3. 点击 **创建**。
+1. 输入名称和项目键（例如 `API`）。项目键只能包含大写字母和数字。
+2. 选择项目类型。
+3. 确认。
+
+Issue 标识符由项目键加上项目内的序号组成，例如 `API-1`、`API-2`。
 
 ## 第五步：创建 Issue
 
-进入项目并创建 Issue：
-
-1. 点击 **新建 Issue**。
-2. 输入标题和描述。
-3. 设置状态（backlog、todo、in_progress 或 done）。
-4. 可选设置优先级（low、medium、high、urgent）、负责人和标签。
-5. 点击 **创建**。
-
-Issue 也可以通过 API 或 MCP 服务器创建：
+打开项目，创建一个 Issue，填写标题，并可选填描述、状态、优先级、负责人和截止日期。Issue 也可以通过 REST API 创建：
 
 ```bash
-# 通过 REST API 创建 Issue
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your_token>" \
+  -H "Authorization: Bearer <access_token>" \
   -d '{
-    "title": "搭建 CI 流水线",
+    "title": "Set up CI pipeline",
     "state": "todo",
     "priority": "high"
   }'
 ```
 
-## 第六步：使用看板面板
+`access_token` 由 `POST /api/v1/auth/login` 返回（参见[认证](../api/authentication)）。省略 `state` 时使用项目的默认状态；省略 `priority` 时为 `medium`。
 
-进入项目的 **面板** 视图。Issue 按状态组织在列中：
+## 第六步：使用看板
 
-| 列 | 状态 | 说明 |
-|----|------|------|
-| Backlog | `backlog` | 想法和未来工作 |
-| To Do | `todo` | 当前周期计划 |
-| In Progress | `in_progress` | 正在进行中 |
-| Done | `done` | 已完成 |
+打开项目的 **Board** 视图。Issue 按工作流状态分列排列，每个状态一列。使用内置工作流时，各列为：
 
-拖放 Issue 在列之间移动以更新状态。
+| 列 | 状态 |
+|--------|-------|
+| Backlog | `backlog` |
+| Todo | `todo` |
+| In Progress | `in_progress` |
+| Done | `done` |
 
-## 第七步：邀请团队成员
+项目也可以改用自定义工作流；参见[工作流状态](../issues/workflow)。
 
-进入 **工作区设置** > **成员**：
+## 第七步：添加团队成员
 
-1. 点击 **邀请成员**。
-2. 输入邮箱地址。
-3. 选择角色：**Owner**、**Admin** 或 **Member**。
+成员是已有的用户账号。打开 **Workspace → Members**，搜索用户，选择角色并添加。
 
-| 角色 | 权限 |
-|------|------|
-| Owner | 完全访问，可删除工作区 |
-| Admin | 管理项目、成员、设置 |
-| Member | 创建和管理 Issue、评论 |
+| 角色 | 如何分配 |
+|------|--------------|
+| `owner` | 工作区的创建者。owner 的角色不能更改。 |
+| `admin` | 在添加或编辑成员时选择。admin 可管理成员和工作区设置。 |
+| `member` | 在添加或编辑成员时选择。 |
+
+具体规则参见[成员与权限](../workspace/members)。
 
 ## 第八步：连接 AI 助手（可选）
 
-配置 MCP 服务器让 AI 助手管理你的项目：
+1. 为 MCP stdio 传输创建一个 Bot Token。Bot Token 会绑定到使用它的传输方式，而在 Web 界面创建的 Token 用于直接调用 REST，因此请以工作区 owner 或 admin 身份通过 API 创建这个 Token：
 
-1. 进入 **工作区设置** > **Bot Token**。
-2. 创建新的 Bot Token，它将有 `opr_` 前缀。
-3. 用该 Token 配置你的 AI 助手。
+   ```bash
+   curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer <access_token>" \
+     -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "mcp_stdio"}'
+   ```
 
-Claude Desktop 配置示例：
+   响应中会包含一次原始 `token`，请复制保存。
+2. 把 Token 和工作区 ID 写入 Sylvode 配置文件的 `[mcp]` 段：
 
-```json
-{
-  "mcpServers": {
-    "sylvode": {
-      "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
-    }
-  }
-}
-```
+   ```toml
+   [mcp]
+   api_url = "http://localhost:8081"
+   bot_token = "opr_your_token_here"
+   workspace_id = "your-workspace-uuid"
+   ```
 
-AI 助手现在可以通过 34 个 MCP 工具列出项目、创建 Issue、管理 Sprint 等。
+3. 让你的 MCP 客户端以该文件启动 `mcp-server` 二进制。以 Claude Desktop 为例：
+
+   ```json
+   {
+     "mcpServers": {
+       "sylvode": {
+         "command": "/path/to/mcp-server",
+         "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+       }
+     }
+   }
+   ```
+
+`mcp-server` 二进制不读取任何环境变量，因此没有 `env` 块；由于工作目录由客户端决定，请使用绝对路径。之后 AI 助手就能列出项目、创建 Issue、管理 Sprint 并调用其他 MCP 工具。HTTP 和 SSE 传输参见 [MCP 服务器](../mcp-server/)。
 
 ## 下一步
 
-- [工作区管理](../workspace/) -- 了解工作区组织和成员角色
-- [Issue 与工作流](../issues/) -- 深入了解 Issue 跟踪和状态管理
-- [Sprint 计划](../issues/sprints) -- 设置 Sprint 周期
-- [治理中心](../governance/) -- 启用提案、投票和信任分
-- [API 参考](../api/) -- 与外部工具集成
-- [MCP 服务器](../mcp-server/) -- AI 助手的完整 MCP 工具参考
+- [工作区管理](../workspace/) -- 工作区、项目和成员
+- [Issue 与工作流](../issues/) -- Issue 字段与状态
+- [Sprint 计划](../issues/sprints) -- Sprint
+- [治理中心](../governance/) -- 提案、投票和信任分
+- [API 参考](../api/) -- REST API
+- [MCP 服务器](../mcp-server/) -- MCP 传输方式与工具
+- [CLI](../cli/) -- `sylvode` 命令行工具

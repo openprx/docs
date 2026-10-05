@@ -1,105 +1,120 @@
 ---
 title: 投票与决策
-description: Sylvode 的投票系统支持加权投票、可配置法定人数、通过阈值和不可更改的决策记录。
+description: Sylvode 的投票系统采用按提案设定的投票规则、基于信任分的投票权重、由 worker 结算的决策记录，以及否决与升级机制。
 ---
 
 # 投票与决策
 
-Sylvode 的投票系统决定治理提案的结果。它支持加权投票、可配置的法定人数要求和通过阈值。每次投票和决策都有不可更改的审计追踪。
+投票决定治理提案的结果。每个提案都写明其 **投票规则**；投票按投票者的信任分加权；投票窗口结束后，worker 结算投票并记录 **决策**。
 
 ## 投票流程
 
-1. 提案进入 **投票中** 状态。
-2. 合格的工作区成员投票（赞成、反对或弃权）。
-3. 投票期结束或达到法定人数时，统计票数。
-4. 根据配置的通过阈值确定结果。
-5. 创建 **决策记录** 记录结果。
+1. 提案进入 `voting`：由作者开启投票，或在讨论窗口结束后由 worker 推进（参见 [提案](./proposals#cycle-templates)）。
+2. 参与者投票：`yes`、`no` 或 `abstain`，可附理由。投票开放期间可以撤回投票。
+3. 投票窗口结束后，worker 统计票数、应用投票规则，并将提案设为 `approved` 或 `rejected`。
+4. 创建记录结果的决策记录。
 
-## 投票配置
-
-治理设置按工作区配置：
-
-| 设置 | 说明 | 示例 |
-|------|------|------|
-| 法定人数 | 必须参与的合格投票者最低百分比 | 50% |
-| 通过阈值 | 通过所需的赞成票百分比 | 66% |
-| 投票期 | 投票窗口保持开放的时长 | 7 天 |
-| 加权投票 | 信任分是否影响投票权重 | 开/关 |
-
-在 **工作区设置** > **治理** > **配置** 中设置，或通过 API：
+投票窗口结束后提交的投票会被拒绝，即使 worker 尚未结算该提案。
 
 ```bash
-curl -X PUT http://localhost:8080/api/governance/config \
+# Cast a vote
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/votes \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{
-    "quorum_percentage": 50,
-    "approval_threshold": 66,
-    "voting_period_days": 7,
-    "weighted_voting": true
-  }'
+  -d '{"choice": "yes", "reason": "Improves type safety"}'
+
+# Withdraw your vote
+curl -X DELETE http://localhost:8081/api/v1/proposals/<proposal_id>/votes/mine \
+  -H "Authorization: Bearer <token>"
 ```
+
+## 投票规则
+
+| `voting_rule` | 通过条件 |
+|---------------|----------|
+| `simple_majority`（默认） | 加权赞成票大于加权反对票 |
+| `absolute_majority` | 加权赞成票至少占加权赞成票与反对票之和的 67% |
+| `consensus` | 加权赞成票至少占加权赞成票与反对票之和的 80% |
+
+弃权票会被计数，但不按权重计入结果。没有任何赞成或反对票的提案会被拒绝。
 
 ## 加权投票
 
-启用加权投票后，每个成员的投票按其信任分加权。信任分较高的成员对结果有更大影响力。详见 [信任分](./trust-scores)。
+每张票按投票者的投票权重计算，权重取自其在提案所属项目（及域）中的信任分，范围在 0.5 到 2.0 之间。权重的计算方式见 [信任分](./trust-scores)。
+
+## 治理配置 {#governance-configuration}
+
+治理设置 **按项目** 保存，可通过 `GET` / `PUT /api/v1/governance/config`（带 `project_id`）读写，也可在 **Governance → Config** 页面设置：
+
+| 字段 | 说明 |
+|------|------|
+| `review_required` | 布尔型评审设置，也会出现在项目的治理上下文中 |
+| `auto_review_days` | 投票结束后经过多少天提案的影响评审到期（`>= 0`；不存在配置时为 `30`） |
+| `review_reminder_days` | 评审提醒设置，单位为天（`>= 0`） |
+| `audit_report_cron` | 审计报告的调度计划 |
+| `trust_update_mode` | 信任分更新模式，最多 30 个字符的字符串 |
+| `config` | 其他 JSON 设置 |
+
+```bash
+curl -X PUT http://localhost:8081/api/v1/governance/config \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"project_id": "<project_uuid>", "review_required": true, "auto_review_days": 7}'
+```
+
+投票阈值不是配置项：它们来自每个提案的 `voting_rule` 和 `cycle_template`。
 
 ## 决策记录
 
-每次投票完成后创建 **决策记录**——不可更改的日志条目，包含：
+worker 结算投票时会创建一条 **决策记录**，包含：
 
-- 被投票的提案
-- 票数统计（赞成、反对、弃权）
-- 最终结果（通过或拒绝）
-- 时间戳和参与投票者
-- 决策域（如已分类）
+- 提案
+- 结果（`approved` 或 `rejected`）
+- 赞成率
+- 总票数以及赞成、反对、弃权票数
+- 决策时间
 
-决策记录不能修改或删除。它们是团队决策的权威历史记录。
-
-### 查看决策
+没有用于编辑或删除决策记录的端点。
 
 ```bash
-# 列出决策
+# List decisions
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions
+  http://localhost:8081/api/v1/decisions
 
-# 获取特定决策
+# Get a specific decision
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/decisions/<decision_id>
+  http://localhost:8081/api/v1/decisions/<decision_id>
+
+# The decision of one proposal
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/proposals/<proposal_id>/decision
 ```
 
-## 否决机制
+## 否决与升级 {#veto-and-escalation}
 
-指定的否决权人（按工作区配置）可以否决已通过的提案：
+否决权按项目和决策域授予（`POST /api/v1/vetoers`，带 `user_id`、`project_id`、`domain`）。
 
-1. **否决** -- 否决权人以说明理由的方式阻止已通过的提案。
-2. **升级** -- 提案者可以将否决升级为更广泛的投票。
-3. **申诉** -- 任何成员可以对否决提出申诉。
-
-否决权设计为高影响决策的安全机制。在 **工作区设置** > **治理** > **否决权人** 中配置。
+1. **否决。** 提案某个域的否决权人可以对处于 `open` 或 `voting` 的提案说明理由并否决（`POST /api/v1/proposals/{id}/veto`），提案变为 `vetoed`。否决权人可以撤回仍然有效的否决（`DELETE`）。
+2. **升级。** 只有提案作者可以升级有效的否决（`POST /api/v1/proposals/{id}/veto/escalation`）。
+3. **升级投票。** 升级后 48 小时内，该否决所属域的否决权人投票决定推翻或维持否决（`POST /api/v1/proposals/{id}/veto/escalation/vote`，带 `{"overturn": true}` 或 `false`）。当该域至少三分之二的否决权人投票推翻时，否决被推翻：若提案的投票窗口仍未结束，提案回到 `voting`，否则回到 `open`。
 
 ## 审计日志
 
-所有治理操作记录在审计日志中：
-
-- 提案创建、提交和归档
-- 投票记录（谁、何时、投了什么）
-- 决策记录
-- 否决事件和升级
-- 配置变更
+提案变更、配置变更等治理操作会写入 `governance_audit_logs`，记录操作者、操作、资源以及变更前后的值：
 
 ```bash
-# 查看治理审计日志
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/governance/audit-logs
+  "http://localhost:8081/api/v1/governance/audit-logs?project_id=<project_uuid>"
 ```
+
+筛选参数：`project_id`、`action`、`resource_type`、`actor_id`、`start_at`、`end_at`，以及 `page` 和 `per_page`。
 
 ## 决策域
 
-决策可以按域分类（如"架构"、"流程"、"工具"），便于组织和筛选。域按工作区配置。
+决策域按项目对提案进行分类（例如 "architecture" 或 "process"）。否决权人和信任分都限定在域内。域通过 `/api/v1/projects/{project_id}/domains` 管理。
 
 ## 下一步
 
-- [信任分](./trust-scores) -- 信任分如何影响投票权重
-- [提案](./proposals) -- 创建进入投票的提案
-- [治理概述](./index) -- 完整的治理模块参考
+- [信任分](./trust-scores) -- 投票权重如何得出
+- [提案](./proposals) -- 提案生命周期
+- [治理概述](./index) -- 全部治理模块

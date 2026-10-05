@@ -1,70 +1,73 @@
 ---
 title: Docker 部署
-description: 使用 Docker Compose 或 Podman 部署 Sylvode。包括服务配置、网络、卷和健康检查。
+description: 使用 Docker Compose 或 Podman 部署 Sylvode。介绍随附 docker-compose.yml 中的服务、配置文件、端口、卷、健康检查和常用操作。
 ---
 
 # Docker 部署
 
-Sylvode 提供 `docker-compose.yml`，一条命令即可启动所有所需服务。
+Sylvode 随附一个 `docker-compose.yml`，用于运行 PostgreSQL、API、Worker、MCP 服务器和前端。`scripts/start.sh` 会准备好所需的一切并启动它们。
 
 ## 快速开始
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-# 编辑 .env 设置生产环境值
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
+
+首次运行时，脚本会写入 `.env` 以及 `config/sylvode.compose.toml`、`config/sylvode.compose.mcp.toml` 两个配置文件并加以校验，在宿主机上构建 release 二进制，然后运行 `docker compose up -d --build`。详细过程参见[安装](../getting-started/installation#method-1-docker-compose-recommended)，这些文件的说明参见[配置参考](../configuration/#docker-compose-files)。
+
+## 镜像如何构建
+
+`api`、`worker` 和 `mcp-server` 镜像使用 `Dockerfile.prebuilt`，它把宿主机 `target/release` 中的某个二进制（`APP_BIN`）复制进运行时镜像（`RUNTIME_BASE`，取自 `SYLVODE_RUNTIME_BASE`）。运行时镜像自带的 glibc 版本必须不低于宿主机；在 Debian 宿主机上，`scripts/start.sh` 会选择匹配的 `debian:<codename>-slim` 并写入 `.env`。
+
+`frontend` 镜像由 `frontend/Dockerfile` 构建：在构建容器内用 Bun 编译，再由 nginx 提供服务。设置 `SYLVODE_FRONTEND_DOCKERFILE=Dockerfile.prebuilt` 则改为直接提供已有的 `frontend/build`。
 
 ## 服务架构
 
 ```mermaid
 graph LR
-    subgraph Docker["Docker 网络 (openpr-network)"]
-        PG["PostgreSQL<br/>:5432"]
-        API["API 服务器<br/>:8080"]
-        WORKER["Worker"]
-        MCP["MCP 服务器<br/>:8090"]
-        FE["前端<br/>:80"]
+    subgraph Docker["Compose network openpr-network"]
+        PG["postgres<br/>:5432"]
+        API["api<br/>:8080"]
+        WORKER["worker"]
+        MCP["mcp-server<br/>:8090"]
+        FE["frontend<br/>nginx :80"]
     end
 
-    PG --> API
-    PG --> WORKER
-    API --> MCP
-    API --> FE
+    API --> PG
+    WORKER --> PG
+    MCP --> API
+    FE -->|"/api"| API
 
-    USER["用户<br/>浏览器"] -->|":3000"| FE
-    AIBOT["AI 助手"] -->|":8090"| MCP
+    USER["Browser"] -->|"host :3000"| FE
+    AIBOT["AI assistants"] -->|"host :8090"| MCP
+    CLIENT["API clients"] -->|"host :8081"| API
 ```
+
+方框内的端口是容器端口。主机端口发布在 `${SYLVODE_BIND_HOST:-127.0.0.1}` 上；PostgreSQL 不对外发布。
 
 ## 服务
 
-### PostgreSQL
+### postgres
 
 ```yaml
 postgres:
   image: postgres:16
-  container_name: openpr-postgres
   environment:
     POSTGRES_DB: openpr
     POSTGRES_USER: openpr
-    POSTGRES_PASSWORD: openpr
-  ports:
-    - "5432:5432"
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for PostgreSQL}
+  expose:
+    - "5432"
   volumes:
     - pgdata:/var/lib/postgresql/data
     - ./migrations:/docker-entrypoint-initdb.d
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U openpr -d openpr"]
-    interval: 5s
-    timeout: 3s
-    retries: 20
 ```
 
-`migrations/` 目录中的迁移脚本在首次启动时通过 PostgreSQL 的 `docker-entrypoint-initdb.d` 机制自动执行。
+在空的 `pgdata` 卷上首次启动时，PostgreSQL 镜像会初始化数据库并运行 `migrations/` 中的文件。API 启动时也会应用所有缺失的迁移。
 
-### API 服务器
+### api
 
 ```yaml
 api:
@@ -72,135 +75,134 @@ api:
     context: .
     dockerfile: Dockerfile.prebuilt
     args:
+      RUNTIME_BASE: ${SYLVODE_RUNTIME_BASE:-debian:bookworm-slim}
       APP_BIN: api
-  container_name: openpr-api
-  environment:
-    BIND_ADDR: 0.0.0.0:8080
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-    JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-    UPLOAD_DIR: /app/uploads
+  command: ["/app/api", "--config", "/app/config/sylvode.toml"]
   ports:
-    - "8081:8080"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_API_PORT:-8081}:8080"
   volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
     - ./uploads:/app/uploads
   depends_on:
     postgres:
       condition: service_healthy
 ```
 
-### Worker
+生成的 `config/sylvode.compose.toml` 设置了 `bind_addr = "0.0.0.0:8080"`，因为前端的 nginx 会代理到 `api:8080`。
+
+### worker
 
 ```yaml
 worker:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: worker
-  container_name: openpr-worker
-  environment:
-    DATABASE_URL: postgres://openpr:openpr@postgres:5432/openpr
-  depends_on:
-    postgres:
-      condition: service_healthy
+  command: ["/app/worker", "--config", "/app/config/sylvode.toml"]
+  volumes:
+    - ${SYLVODE_APP_CONFIG_PATH:-./config/sylvode.compose.toml}:/app/config/sylvode.toml:ro
+    - ./uploads:/app/uploads
 ```
 
-Worker 没有暴露端口——它直接连接 PostgreSQL 处理后台任务。
+Worker 读取与 API 相同的文件，不发布任何端口。
 
-### MCP 服务器
+### mcp-server
 
 ```yaml
 mcp-server:
-  build:
-    context: .
-    dockerfile: Dockerfile.prebuilt
-    args:
-      APP_BIN: mcp-server
-  container_name: openpr-mcp-server
-  environment:
-    OPENPR_API_URL: http://api:8080
-    OPENPR_BOT_TOKEN: opr_your_token
-    OPENPR_WORKSPACE_ID: your-workspace-uuid
-  command: ["./mcp-server", "serve", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
   depends_on:
     api:
       condition: service_healthy
 ```
 
-### 前端
+它的配置文件只包含 `[logging]` 和 `[mcp]`，其中 `api_url = "http://api:8080"`。每个 HTTP 请求都必须携带调用方自己的 Bot Token；参见 [MCP 服务器](../mcp-server/#authentication)。
+
+### frontend
 
 ```yaml
 frontend:
   build:
     context: ./frontend
-    dockerfile: Dockerfile
-  container_name: openpr-frontend
+    dockerfile: ${SYLVODE_FRONTEND_DOCKERFILE:-Dockerfile}
   ports:
-    - "3000:80"
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_FRONTEND_PORT:-3000}:80"
   depends_on:
     api:
       condition: service_healthy
 ```
 
+### webhook（可选）
+
+`webhook` 服务运行一个 [Sylvode Webhook](/zh/sylvode-webhook/) 接收器，只在启用 `connectors` profile 时启动：
+
+```bash
+docker compose --profile connectors up -d webhook
+```
+
+它使用 `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}` 镜像，挂载 `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}`，并发布端口 `9090`。compose 文件仍使用旧镜像名，并运行旧的 `/app/openpr-webhook` 可执行文件；它在整个 1.x 期间都可用，并会向 stderr 写一行弃用提示。设置 `SYLVODE_WEBHOOK_IMAGE=ghcr.io/openprx/sylvode-webhook:latest` 即可按新名称拉取镜像。
+
 ## 卷
 
 | 卷 | 用途 |
-|----|------|
-| `pgdata` | PostgreSQL 数据持久化 |
-| `./uploads` | 文件上传存储 |
-| `./migrations` | 数据库迁移脚本 |
+|--------|---------|
+| `pgdata` | PostgreSQL 数据 |
+| `./uploads` | 上传的文件（生成的配置中为 `[storage] dir = "/app/uploads"`） |
+| `./migrations` | 首次初始化数据库时使用的 SQL 迁移 |
+| `./config/*.toml` | 配置文件，以只读方式挂载 |
+
+容器以 uid 1000 运行；当 `./uploads` 或配置文件属于其他 uid 时，`scripts/start.sh` 会发出警告。
 
 ## 健康检查
 
-所有服务包含健康检查：
-
 | 服务 | 检查方式 | 间隔 |
-|------|----------|------|
-| PostgreSQL | `pg_isready` | 5 秒 |
-| API | `curl /health` | 10 秒 |
-| MCP 服务器 | `curl /health` | 10 秒 |
-| 前端 | `wget /health` | 30 秒 |
+|---------|-------|----------|
+| `postgres` | `pg_isready -U openpr -d openpr` | 5s |
+| `api` | `curl -f http://localhost:8080/health` | 10s |
+| `mcp-server` | `curl -f http://localhost:8090/health` | 10s |
+| `frontend` | `wget --spider http://127.0.0.1/health` | 30s |
 
 ## 常用操作
 
 ```bash
-# 查看日志
-docker-compose logs -f api
-docker-compose logs -f mcp-server
+# View logs
+docker compose logs -f api
+docker compose logs -f mcp-server
 
-# 重启服务
-docker-compose restart api
+# Restart a service
+docker compose restart api
 
-# 重建并重启
-docker-compose up -d --build api
+# Rebuild the binaries and restart
+cargo build --workspace --release
+docker compose up -d --build api
 
-# 停止所有服务
-docker-compose down
+# Stop all services
+docker compose down
 
-# 停止并删除卷（警告：删除数据库）
-docker-compose down -v
+# Stop and remove volumes (WARNING: deletes the database)
+docker compose down -v
 
-# 连接数据库
-docker exec -it openpr-postgres psql -U openpr -d openpr
+# Open psql in the database container
+docker compose exec postgres psql -U openpr -d openpr
+
+# Validate the configuration files without starting anything
+bash scripts/start.sh --check-config
 ```
 
 ## Podman
 
-对于 Podman 用户，主要区别是：
-
-1. 构建时使用 `--network=host` 以访问 DNS：
-   ```bash
-   sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-   ```
-
-2. 前端 Nginx 使用 `10.89.0.1` 作为 DNS 解析器（Podman 默认），而非 `127.0.0.11`（Docker 默认）。
-
-3. 使用 `sudo podman-compose` 替代 `docker-compose`。
+`scripts/start.sh` 运行的是 `docker compose`；在 Podman 主机上，需要提供一个由 Podman 支撑的 `docker` 命令以及一个 compose provider。使用 podman-compose 时，`SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh` 会先构建一次，再按依赖顺序启动各服务。前端的 nginx 在启动时从容器的 `/etc/resolv.conf` 获取 DNS 解析器，因此无需任何 Podman 专属的解析器设置。在 rootless Podman 下，按 `scripts/start.sh` 的提示用 `podman unshare chown -R 1000:1000 uploads` 修正 `./uploads` 的属主。
 
 ## 下一步
 
-- [生产环境部署](./production) -- Caddy 反向代理、HTTPS 和安全
-- [配置](../configuration/) -- 环境变量参考
-- [故障排除](../troubleshooting/) -- 常见 Docker 问题
+- [生产环境部署](./production) -- 反向代理、HTTPS 与安全
+- [配置参考](../configuration/) -- 配置文件与 compose 变量
+- [故障排除](../troubleshooting/) -- 常见问题

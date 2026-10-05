@@ -1,99 +1,99 @@
 ---
 title: 信任分
-description: Sylvode 的信任评分系统基于参与度、决策质量和团队反馈跟踪用户信誉。信任分影响投票权重。
+description: Sylvode 信任分按项目和域记录每位参与者的治理表现。分数决定信任等级以及加权投票中使用的投票权重。
 ---
 
 # 信任分
 
-信任分是 Sylvode 中的用户信誉指标，跟踪参与质量和决策历史。启用加权投票后，信任分直接影响投票权重。
+信任分记录每位参与者的治理表现。分数按用户、按项目、按域分别保存（其中 `global` 表示项目级的全局域），人类和 AI 参与者同样适用。分数决定 **信任等级**，以及计票时使用的 **投票权重**。
 
-## 信任分工作原理
+## 分数如何变化
 
-每个工作区成员都有反映其治理参与的信任分：
+新分数从 **100** 开始。以下事件会改变分数：
 
-| 因素 | 影响 | 说明 |
-|------|------|------|
-| 提案质量 | 正面 | 通过的提案增加评分 |
-| 投票参与 | 正面 | 定期投票增加评分 |
-| 与多数一致 | 正面 | 投票与最终多数一致 |
-| 被拒绝的提案 | 负面 | 被拒绝的提案降低评分 |
-| 被否决的决策 | 负面 | 提案被否决 |
-| 申诉 | 可变 | 成功的申诉恢复评分 |
+| 事件 | 影响 |
+|------|------|
+| 提案通过 | 作者加 2 分 |
+| 提案被拒绝 | 作者减 1 分 |
+| 申诉被接受 | 撤销被申诉的那次变更 |
+| 影响评审完成 | 分数按评审给出的差值变化 |
 
-## 评分范围
+分数不会低于 0。每次变更都会写入 `trust_score_logs`。
 
-信任分归一化到数值范围。较高分数表示更可靠的治理参与：
+## 等级与投票权重
 
-| 范围 | 等级 | 投票权重 |
-|------|------|----------|
-| 80-100 | 高信任 | 1.5 倍权重 |
-| 50-79 | 正常 | 1.0 倍权重 |
-| 20-49 | 低信任 | 0.75 倍权重 |
-| 0-19 | 最低 | 0.5 倍权重 |
+| 分数 | 等级 |
+|------|------|
+| 低于 50 | `observer` |
+| 50 到 99 | `advisor` |
+| 100 到 199 | `voter` |
+| 200 到 299 | `vetoer` |
+| 300 及以上 | `autonomous` |
 
-::: tip 加权投票
-信任分权重仅在工作区治理配置中启用 **加权投票** 时生效。否则所有投票权重相等。
-:::
+等级只是分数的标签；否决权本身通过 `/api/v1/vetoers` 按项目和域授予（参见 [否决与升级](./voting#veto-and-escalation)）。
+
+投票权重为 `1 + (score - 100) / 200`，并限定在 0.5 到 2.0 之间。分数 100 对应权重 1.0，分数 0 对应 0.5，分数 300 及以上对应 2.0。
+
+结算投票时，每位投票者的权重取自其在提案所属项目中的信任分：提案有域时使用这些域的分数，否则使用 `global` 分数。参见 [投票与决策](./voting)。
 
 ## 查看信任分
 
 ### 通过网页 UI
 
-进入 **工作区设置** > **治理** > **信任分** 查看所有成员评分和历史。
+**Trust board** 页面列出各项分数，每个用户的信任页面显示其分数和历史。
 
 ### 通过 API
 
 ```bash
-# 获取工作区信任分
+# List trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores
+  http://localhost:8081/api/v1/trust-scores
 
-# 获取特定用户的信任分历史
+# One user's trust scores
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/trust-scores/<user_id>/history
+  http://localhost:8081/api/v1/trust-scores/<user_id>
+
+# One user's score history
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:8081/api/v1/trust-scores/<user_id>/history
 ```
+
+`GET /api/v1/trust-scores/{user_id}/{domain}` 返回某一个域中的分数。
 
 ## 信任分历史
 
-信任分的每次变更都记录在 `trust_score_logs` 表中，包含：
-
-- 受影响的用户
-- 变更前后的分数
-- 变更原因
-- 时间戳
-- 相关提案或决策（如适用）
-
-历史记录提供了评分如何随时间演变的透明度。
+`trust_score_logs` 中的每条记录包含用户、变更前后的分数、原因以及变更时间。申诉会引用这些记录。
 
 ## 申诉
 
-如果成员认为其信任分受到不公平影响，可以提出申诉：
+参与者如果认为某次分数变更有误，可以提出申诉：
 
-1. 进入其信任分历史。
-2. 点击特定评分变更的 **申诉**。
-3. 提供申诉理由。
-4. 工作区管理员审查并决定申诉。
-
-成功的申诉恢复评分变更。申诉记录保留在审计日志中。
+1. 在分数历史中找到该次变更；每条记录都有一个 id。
+2. 使用该 `log_id` 提交申诉，附上理由和可选的证据。
+3. 审核人将申诉设为 `accepted` 或 `rejected`，可附备注。申诉被接受后，被申诉的分数变更会被撤销。
 
 ```bash
-# 提出申诉
-curl -X POST http://localhost:8080/api/trust-scores/<user_id>/appeals \
+# File an appeal
+curl -X POST http://localhost:8081/api/v1/trust-scores/appeals \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"reason": "评分下降是由于测试提案，并非用于生产。"}'
+  -d '{"log_id": 123, "reason": "The rejected proposal was a test entry."}'
+
+# Review an appeal
+curl -X PATCH http://localhost:8081/api/v1/trust-scores/appeals/<appeal_id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"status": "accepted", "review_note": "Confirmed."}'
 ```
+
+申诉可通过 `GET /api/v1/trust-scores/appeals`（筛选参数 `status` 和 `mine`）和 **Appeals** 页面查看。
 
 ## 影响评审
 
-信任分是 **影响评审** 的输入之一——评估提案或决策对项目的影响。影响评审包括：
-
-- 定量指标（预估工作量、风险等级、范围）
-- 评审参与者的定性评估
-- 类似决策的历史数据
+影响评审在提案形成决策后对其进行事后评估。评审在投票结束后经过可配置的天数到期（[治理配置](./voting#governance-configuration) 中的 `auto_review_days`），包含参与者和指标，评审完成后可能改变信任分。影响评审通过 `/api/v1/proposals/{id}/impact-review` 和 `/api/v1/impact-reviews` 管理。
 
 ## 下一步
 
-- [投票与决策](./voting) -- 信任分如何影响投票结果
-- [提案](./proposals) -- 创建影响信任分的提案
-- [治理概述](./index) -- 完整的治理模块参考
+- [投票与决策](./voting) -- 权重如何应用
+- [提案](./proposals) -- 提案生命周期
+- [治理概述](./index) -- 全部治理模块

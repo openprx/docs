@@ -1,58 +1,58 @@
 ---
 title: Sylvode 概览
-description: Sylvode 是开源项目管理平台，内置治理中心、AI 代理集成和 MCP 支持。使用 Rust (Axum + SeaORM)、SvelteKit 和 PostgreSQL 构建。
+description: Sylvode 是开源项目管理平台，内置治理中心、通用业务表单、WASM 插件、协作式 Flow 页面以及面向 AI 代理的 MCP 服务器。使用 Rust (Axum + SeaORM)、SvelteKit 和 PostgreSQL 构建。
 ---
 
 # Sylvode
 
 > Sylvode 原名 OpenPR。改名项和兼容窗口请参阅[从 OpenPR 迁移](./getting-started/migrating-from-openpr)。
 
-**Sylvode** 是一个开源项目管理平台，专为需要透明治理、AI 辅助工作流和完全掌控项目数据的团队而设计。它将问题跟踪、Sprint 计划、看板面板和完整的治理中心——提案、投票、信任分、否决机制——整合在一个可自托管的平台中。
+**Sylvode** 是一个开源、可自托管的项目管理平台，专为需要透明治理、AI 辅助工作流和完全掌控项目数据的团队而设计。它把 Issue 跟踪、Sprint、看板和治理中心——提案、投票、信任分、否决与升级——与通用业务表单引擎、WASM 插件以及 Flow（由页面、导航器和 Collection 组成的协作空间）整合在一起。
 
-Sylvode 后端使用 **Rust** (Axum + SeaORM) 构建，前端使用 **SvelteKit**，数据库使用 **PostgreSQL**。它提供 REST API 和内置 MCP 服务器（34 个工具，三种传输协议），使其成为 Claude、Codex 等 MCP 兼容 AI 助手的一流工具提供方。
+后端使用 **Rust**（Axum + SeaORM）编写，前端使用 **SvelteKit**，数据存放在 **PostgreSQL** 中。Sylvode 在 `/api/v1` 下提供 REST API，并内置 MCP 服务器，提供 140 个工具和三种传输方式（HTTP、stdio、SSE），让 Claude、Codex、Cursor 等 AI 助手可以直接在其中工作。
 
 ## 为什么选择 Sylvode？
 
-大多数项目管理工具要么是定制受限的闭源 SaaS 平台，要么是缺乏治理功能的开源替代品。Sylvode 采用不同的方式：
-
-- **可自托管、可审计。** 项目数据完全在你的基础设施上。每个功能、每条决策记录、每份审计日志都在你的掌控之中。
-- **治理内置。** 提案、投票、信任分、否决权和申诉机制不是事后补充——而是具有完整 API 支持的核心模块。
-- **AI 原生。** 内置 MCP 服务器将 Sylvode 变为 AI 代理的工具提供方。Bot Token、AI 任务分配和 Webhook 回调支持全自动化工作流。
-- **Rust 高性能。** 后端以最小资源消耗处理数千并发请求。PostgreSQL 全文搜索实现跨实体即时查找。
+- **可自托管、可审计。** 项目数据保留在你自己的基础设施上，治理操作会写入审计日志。
+- **治理内置。** 提案、投票规则、决策记录、信任分、否决、升级、申诉和影响评审都是带有 REST 端点的核心模块。
+- **AI 原生。** 工作区 Bot Token、AI 参与者、AI 任务分派和 MCP 服务器让代理与人读写同一份数据，且每次 Bot 调用都归属到发起调用的那个 Bot。
+- **单一配置文件。** `api`、`worker` 和 `mcp-server` 三个二进制从 TOML 文件读取全部设置，不读取任何环境变量。
 
 ## 核心功能
 
 | 类别 | 功能 |
-|------|------|
-| **项目管理** | 工作区、项目、Issue、看板面板、Sprint、标签、评论、文件附件、活动流、通知、全文搜索 |
-| **治理中心** | 提案、带法定人数的投票、决策记录、否决与申诉、信任分（含历史与申诉）、提案模板、影响评审、审计日志 |
-| **AI 集成** | Bot Token（`opr_` 前缀）、AI 代理注册、AI 任务分配与进度跟踪、AI 评审、MCP 服务器（34 工具，3 种传输协议）、Webhook 回调 |
-| **认证** | JWT（访问令牌 + 刷新令牌）、Bot Token 认证、基于角色的访问控制（admin/user）、工作区级权限（owner/admin/member） |
-| **部署** | Docker Compose、Podman、Caddy/Nginx 反向代理、PostgreSQL 15+ |
+|----------|----------|
+| **项目管理** | 工作区、项目、Issue（工作项）、看板、Sprint、标签、评论、文件上传、活动流、通知、搜索 |
+| **治理** | 提案、投票规则、决策记录、否决与升级、信任分与申诉、提案模板、影响评审、审计日志 |
+| **业务数据** | 带记录、视图、权限、导入/导出和附件的通用表单；项目类型与场景模板；WASM 插件 |
+| **Flow** | 协作式页面、导航器和带记录的 Collection，按工作区启用 |
+| **AI 集成** | 工作区 Bot Token（`opr_` 前缀）、AI 参与者、AI 任务、MCP 服务器（140 个工具，3 种传输方式）、HMAC 签名的 Webhook |
+| **认证** | JWT 访问令牌与刷新令牌、Bot Token、系统角色（`admin`、`user`）、工作区角色（`owner`、`admin`、`member`） |
+| **部署** | Docker Compose 或 Podman、PostgreSQL 16、前端之前可使用任意反向代理 |
 
 ## 架构
 
 ```mermaid
 graph TB
-    subgraph Client["客户端"]
-        BROWSER["浏览器<br/>SvelteKit 前端"]
-        AI["AI 助手<br/>Claude / Codex / Cursor"]
-        CLI["CLI / 脚本<br/>curl / 自定义工具"]
+    subgraph Client["Clients"]
+        BROWSER["Browser"]
+        AI["AI assistants<br/>Claude / Codex / Cursor"]
+        CLI["sylvode CLI / scripts"]
     end
 
-    subgraph Frontend["前端 (端口 3000)"]
-        SVELTE["SvelteKit + TailwindCSS<br/>shadcn-svelte"]
+    subgraph Frontend["frontend (published :3000)"]
+        SVELTE["SvelteKit SPA on nginx<br/>proxies /api to the API"]
     end
 
-    subgraph Backend["后端服务"]
-        API["API 服务器 (端口 8080)<br/>Rust · Axum · SeaORM"]
-        MCP["MCP 服务器 (端口 8090)<br/>HTTP · stdio · SSE"]
-        WORKER["Worker<br/>后台任务"]
+    subgraph Backend["Backend services"]
+        API["api (published :8081)<br/>Rust · Axum · SeaORM"]
+        MCP["mcp-server (published :8090)<br/>HTTP · stdio · SSE"]
+        WORKER["worker<br/>background pipelines"]
     end
 
-    subgraph Data["数据层"]
-        PG["PostgreSQL 16<br/>38 张表 · 全文搜索"]
-        FS["文件存储<br/>上传目录"]
+    subgraph Data["Data"]
+        PG["PostgreSQL 16"]
+        FS["Upload storage<br/>local directory or S3"]
     end
 
     BROWSER --> SVELTE
@@ -67,63 +67,66 @@ graph TB
     API --> FS
 ```
 
+图中端口是随附的 `docker-compose.yml` 默认在 `127.0.0.1` 上发布的主机端口。`sylvode` CLI 的 Flow 命令直接调用 API，工作区命令则经由 MCP 工具层调用。
+
 ## 技术栈
 
 | 层级 | 技术 |
-|------|------|
-| **后端** | Rust、Axum、SeaORM、PostgreSQL |
-| **前端** | SvelteKit、TailwindCSS、shadcn-svelte |
-| **MCP** | JSON-RPC 2.0（HTTP + stdio + SSE） |
-| **认证** | JWT（访问 + 刷新）+ Bot Token（`opr_`） |
-| **部署** | Docker Compose、Podman、Caddy、Nginx |
+|-------|-----------|
+| **后端** | Rust（2024 edition）、Axum、SeaORM、PostgreSQL 16 |
+| **前端** | SvelteKit 2、Svelte 5、Tailwind CSS 4，使用 Bun 构建 |
+| **MCP** | 基于 HTTP、stdio 和 SSE 的 JSON-RPC 2.0 |
+| **认证** | JWT（访问 + 刷新）和工作区 Bot Token（`opr_`） |
+| **部署** | Docker Compose 或 Podman，前端镜像内置 nginx |
 
 ## 快速开始
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-服务启动后：
-- **前端**：http://localhost:3000
-- **API**：http://localhost:8080
-- **MCP 服务器**：http://localhost:8090
+`scripts/start.sh` 首次运行时会生成配置文件，构建 release 二进制，并用 `docker compose` 启动整套服务。当它报告所有服务均有响应后，各服务发布在：
 
-第一个注册的用户自动成为管理员。
+- 前端：`http://localhost:3000`
+- API：`http://localhost:8081`
+- MCP 服务器：`http://localhost:8090`
 
-参阅 [安装指南](./getting-started/installation) 了解所有部署方式，或查看 [快速上手](./getting-started/quickstart) 在 5 分钟内运行起来。
+Web 界面没有注册页面。第一个账号（会成为系统管理员）需要按[快速上手](./getting-started/quickstart)中的方法通过 API 创建。
+
+所有部署方式请参阅[安装指南](./getting-started/installation)。
 
 ## 文档目录
 
 | 章节 | 说明 |
-|------|------|
-| [安装](./getting-started/installation) | Docker Compose、源码编译和部署选项 |
-| [快速上手](./getting-started/quickstart) | 5 分钟运行 Sylvode |
+|---------|-------------|
+| [安装](./getting-started/installation) | Docker Compose、Podman 和源码构建 |
+| [快速上手](./getting-started/quickstart) | 首个管理员、工作区、项目和 Issue |
 | [从 OpenPR 迁移](./getting-started/migrating-from-openpr) | 改名项、兼容窗口与升级步骤 |
-| [工作区管理](./workspace/) | 工作区、项目和成员角色 |
+| [工作区管理](./workspace/) | 工作区、项目、成员和 Bot Token |
 | [Issue 与跟踪](./issues/) | Issue、工作流状态、Sprint 和标签 |
 | [治理中心](./governance/) | 提案、投票、决策和信任分 |
 | [REST API](./api/) | 认证、端点和响应格式 |
-| [MCP 服务器](./mcp-server/) | AI 集成，34 个工具和 3 种传输协议 |
-| [配置参考](./configuration/) | 环境变量和设置 |
-| [部署](./deployment/docker) | Docker 和生产环境部署指南 |
+| [MCP 服务器](./mcp-server/) | 传输方式、认证、工具和资源 |
+| [CLI](./cli/) | `sylvode` 命令行工具 |
+| [配置参考](./configuration/) | TOML 配置文件 |
+| [部署](./deployment/docker) | Docker 和生产环境部署 |
 | [故障排除](./troubleshooting/) | 常见问题与解决方案 |
 
 ## 相关项目
 
 | 仓库 | 说明 |
-|------|------|
-| [sylvode](https://github.com/openprx/sylvode) | 核心平台（本项目） |
-| [openpr-webhook](https://github.com/openprx/openpr-webhook) | 外部集成 Webhook 接收器 |
-| [prx](https://github.com/openprx/prx) | 内置 Sylvode MCP 的 AI 助手框架 |
-| [prx-memory](https://github.com/openprx/prx-memory) | 编码代理的本地优先 MCP 记忆 |
+|------------|-------------|
+| [openpr](https://github.com/openprx/openpr) | Sylvode 核心平台（本项目） |
+| [openpr-webhook](https://github.com/openprx/openpr-webhook) | [Sylvode Webhook](/zh/sylvode-webhook/)，把 Sylvode 的 Webhook 投递分派给代理的接收器 |
+| [prx](https://github.com/openprx/prx) | AI 助手框架 |
+| [prx-memory](https://github.com/openprx/prx-memory) | 面向编码代理的本地优先 MCP 记忆 |
 
 ## 项目信息
 
 - **许可证：** MIT OR Apache-2.0
-- **语言：** Rust（2024 版本）
-- **仓库：** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
-- **最低 Rust 版本：** 1.75.0
-- **前端：** SvelteKit
+- **语言：** Rust（2024 edition）
+- **仓库：** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Rust 工具链：** 由 `rust-toolchain.toml` 固定为 1.97.1
+- **前端：** SvelteKit，使用 Bun 构建
