@@ -455,129 +455,129 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'はじめに',
     collapsed: false,
     items: [
-      { text: '概要', link: '/ja/openpr/' },
-      { text: 'インストール', link: '/ja/openpr/getting-started/installation' },
-      { text: 'クイックスタート', link: '/ja/openpr/getting-started/quickstart' },
+      { text: '概要', link: '/ja/sylvode/' },
+      { text: 'インストール', link: '/ja/sylvode/getting-started/installation' },
+      { text: 'クイックスタート', link: '/ja/sylvode/getting-started/quickstart' },
     ],
   },
   {
     text: 'ワークスペース',
     collapsed: false,
     items: [
-      { text: '概要', link: '/ja/openpr/workspace/' },
-      { text: 'プロジェクト', link: '/ja/openpr/workspace/projects' },
-      { text: 'メンバー', link: '/ja/openpr/workspace/members' },
+      { text: '概要', link: '/ja/sylvode/workspace/' },
+      { text: 'プロジェクト', link: '/ja/sylvode/workspace/projects' },
+      { text: 'メンバー', link: '/ja/sylvode/workspace/members' },
     ],
   },
   {
     text: '作業項目',
     collapsed: false,
     items: [
-      { text: '概要', link: '/ja/openpr/issues/' },
-      { text: 'ワークフロー', link: '/ja/openpr/issues/workflow' },
-      { text: 'スプリント', link: '/ja/openpr/issues/sprints' },
-      { text: 'ラベル', link: '/ja/openpr/issues/labels' },
+      { text: '概要', link: '/ja/sylvode/issues/' },
+      { text: 'ワークフロー', link: '/ja/sylvode/issues/workflow' },
+      { text: 'スプリント', link: '/ja/sylvode/issues/sprints' },
+      { text: 'ラベル', link: '/ja/sylvode/issues/labels' },
     ],
   },
   {
     text: 'ガバナンス',
     collapsed: true,
     items: [
-      { text: '概要', link: '/ja/openpr/governance/' },
-      { text: '提案', link: '/ja/openpr/governance/proposals' },
-      { text: '投票', link: '/ja/openpr/governance/voting' },
-      { text: '信頼スコア', link: '/ja/openpr/governance/trust-scores' },
+      { text: '概要', link: '/ja/sylvode/governance/' },
+      { text: '提案', link: '/ja/sylvode/governance/proposals' },
+      { text: '投票', link: '/ja/sylvode/governance/voting' },
+      { text: '信頼スコア', link: '/ja/sylvode/governance/trust-scores' },
     ],
   },
   {
     text: 'API',
     collapsed: true,
     items: [
-      { text: '概要', link: '/ja/openpr/api/' },
-      { text: '認証', link: '/ja/openpr/api/authentication' },
-      { text: 'エンドポイント', link: '/ja/openpr/api/endpoints' },
+      { text: '概要', link: '/ja/sylvode/api/' },
+      { text: '認証', link: '/ja/sylvode/api/authentication' },
+      { text: 'エンドポイント', link: '/ja/sylvode/api/endpoints' },
     ],
   },
   {
     text: 'MCPサーバー',
     collapsed: true,
     items: [
-      { text: '統合', link: '/ja/openpr/mcp-server/' },
+      { text: '統合', link: '/ja/sylvode/mcp-server/' },
     ],
   },
   {
     text: 'デプロイ',
     collapsed: true,
     items: [
-      { text: 'Docker', link: '/ja/openpr/deployment/docker' },
-      { text: '本番環境', link: '/ja/openpr/deployment/production' },
+      { text: 'Docker', link: '/ja/sylvode/deployment/docker' },
+      { text: '本番環境', link: '/ja/sylvode/deployment/production' },
     ],
   },
   {
     text: 'CLIリファレンス',
     collapsed: true,
     items: [
-      { text: 'コマンド一覧', link: '/ja/openpr/cli/' },
+      { text: 'コマンド一覧', link: '/ja/sylvode/cli/' },
     ],
   },
   {
     text: '設定',
     collapsed: true,
     items: [
-      { text: 'リファレンス', link: '/ja/openpr/configuration/' },
+      { text: 'リファレンス', link: '/ja/sylvode/configuration/' },
     ],
   },
   {
     text: 'トラブルシューティング',
     collapsed: true,
     items: [
-      { text: 'よくある問題', link: '/ja/openpr/troubleshooting/' },
+      { text: 'よくある問題', link: '/ja/sylvode/troubleshooting/' },
     ],
   },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'はじめに',
     collapsed: false,
     items: [
-      { text: '概要', link: '/ja/openpr-webhook/' },
-      { text: 'インストール', link: '/ja/openpr-webhook/getting-started/installation' },
-      { text: 'クイックスタート', link: '/ja/openpr-webhook/getting-started/quickstart' },
+      { text: '概要', link: '/ja/sylvode-webhook/' },
+      { text: 'インストール', link: '/ja/sylvode-webhook/getting-started/installation' },
+      { text: 'クイックスタート', link: '/ja/sylvode-webhook/getting-started/quickstart' },
     ],
   },
   {
     text: 'エージェント',
     collapsed: false,
     items: [
-      { text: '概要', link: '/ja/openpr-webhook/agents/' },
-      { text: 'エグゼキューター', link: '/ja/openpr-webhook/agents/executors' },
+      { text: '概要', link: '/ja/sylvode-webhook/agents/' },
+      { text: 'エグゼキューター', link: '/ja/sylvode-webhook/agents/executors' },
     ],
   },
   {
     text: 'WSSトンネル',
     collapsed: true,
     items: [
-      { text: '概要', link: '/ja/openpr-webhook/tunnel/' },
+      { text: '概要', link: '/ja/sylvode-webhook/tunnel/' },
     ],
   },
   {
     text: '設定',
     collapsed: true,
     items: [
-      { text: 'リファレンス', link: '/ja/openpr-webhook/configuration/' },
+      { text: 'リファレンス', link: '/ja/sylvode-webhook/configuration/' },
     ],
   },
   {
     text: 'トラブルシューティング',
     collapsed: true,
     items: [
-      { text: 'よくある問題', link: '/ja/openpr-webhook/troubleshooting/' },
+      { text: 'よくある問題', link: '/ja/sylvode-webhook/troubleshooting/' },
     ],
   },
 ]
@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: 'その他',
     items: [
-      { text: 'OpenPR', link: '/ja/openpr/' },
-      { text: 'OpenPR-Webhook', link: '/ja/openpr-webhook/' },
+      { text: 'OpenPR', link: '/ja/sylvode/' },
+      { text: 'OpenPR-Webhook', link: '/ja/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/ja/prx-memory/' },
       { text: 'PRX-Email', link: '/ja/prx-email/' },
       { text: 'Fenfa', link: '/ja/fenfa/' },
@@ -810,8 +810,8 @@ export const jaConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/ja/prx/': prxSidebar,
       '/ja/prx-sd/': prxSdSidebar,
       '/ja/prx-waf/': prxWafSidebar,
-      '/ja/openpr/': openprSidebar,
-      '/ja/openpr-webhook/': openprWebhookSidebar,
+      '/ja/sylvode/': sylvodeSidebar,
+      '/ja/sylvode-webhook/': sylvodeWebhookSidebar,
       '/ja/prx-memory/': prxMemorySidebar,
       '/ja/prx-email/': prxEmailSidebar,
       '/ja/fenfa/': fenfaSidebar,

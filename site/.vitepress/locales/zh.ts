@@ -455,129 +455,129 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: '快速入门',
     collapsed: false,
     items: [
-      { text: '概述', link: '/zh/openpr/' },
-      { text: '安装', link: '/zh/openpr/getting-started/installation' },
-      { text: '快速开始', link: '/zh/openpr/getting-started/quickstart' },
+      { text: '概述', link: '/zh/sylvode/' },
+      { text: '安装', link: '/zh/sylvode/getting-started/installation' },
+      { text: '快速开始', link: '/zh/sylvode/getting-started/quickstart' },
     ],
   },
   {
     text: '工作区',
     collapsed: false,
     items: [
-      { text: '概述', link: '/zh/openpr/workspace/' },
-      { text: '项目', link: '/zh/openpr/workspace/projects' },
-      { text: '成员', link: '/zh/openpr/workspace/members' },
+      { text: '概述', link: '/zh/sylvode/workspace/' },
+      { text: '项目', link: '/zh/sylvode/workspace/projects' },
+      { text: '成员', link: '/zh/sylvode/workspace/members' },
     ],
   },
   {
     text: '工作项',
     collapsed: false,
     items: [
-      { text: '概述', link: '/zh/openpr/issues/' },
-      { text: '工作流', link: '/zh/openpr/issues/workflow' },
-      { text: '冲刺', link: '/zh/openpr/issues/sprints' },
-      { text: '标签', link: '/zh/openpr/issues/labels' },
+      { text: '概述', link: '/zh/sylvode/issues/' },
+      { text: '工作流', link: '/zh/sylvode/issues/workflow' },
+      { text: '冲刺', link: '/zh/sylvode/issues/sprints' },
+      { text: '标签', link: '/zh/sylvode/issues/labels' },
     ],
   },
   {
     text: '治理',
     collapsed: true,
     items: [
-      { text: '概述', link: '/zh/openpr/governance/' },
-      { text: '提案', link: '/zh/openpr/governance/proposals' },
-      { text: '投票', link: '/zh/openpr/governance/voting' },
-      { text: '信任分', link: '/zh/openpr/governance/trust-scores' },
+      { text: '概述', link: '/zh/sylvode/governance/' },
+      { text: '提案', link: '/zh/sylvode/governance/proposals' },
+      { text: '投票', link: '/zh/sylvode/governance/voting' },
+      { text: '信任分', link: '/zh/sylvode/governance/trust-scores' },
     ],
   },
   {
     text: 'API',
     collapsed: true,
     items: [
-      { text: '概述', link: '/zh/openpr/api/' },
-      { text: '认证', link: '/zh/openpr/api/authentication' },
-      { text: '端点', link: '/zh/openpr/api/endpoints' },
+      { text: '概述', link: '/zh/sylvode/api/' },
+      { text: '认证', link: '/zh/sylvode/api/authentication' },
+      { text: '端点', link: '/zh/sylvode/api/endpoints' },
     ],
   },
   {
     text: 'MCP 服务',
     collapsed: true,
     items: [
-      { text: '集成', link: '/zh/openpr/mcp-server/' },
+      { text: '集成', link: '/zh/sylvode/mcp-server/' },
     ],
   },
   {
     text: '部署',
     collapsed: true,
     items: [
-      { text: 'Docker', link: '/zh/openpr/deployment/docker' },
-      { text: '生产环境', link: '/zh/openpr/deployment/production' },
+      { text: 'Docker', link: '/zh/sylvode/deployment/docker' },
+      { text: '生产环境', link: '/zh/sylvode/deployment/production' },
     ],
   },
   {
     text: 'CLI 命令参考',
     collapsed: true,
     items: [
-      { text: '命令总览', link: '/zh/openpr/cli/' },
+      { text: '命令总览', link: '/zh/sylvode/cli/' },
     ],
   },
   {
     text: '配置',
     collapsed: true,
     items: [
-      { text: '参考', link: '/zh/openpr/configuration/' },
+      { text: '参考', link: '/zh/sylvode/configuration/' },
     ],
   },
   {
     text: '故障排除',
     collapsed: true,
     items: [
-      { text: '常见问题', link: '/zh/openpr/troubleshooting/' },
+      { text: '常见问题', link: '/zh/sylvode/troubleshooting/' },
     ],
   },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: '快速入门',
     collapsed: false,
     items: [
-      { text: '概述', link: '/zh/openpr-webhook/' },
-      { text: '安装', link: '/zh/openpr-webhook/getting-started/installation' },
-      { text: '快速开始', link: '/zh/openpr-webhook/getting-started/quickstart' },
+      { text: '概述', link: '/zh/sylvode-webhook/' },
+      { text: '安装', link: '/zh/sylvode-webhook/getting-started/installation' },
+      { text: '快速开始', link: '/zh/sylvode-webhook/getting-started/quickstart' },
     ],
   },
   {
     text: '代理',
     collapsed: false,
     items: [
-      { text: '概述', link: '/zh/openpr-webhook/agents/' },
-      { text: '执行器', link: '/zh/openpr-webhook/agents/executors' },
+      { text: '概述', link: '/zh/sylvode-webhook/agents/' },
+      { text: '执行器', link: '/zh/sylvode-webhook/agents/executors' },
     ],
   },
   {
     text: 'WSS 隧道',
     collapsed: true,
     items: [
-      { text: '概述', link: '/zh/openpr-webhook/tunnel/' },
+      { text: '概述', link: '/zh/sylvode-webhook/tunnel/' },
     ],
   },
   {
     text: '配置',
     collapsed: true,
     items: [
-      { text: '参考', link: '/zh/openpr-webhook/configuration/' },
+      { text: '参考', link: '/zh/sylvode-webhook/configuration/' },
     ],
   },
   {
     text: '故障排除',
     collapsed: true,
     items: [
-      { text: '常见问题', link: '/zh/openpr-webhook/troubleshooting/' },
+      { text: '常见问题', link: '/zh/sylvode-webhook/troubleshooting/' },
     ],
   },
 ]
@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: '更多',
     items: [
-      { text: 'OpenPR', link: '/zh/openpr/' },
-      { text: 'OpenPR-Webhook', link: '/zh/openpr-webhook/' },
+      { text: 'OpenPR', link: '/zh/sylvode/' },
+      { text: 'OpenPR-Webhook', link: '/zh/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/zh/prx-memory/' },
       { text: 'PRX-Email', link: '/zh/prx-email/' },
       { text: 'Fenfa', link: '/zh/fenfa/' },
@@ -810,8 +810,8 @@ export const zhConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/zh/prx/': prxSidebar,
       '/zh/prx-sd/': prxSdSidebar,
       '/zh/prx-waf/': prxWafSidebar,
-      '/zh/openpr/': openprSidebar,
-      '/zh/openpr-webhook/': openprWebhookSidebar,
+      '/zh/sylvode/': sylvodeSidebar,
+      '/zh/sylvode-webhook/': sylvodeWebhookSidebar,
       '/zh/prx-memory/': prxMemorySidebar,
       '/zh/prx-email/': prxEmailSidebar,
       '/zh/fenfa/': fenfaSidebar,

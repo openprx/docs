@@ -363,70 +363,70 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   ] },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'Начало работы', collapsed: false, items: [
-    { text: 'Обзор', link: '/ru/openpr/' },
-    { text: 'Установка', link: '/ru/openpr/getting-started/installation' },
-    { text: 'Быстрый старт', link: '/ru/openpr/getting-started/quickstart' },
+    { text: 'Обзор', link: '/ru/sylvode/' },
+    { text: 'Установка', link: '/ru/sylvode/getting-started/installation' },
+    { text: 'Быстрый старт', link: '/ru/sylvode/getting-started/quickstart' },
   ] },
   { text: 'Рабочее пространство', collapsed: false, items: [
-    { text: 'Обзор', link: '/ru/openpr/workspace/' },
-    { text: 'Проекты', link: '/ru/openpr/workspace/projects' },
-    { text: 'Участники', link: '/ru/openpr/workspace/members' },
+    { text: 'Обзор', link: '/ru/sylvode/workspace/' },
+    { text: 'Проекты', link: '/ru/sylvode/workspace/projects' },
+    { text: 'Участники', link: '/ru/sylvode/workspace/members' },
   ] },
   { text: 'Рабочие элементы', collapsed: false, items: [
-    { text: 'Обзор', link: '/ru/openpr/issues/' },
-    { text: 'Рабочий процесс', link: '/ru/openpr/issues/workflow' },
-    { text: 'Спринты', link: '/ru/openpr/issues/sprints' },
-    { text: 'Метки', link: '/ru/openpr/issues/labels' },
+    { text: 'Обзор', link: '/ru/sylvode/issues/' },
+    { text: 'Рабочий процесс', link: '/ru/sylvode/issues/workflow' },
+    { text: 'Спринты', link: '/ru/sylvode/issues/sprints' },
+    { text: 'Метки', link: '/ru/sylvode/issues/labels' },
   ] },
   { text: 'Управление', collapsed: true, items: [
-    { text: 'Обзор', link: '/ru/openpr/governance/' },
-    { text: 'Предложения', link: '/ru/openpr/governance/proposals' },
-    { text: 'Голосование', link: '/ru/openpr/governance/voting' },
-    { text: 'Очки доверия', link: '/ru/openpr/governance/trust-scores' },
+    { text: 'Обзор', link: '/ru/sylvode/governance/' },
+    { text: 'Предложения', link: '/ru/sylvode/governance/proposals' },
+    { text: 'Голосование', link: '/ru/sylvode/governance/voting' },
+    { text: 'Очки доверия', link: '/ru/sylvode/governance/trust-scores' },
   ] },
   { text: 'API', collapsed: true, items: [
-    { text: 'Обзор', link: '/ru/openpr/api/' },
-    { text: 'Аутентификация', link: '/ru/openpr/api/authentication' },
-    { text: 'Эндпоинты', link: '/ru/openpr/api/endpoints' },
+    { text: 'Обзор', link: '/ru/sylvode/api/' },
+    { text: 'Аутентификация', link: '/ru/sylvode/api/authentication' },
+    { text: 'Эндпоинты', link: '/ru/sylvode/api/endpoints' },
   ] },
   { text: 'MCP-сервер', collapsed: true, items: [
-    { text: 'Интеграция', link: '/ru/openpr/mcp-server/' },
+    { text: 'Интеграция', link: '/ru/sylvode/mcp-server/' },
   ] },
   { text: 'Развертывание', collapsed: true, items: [
-    { text: 'Docker', link: '/ru/openpr/deployment/docker' },
-    { text: 'Продакшен', link: '/ru/openpr/deployment/production' },
+    { text: 'Docker', link: '/ru/sylvode/deployment/docker' },
+    { text: 'Продакшен', link: '/ru/sylvode/deployment/production' },
   ] },
   { text: 'Справочник CLI', collapsed: true, items: [
-    { text: 'Список команд', link: '/ru/openpr/cli/' },
+    { text: 'Список команд', link: '/ru/sylvode/cli/' },
   ] },
   { text: 'Конфигурация', collapsed: true, items: [
-    { text: 'Справочник', link: '/ru/openpr/configuration/' },
+    { text: 'Справочник', link: '/ru/sylvode/configuration/' },
   ] },
   { text: 'Устранение неполадок', collapsed: true, items: [
-    { text: 'Частые вопросы', link: '/ru/openpr/troubleshooting/' },
+    { text: 'Частые вопросы', link: '/ru/sylvode/troubleshooting/' },
   ] },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'Начало работы', collapsed: false, items: [
-    { text: 'Обзор', link: '/ru/openpr-webhook/' },
-    { text: 'Установка', link: '/ru/openpr-webhook/getting-started/installation' },
-    { text: 'Быстрый старт', link: '/ru/openpr-webhook/getting-started/quickstart' },
+    { text: 'Обзор', link: '/ru/sylvode-webhook/' },
+    { text: 'Установка', link: '/ru/sylvode-webhook/getting-started/installation' },
+    { text: 'Быстрый старт', link: '/ru/sylvode-webhook/getting-started/quickstart' },
   ] },
   { text: 'Агенты', collapsed: false, items: [
-    { text: 'Обзор', link: '/ru/openpr-webhook/agents/' },
-    { text: 'Исполнители', link: '/ru/openpr-webhook/agents/executors' },
+    { text: 'Обзор', link: '/ru/sylvode-webhook/agents/' },
+    { text: 'Исполнители', link: '/ru/sylvode-webhook/agents/executors' },
   ] },
   { text: 'WSS-туннель', collapsed: true, items: [
-    { text: 'Обзор', link: '/ru/openpr-webhook/tunnel/' },
+    { text: 'Обзор', link: '/ru/sylvode-webhook/tunnel/' },
   ] },
   { text: 'Конфигурация', collapsed: true, items: [
-    { text: 'Справочник', link: '/ru/openpr-webhook/configuration/' },
+    { text: 'Справочник', link: '/ru/sylvode-webhook/configuration/' },
   ] },
   { text: 'Устранение неполадок', collapsed: true, items: [
-    { text: 'Частые вопросы', link: '/ru/openpr-webhook/troubleshooting/' },
+    { text: 'Частые вопросы', link: '/ru/sylvode-webhook/troubleshooting/' },
   ] },
 ]
 
@@ -547,8 +547,8 @@ const nav: DefaultTheme.NavItem[] = [
     { text: 'Конфигурация', link: '/ru/prx-waf/configuration/' },
   ] },
   { text: 'Ещё', items: [
-    { text: 'OpenPR', link: '/ru/openpr/' },
-    { text: 'OpenPR-Webhook', link: '/ru/openpr-webhook/' },
+    { text: 'OpenPR', link: '/ru/sylvode/' },
+    { text: 'OpenPR-Webhook', link: '/ru/sylvode-webhook/' },
     { text: 'PRX-Memory', link: '/ru/prx-memory/' },
     { text: 'PRX-Email', link: '/ru/prx-email/' },
     { text: 'Fenfa', link: '/ru/fenfa/' },
@@ -562,8 +562,8 @@ export const ruConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/ru/prx/': prxSidebar,
       '/ru/prx-sd/': prxSdSidebar,
       '/ru/prx-waf/': prxWafSidebar,
-      '/ru/openpr/': openprSidebar,
-      '/ru/openpr-webhook/': openprWebhookSidebar,
+      '/ru/sylvode/': sylvodeSidebar,
+      '/ru/sylvode-webhook/': sylvodeWebhookSidebar,
       '/ru/prx-memory/': prxMemorySidebar,
       '/ru/prx-email/': prxEmailSidebar,
       '/ru/fenfa/': fenfaSidebar,

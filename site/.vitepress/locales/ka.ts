@@ -363,70 +363,70 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   ] },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'დაწყება', collapsed: false, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr/' },
-    { text: 'ინსტალაცია', link: '/ka/openpr/getting-started/installation' },
-    { text: 'სწრაფი დაწყება', link: '/ka/openpr/getting-started/quickstart' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode/' },
+    { text: 'ინსტალაცია', link: '/ka/sylvode/getting-started/installation' },
+    { text: 'სწრაფი დაწყება', link: '/ka/sylvode/getting-started/quickstart' },
   ] },
   { text: 'სამუშაო სივრცე', collapsed: false, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr/workspace/' },
-    { text: 'პროექტები', link: '/ka/openpr/workspace/projects' },
-    { text: 'წევრები', link: '/ka/openpr/workspace/members' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode/workspace/' },
+    { text: 'პროექტები', link: '/ka/sylvode/workspace/projects' },
+    { text: 'წევრები', link: '/ka/sylvode/workspace/members' },
   ] },
   { text: 'სამუშაო ელემენტები', collapsed: false, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr/issues/' },
-    { text: 'სამუშაო პროცესი', link: '/ka/openpr/issues/workflow' },
-    { text: 'სპრინტები', link: '/ka/openpr/issues/sprints' },
-    { text: 'ლეიბლები', link: '/ka/openpr/issues/labels' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode/issues/' },
+    { text: 'სამუშაო პროცესი', link: '/ka/sylvode/issues/workflow' },
+    { text: 'სპრინტები', link: '/ka/sylvode/issues/sprints' },
+    { text: 'ლეიბლები', link: '/ka/sylvode/issues/labels' },
   ] },
   { text: 'მმართველობა', collapsed: true, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr/governance/' },
-    { text: 'წინადადებები', link: '/ka/openpr/governance/proposals' },
-    { text: 'ხმის მიცემა', link: '/ka/openpr/governance/voting' },
-    { text: 'ნდობის ქულები', link: '/ka/openpr/governance/trust-scores' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode/governance/' },
+    { text: 'წინადადებები', link: '/ka/sylvode/governance/proposals' },
+    { text: 'ხმის მიცემა', link: '/ka/sylvode/governance/voting' },
+    { text: 'ნდობის ქულები', link: '/ka/sylvode/governance/trust-scores' },
   ] },
   { text: 'API', collapsed: true, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr/api/' },
-    { text: 'ავთენტიფიკაცია', link: '/ka/openpr/api/authentication' },
-    { text: 'ბოლო წერტილები', link: '/ka/openpr/api/endpoints' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode/api/' },
+    { text: 'ავთენტიფიკაცია', link: '/ka/sylvode/api/authentication' },
+    { text: 'ბოლო წერტილები', link: '/ka/sylvode/api/endpoints' },
   ] },
   { text: 'MCP სერვერი', collapsed: true, items: [
-    { text: 'ინტეგრაცია', link: '/ka/openpr/mcp-server/' },
+    { text: 'ინტეგრაცია', link: '/ka/sylvode/mcp-server/' },
   ] },
   { text: 'განლაგება', collapsed: true, items: [
-    { text: 'Docker', link: '/ka/openpr/deployment/docker' },
-    { text: 'პროდაქშენი', link: '/ka/openpr/deployment/production' },
+    { text: 'Docker', link: '/ka/sylvode/deployment/docker' },
+    { text: 'პროდაქშენი', link: '/ka/sylvode/deployment/production' },
   ] },
   { text: 'CLI ცნობარი', collapsed: true, items: [
-    { text: 'ბრძანებების სია', link: '/ka/openpr/cli/' },
+    { text: 'ბრძანებების სია', link: '/ka/sylvode/cli/' },
   ] },
   { text: 'კონფიგურაცია', collapsed: true, items: [
-    { text: 'ცნობარი', link: '/ka/openpr/configuration/' },
+    { text: 'ცნობარი', link: '/ka/sylvode/configuration/' },
   ] },
   { text: 'პრობლემების მოგვარება', collapsed: true, items: [
-    { text: 'ხშირი კითხვები', link: '/ka/openpr/troubleshooting/' },
+    { text: 'ხშირი კითხვები', link: '/ka/sylvode/troubleshooting/' },
   ] },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'დაწყება', collapsed: false, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr-webhook/' },
-    { text: 'ინსტალაცია', link: '/ka/openpr-webhook/getting-started/installation' },
-    { text: 'სწრაფი დაწყება', link: '/ka/openpr-webhook/getting-started/quickstart' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode-webhook/' },
+    { text: 'ინსტალაცია', link: '/ka/sylvode-webhook/getting-started/installation' },
+    { text: 'სწრაფი დაწყება', link: '/ka/sylvode-webhook/getting-started/quickstart' },
   ] },
   { text: 'აგენტები', collapsed: false, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr-webhook/agents/' },
-    { text: 'შემსრულებლები', link: '/ka/openpr-webhook/agents/executors' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode-webhook/agents/' },
+    { text: 'შემსრულებლები', link: '/ka/sylvode-webhook/agents/executors' },
   ] },
   { text: 'WSS გვირაბი', collapsed: true, items: [
-    { text: 'მიმოხილვა', link: '/ka/openpr-webhook/tunnel/' },
+    { text: 'მიმოხილვა', link: '/ka/sylvode-webhook/tunnel/' },
   ] },
   { text: 'კონფიგურაცია', collapsed: true, items: [
-    { text: 'ცნობარი', link: '/ka/openpr-webhook/configuration/' },
+    { text: 'ცნობარი', link: '/ka/sylvode-webhook/configuration/' },
   ] },
   { text: 'პრობლემების მოგვარება', collapsed: true, items: [
-    { text: 'ხშირი კითხვები', link: '/ka/openpr-webhook/troubleshooting/' },
+    { text: 'ხშირი კითხვები', link: '/ka/sylvode-webhook/troubleshooting/' },
   ] },
 ]
 
@@ -547,8 +547,8 @@ const nav: DefaultTheme.NavItem[] = [
     { text: 'კონფიგურაცია', link: '/ka/prx-waf/configuration/' },
   ] },
   { text: 'სხვა', items: [
-    { text: 'OpenPR', link: '/ka/openpr/' },
-    { text: 'OpenPR-Webhook', link: '/ka/openpr-webhook/' },
+    { text: 'OpenPR', link: '/ka/sylvode/' },
+    { text: 'OpenPR-Webhook', link: '/ka/sylvode-webhook/' },
     { text: 'PRX-Memory', link: '/ka/prx-memory/' },
     { text: 'PRX-Email', link: '/ka/prx-email/' },
     { text: 'Fenfa', link: '/ka/fenfa/' },
@@ -562,8 +562,8 @@ export const kaConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/ka/prx/': prxSidebar,
       '/ka/prx-sd/': prxSdSidebar,
       '/ka/prx-waf/': prxWafSidebar,
-      '/ka/openpr/': openprSidebar,
-      '/ka/openpr-webhook/': openprWebhookSidebar,
+      '/ka/sylvode/': sylvodeSidebar,
+      '/ka/sylvode-webhook/': sylvodeWebhookSidebar,
       '/ka/prx-memory/': prxMemorySidebar,
       '/ka/prx-email/': prxEmailSidebar,
       '/ka/fenfa/': fenfaSidebar,

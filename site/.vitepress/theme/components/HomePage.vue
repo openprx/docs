@@ -93,7 +93,7 @@ const products = computed(() => {
       }),
       status: 'Beta',
       statusClass: 'beta',
-      docsLink: `${prefix}/openpr/`,
+      docsLink: `${prefix}/sylvode/`,
       repoLink: 'https://github.com/openprx/openpr',
       highlights: t({
         en: 'Governance,Trust Scoring,AI Participants,Sprint Management',
@@ -204,7 +204,7 @@ const products = computed(() => {
       }),
       status: 'Beta',
       statusClass: 'beta',
-      docsLink: `${prefix}/openpr-webhook/`,
+      docsLink: `${prefix}/sylvode-webhook/`,
       repoLink: 'https://github.com/openprx/openpr-webhook',
       highlights: t({
         en: 'HMAC Signing,Multi-agent,WSS Tunnel,CLI Executor',

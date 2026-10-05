@@ -455,129 +455,129 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Demarrage',
     collapsed: false,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr/' },
-      { text: 'Installation', link: '/fr/openpr/getting-started/installation' },
-      { text: 'Demarrage rapide', link: '/fr/openpr/getting-started/quickstart' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode/' },
+      { text: 'Installation', link: '/fr/sylvode/getting-started/installation' },
+      { text: 'Demarrage rapide', link: '/fr/sylvode/getting-started/quickstart' },
     ],
   },
   {
     text: 'Espace de travail',
     collapsed: false,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr/workspace/' },
-      { text: 'Projets', link: '/fr/openpr/workspace/projects' },
-      { text: 'Membres', link: '/fr/openpr/workspace/members' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode/workspace/' },
+      { text: 'Projets', link: '/fr/sylvode/workspace/projects' },
+      { text: 'Membres', link: '/fr/sylvode/workspace/members' },
     ],
   },
   {
     text: 'Elements de travail',
     collapsed: false,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr/issues/' },
-      { text: 'Flux de travail', link: '/fr/openpr/issues/workflow' },
-      { text: 'Sprints', link: '/fr/openpr/issues/sprints' },
-      { text: 'Etiquettes', link: '/fr/openpr/issues/labels' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode/issues/' },
+      { text: 'Flux de travail', link: '/fr/sylvode/issues/workflow' },
+      { text: 'Sprints', link: '/fr/sylvode/issues/sprints' },
+      { text: 'Etiquettes', link: '/fr/sylvode/issues/labels' },
     ],
   },
   {
     text: 'Gouvernance',
     collapsed: true,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr/governance/' },
-      { text: 'Propositions', link: '/fr/openpr/governance/proposals' },
-      { text: 'Vote', link: '/fr/openpr/governance/voting' },
-      { text: 'Scores de confiance', link: '/fr/openpr/governance/trust-scores' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode/governance/' },
+      { text: 'Propositions', link: '/fr/sylvode/governance/proposals' },
+      { text: 'Vote', link: '/fr/sylvode/governance/voting' },
+      { text: 'Scores de confiance', link: '/fr/sylvode/governance/trust-scores' },
     ],
   },
   {
     text: 'API',
     collapsed: true,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr/api/' },
-      { text: 'Authentification', link: '/fr/openpr/api/authentication' },
-      { text: 'Endpoints', link: '/fr/openpr/api/endpoints' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode/api/' },
+      { text: 'Authentification', link: '/fr/sylvode/api/authentication' },
+      { text: 'Endpoints', link: '/fr/sylvode/api/endpoints' },
     ],
   },
   {
     text: 'Serveur MCP',
     collapsed: true,
     items: [
-      { text: 'Integration', link: '/fr/openpr/mcp-server/' },
+      { text: 'Integration', link: '/fr/sylvode/mcp-server/' },
     ],
   },
   {
     text: 'Deploiement',
     collapsed: true,
     items: [
-      { text: 'Docker', link: '/fr/openpr/deployment/docker' },
-      { text: 'Production', link: '/fr/openpr/deployment/production' },
+      { text: 'Docker', link: '/fr/sylvode/deployment/docker' },
+      { text: 'Production', link: '/fr/sylvode/deployment/production' },
     ],
   },
   {
     text: 'Reference CLI',
     collapsed: true,
     items: [
-      { text: 'Liste des commandes', link: '/fr/openpr/cli/' },
+      { text: 'Liste des commandes', link: '/fr/sylvode/cli/' },
     ],
   },
   {
     text: 'Configuration',
     collapsed: true,
     items: [
-      { text: 'Reference', link: '/fr/openpr/configuration/' },
+      { text: 'Reference', link: '/fr/sylvode/configuration/' },
     ],
   },
   {
     text: 'Depannage',
     collapsed: true,
     items: [
-      { text: 'Questions frequentes', link: '/fr/openpr/troubleshooting/' },
+      { text: 'Questions frequentes', link: '/fr/sylvode/troubleshooting/' },
     ],
   },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Demarrage',
     collapsed: false,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr-webhook/' },
-      { text: 'Installation', link: '/fr/openpr-webhook/getting-started/installation' },
-      { text: 'Demarrage rapide', link: '/fr/openpr-webhook/getting-started/quickstart' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode-webhook/' },
+      { text: 'Installation', link: '/fr/sylvode-webhook/getting-started/installation' },
+      { text: 'Demarrage rapide', link: '/fr/sylvode-webhook/getting-started/quickstart' },
     ],
   },
   {
     text: 'Agents',
     collapsed: false,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr-webhook/agents/' },
-      { text: 'Executeurs', link: '/fr/openpr-webhook/agents/executors' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode-webhook/agents/' },
+      { text: 'Executeurs', link: '/fr/sylvode-webhook/agents/executors' },
     ],
   },
   {
     text: 'Tunnel WSS',
     collapsed: true,
     items: [
-      { text: 'Vue d\'ensemble', link: '/fr/openpr-webhook/tunnel/' },
+      { text: 'Vue d\'ensemble', link: '/fr/sylvode-webhook/tunnel/' },
     ],
   },
   {
     text: 'Configuration',
     collapsed: true,
     items: [
-      { text: 'Reference', link: '/fr/openpr-webhook/configuration/' },
+      { text: 'Reference', link: '/fr/sylvode-webhook/configuration/' },
     ],
   },
   {
     text: 'Depannage',
     collapsed: true,
     items: [
-      { text: 'Questions frequentes', link: '/fr/openpr-webhook/troubleshooting/' },
+      { text: 'Questions frequentes', link: '/fr/sylvode-webhook/troubleshooting/' },
     ],
   },
 ]
@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: 'Plus',
     items: [
-      { text: 'OpenPR', link: '/fr/openpr/' },
-      { text: 'OpenPR-Webhook', link: '/fr/openpr-webhook/' },
+      { text: 'OpenPR', link: '/fr/sylvode/' },
+      { text: 'OpenPR-Webhook', link: '/fr/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/fr/prx-memory/' },
       { text: 'PRX-Email', link: '/fr/prx-email/' },
       { text: 'Fenfa', link: '/fr/fenfa/' },
@@ -810,8 +810,8 @@ export const frConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/fr/prx/': prxSidebar,
       '/fr/prx-sd/': prxSdSidebar,
       '/fr/prx-waf/': prxWafSidebar,
-      '/fr/openpr/': openprSidebar,
-      '/fr/openpr-webhook/': openprWebhookSidebar,
+      '/fr/sylvode/': sylvodeSidebar,
+      '/fr/sylvode-webhook/': sylvodeWebhookSidebar,
       '/fr/prx-memory/': prxMemorySidebar,
       '/fr/prx-email/': prxEmailSidebar,
       '/fr/fenfa/': fenfaSidebar,

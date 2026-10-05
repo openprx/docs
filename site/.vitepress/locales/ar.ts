@@ -363,70 +363,70 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   ] },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'البدء السريع', collapsed: false, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr/' },
-    { text: 'التثبيت', link: '/ar/openpr/getting-started/installation' },
-    { text: 'بداية سريعة', link: '/ar/openpr/getting-started/quickstart' },
+    { text: 'نظرة عامة', link: '/ar/sylvode/' },
+    { text: 'التثبيت', link: '/ar/sylvode/getting-started/installation' },
+    { text: 'بداية سريعة', link: '/ar/sylvode/getting-started/quickstart' },
   ] },
   { text: 'مساحة العمل', collapsed: false, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr/workspace/' },
-    { text: 'المشاريع', link: '/ar/openpr/workspace/projects' },
-    { text: 'الاعضاء', link: '/ar/openpr/workspace/members' },
+    { text: 'نظرة عامة', link: '/ar/sylvode/workspace/' },
+    { text: 'المشاريع', link: '/ar/sylvode/workspace/projects' },
+    { text: 'الاعضاء', link: '/ar/sylvode/workspace/members' },
   ] },
   { text: 'عناصر العمل', collapsed: false, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr/issues/' },
-    { text: 'سير العمل', link: '/ar/openpr/issues/workflow' },
-    { text: 'السبرنت', link: '/ar/openpr/issues/sprints' },
-    { text: 'التسميات', link: '/ar/openpr/issues/labels' },
+    { text: 'نظرة عامة', link: '/ar/sylvode/issues/' },
+    { text: 'سير العمل', link: '/ar/sylvode/issues/workflow' },
+    { text: 'السبرنت', link: '/ar/sylvode/issues/sprints' },
+    { text: 'التسميات', link: '/ar/sylvode/issues/labels' },
   ] },
   { text: 'الحوكمة', collapsed: true, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr/governance/' },
-    { text: 'المقترحات', link: '/ar/openpr/governance/proposals' },
-    { text: 'التصويت', link: '/ar/openpr/governance/voting' },
-    { text: 'درجات الثقة', link: '/ar/openpr/governance/trust-scores' },
+    { text: 'نظرة عامة', link: '/ar/sylvode/governance/' },
+    { text: 'المقترحات', link: '/ar/sylvode/governance/proposals' },
+    { text: 'التصويت', link: '/ar/sylvode/governance/voting' },
+    { text: 'درجات الثقة', link: '/ar/sylvode/governance/trust-scores' },
   ] },
   { text: 'API', collapsed: true, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr/api/' },
-    { text: 'المصادقة', link: '/ar/openpr/api/authentication' },
-    { text: 'نقاط النهاية', link: '/ar/openpr/api/endpoints' },
+    { text: 'نظرة عامة', link: '/ar/sylvode/api/' },
+    { text: 'المصادقة', link: '/ar/sylvode/api/authentication' },
+    { text: 'نقاط النهاية', link: '/ar/sylvode/api/endpoints' },
   ] },
   { text: 'خادم MCP', collapsed: true, items: [
-    { text: 'التكامل', link: '/ar/openpr/mcp-server/' },
+    { text: 'التكامل', link: '/ar/sylvode/mcp-server/' },
   ] },
   { text: 'النشر', collapsed: true, items: [
-    { text: 'Docker', link: '/ar/openpr/deployment/docker' },
-    { text: 'الانتاج', link: '/ar/openpr/deployment/production' },
+    { text: 'Docker', link: '/ar/sylvode/deployment/docker' },
+    { text: 'الانتاج', link: '/ar/sylvode/deployment/production' },
   ] },
   { text: 'مرجع CLI', collapsed: true, items: [
-    { text: 'قائمة الاوامر', link: '/ar/openpr/cli/' },
+    { text: 'قائمة الاوامر', link: '/ar/sylvode/cli/' },
   ] },
   { text: 'الاعدادات', collapsed: true, items: [
-    { text: 'المرجع', link: '/ar/openpr/configuration/' },
+    { text: 'المرجع', link: '/ar/sylvode/configuration/' },
   ] },
   { text: 'استكشاف الاخطاء', collapsed: true, items: [
-    { text: 'الاسئلة الشائعة', link: '/ar/openpr/troubleshooting/' },
+    { text: 'الاسئلة الشائعة', link: '/ar/sylvode/troubleshooting/' },
   ] },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   { text: 'البدء السريع', collapsed: false, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr-webhook/' },
-    { text: 'التثبيت', link: '/ar/openpr-webhook/getting-started/installation' },
-    { text: 'بداية سريعة', link: '/ar/openpr-webhook/getting-started/quickstart' },
+    { text: 'نظرة عامة', link: '/ar/sylvode-webhook/' },
+    { text: 'التثبيت', link: '/ar/sylvode-webhook/getting-started/installation' },
+    { text: 'بداية سريعة', link: '/ar/sylvode-webhook/getting-started/quickstart' },
   ] },
   { text: 'الوكلاء', collapsed: false, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr-webhook/agents/' },
-    { text: 'المنفذون', link: '/ar/openpr-webhook/agents/executors' },
+    { text: 'نظرة عامة', link: '/ar/sylvode-webhook/agents/' },
+    { text: 'المنفذون', link: '/ar/sylvode-webhook/agents/executors' },
   ] },
   { text: 'نفق WSS', collapsed: true, items: [
-    { text: 'نظرة عامة', link: '/ar/openpr-webhook/tunnel/' },
+    { text: 'نظرة عامة', link: '/ar/sylvode-webhook/tunnel/' },
   ] },
   { text: 'الاعدادات', collapsed: true, items: [
-    { text: 'المرجع', link: '/ar/openpr-webhook/configuration/' },
+    { text: 'المرجع', link: '/ar/sylvode-webhook/configuration/' },
   ] },
   { text: 'استكشاف الاخطاء', collapsed: true, items: [
-    { text: 'الاسئلة الشائعة', link: '/ar/openpr-webhook/troubleshooting/' },
+    { text: 'الاسئلة الشائعة', link: '/ar/sylvode-webhook/troubleshooting/' },
   ] },
 ]
 
@@ -547,8 +547,8 @@ const nav: DefaultTheme.NavItem[] = [
     { text: 'الاعدادات', link: '/ar/prx-waf/configuration/' },
   ] },
   { text: 'المزيد', items: [
-    { text: 'OpenPR', link: '/ar/openpr/' },
-    { text: 'OpenPR-Webhook', link: '/ar/openpr-webhook/' },
+    { text: 'OpenPR', link: '/ar/sylvode/' },
+    { text: 'OpenPR-Webhook', link: '/ar/sylvode-webhook/' },
     { text: 'PRX-Memory', link: '/ar/prx-memory/' },
     { text: 'PRX-Email', link: '/ar/prx-email/' },
     { text: 'Fenfa', link: '/ar/fenfa/' },
@@ -562,8 +562,8 @@ export const arConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/ar/prx/': prxSidebar,
       '/ar/prx-sd/': prxSdSidebar,
       '/ar/prx-waf/': prxWafSidebar,
-      '/ar/openpr/': openprSidebar,
-      '/ar/openpr-webhook/': openprWebhookSidebar,
+      '/ar/sylvode/': sylvodeSidebar,
+      '/ar/sylvode-webhook/': sylvodeWebhookSidebar,
       '/ar/prx-memory/': prxMemorySidebar,
       '/ar/prx-email/': prxEmailSidebar,
       '/ar/fenfa/': fenfaSidebar,

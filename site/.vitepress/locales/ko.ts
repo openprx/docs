@@ -455,129 +455,129 @@ const prxWafSidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
-const openprSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: '시작하기',
     collapsed: false,
     items: [
-      { text: '개요', link: '/ko/openpr/' },
-      { text: '설치', link: '/ko/openpr/getting-started/installation' },
-      { text: '빠른 시작', link: '/ko/openpr/getting-started/quickstart' },
+      { text: '개요', link: '/ko/sylvode/' },
+      { text: '설치', link: '/ko/sylvode/getting-started/installation' },
+      { text: '빠른 시작', link: '/ko/sylvode/getting-started/quickstart' },
     ],
   },
   {
     text: '워크스페이스',
     collapsed: false,
     items: [
-      { text: '개요', link: '/ko/openpr/workspace/' },
-      { text: '프로젝트', link: '/ko/openpr/workspace/projects' },
-      { text: '멤버', link: '/ko/openpr/workspace/members' },
+      { text: '개요', link: '/ko/sylvode/workspace/' },
+      { text: '프로젝트', link: '/ko/sylvode/workspace/projects' },
+      { text: '멤버', link: '/ko/sylvode/workspace/members' },
     ],
   },
   {
     text: '작업 항목',
     collapsed: false,
     items: [
-      { text: '개요', link: '/ko/openpr/issues/' },
-      { text: '워크플로', link: '/ko/openpr/issues/workflow' },
-      { text: '스프린트', link: '/ko/openpr/issues/sprints' },
-      { text: '레이블', link: '/ko/openpr/issues/labels' },
+      { text: '개요', link: '/ko/sylvode/issues/' },
+      { text: '워크플로', link: '/ko/sylvode/issues/workflow' },
+      { text: '스프린트', link: '/ko/sylvode/issues/sprints' },
+      { text: '레이블', link: '/ko/sylvode/issues/labels' },
     ],
   },
   {
     text: '거버넌스',
     collapsed: true,
     items: [
-      { text: '개요', link: '/ko/openpr/governance/' },
-      { text: '제안', link: '/ko/openpr/governance/proposals' },
-      { text: '투표', link: '/ko/openpr/governance/voting' },
-      { text: '신뢰 점수', link: '/ko/openpr/governance/trust-scores' },
+      { text: '개요', link: '/ko/sylvode/governance/' },
+      { text: '제안', link: '/ko/sylvode/governance/proposals' },
+      { text: '투표', link: '/ko/sylvode/governance/voting' },
+      { text: '신뢰 점수', link: '/ko/sylvode/governance/trust-scores' },
     ],
   },
   {
     text: 'API',
     collapsed: true,
     items: [
-      { text: '개요', link: '/ko/openpr/api/' },
-      { text: '인증', link: '/ko/openpr/api/authentication' },
-      { text: '엔드포인트', link: '/ko/openpr/api/endpoints' },
+      { text: '개요', link: '/ko/sylvode/api/' },
+      { text: '인증', link: '/ko/sylvode/api/authentication' },
+      { text: '엔드포인트', link: '/ko/sylvode/api/endpoints' },
     ],
   },
   {
     text: 'MCP 서버',
     collapsed: true,
     items: [
-      { text: '통합', link: '/ko/openpr/mcp-server/' },
+      { text: '통합', link: '/ko/sylvode/mcp-server/' },
     ],
   },
   {
     text: '배포',
     collapsed: true,
     items: [
-      { text: 'Docker', link: '/ko/openpr/deployment/docker' },
-      { text: '프로덕션', link: '/ko/openpr/deployment/production' },
+      { text: 'Docker', link: '/ko/sylvode/deployment/docker' },
+      { text: '프로덕션', link: '/ko/sylvode/deployment/production' },
     ],
   },
   {
     text: 'CLI 레퍼런스',
     collapsed: true,
     items: [
-      { text: '명령어 목록', link: '/ko/openpr/cli/' },
+      { text: '명령어 목록', link: '/ko/sylvode/cli/' },
     ],
   },
   {
     text: '구성',
     collapsed: true,
     items: [
-      { text: '레퍼런스', link: '/ko/openpr/configuration/' },
+      { text: '레퍼런스', link: '/ko/sylvode/configuration/' },
     ],
   },
   {
     text: '문제 해결',
     collapsed: true,
     items: [
-      { text: '자주 묻는 질문', link: '/ko/openpr/troubleshooting/' },
+      { text: '자주 묻는 질문', link: '/ko/sylvode/troubleshooting/' },
     ],
   },
 ]
 
-const openprWebhookSidebar: DefaultTheme.SidebarItem[] = [
+const sylvodeWebhookSidebar: DefaultTheme.SidebarItem[] = [
   {
     text: '시작하기',
     collapsed: false,
     items: [
-      { text: '개요', link: '/ko/openpr-webhook/' },
-      { text: '설치', link: '/ko/openpr-webhook/getting-started/installation' },
-      { text: '빠른 시작', link: '/ko/openpr-webhook/getting-started/quickstart' },
+      { text: '개요', link: '/ko/sylvode-webhook/' },
+      { text: '설치', link: '/ko/sylvode-webhook/getting-started/installation' },
+      { text: '빠른 시작', link: '/ko/sylvode-webhook/getting-started/quickstart' },
     ],
   },
   {
     text: '에이전트',
     collapsed: false,
     items: [
-      { text: '개요', link: '/ko/openpr-webhook/agents/' },
-      { text: '실행기', link: '/ko/openpr-webhook/agents/executors' },
+      { text: '개요', link: '/ko/sylvode-webhook/agents/' },
+      { text: '실행기', link: '/ko/sylvode-webhook/agents/executors' },
     ],
   },
   {
     text: 'WSS 터널',
     collapsed: true,
     items: [
-      { text: '개요', link: '/ko/openpr-webhook/tunnel/' },
+      { text: '개요', link: '/ko/sylvode-webhook/tunnel/' },
     ],
   },
   {
     text: '구성',
     collapsed: true,
     items: [
-      { text: '레퍼런스', link: '/ko/openpr-webhook/configuration/' },
+      { text: '레퍼런스', link: '/ko/sylvode-webhook/configuration/' },
     ],
   },
   {
     text: '문제 해결',
     collapsed: true,
     items: [
-      { text: '자주 묻는 질문', link: '/ko/openpr-webhook/troubleshooting/' },
+      { text: '자주 묻는 질문', link: '/ko/sylvode-webhook/troubleshooting/' },
     ],
   },
 ]
@@ -794,8 +794,8 @@ const nav: DefaultTheme.NavItem[] = [
   {
     text: '더 보기',
     items: [
-      { text: 'OpenPR', link: '/ko/openpr/' },
-      { text: 'OpenPR-Webhook', link: '/ko/openpr-webhook/' },
+      { text: 'OpenPR', link: '/ko/sylvode/' },
+      { text: 'OpenPR-Webhook', link: '/ko/sylvode-webhook/' },
       { text: 'PRX-Memory', link: '/ko/prx-memory/' },
       { text: 'PRX-Email', link: '/ko/prx-email/' },
       { text: 'Fenfa', link: '/ko/fenfa/' },
@@ -810,8 +810,8 @@ export const koConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
       '/ko/prx/': prxSidebar,
       '/ko/prx-sd/': prxSdSidebar,
       '/ko/prx-waf/': prxWafSidebar,
-      '/ko/openpr/': openprSidebar,
-      '/ko/openpr-webhook/': openprWebhookSidebar,
+      '/ko/sylvode/': sylvodeSidebar,
+      '/ko/sylvode-webhook/': sylvodeWebhookSidebar,
       '/ko/prx-memory/': prxMemorySidebar,
       '/ko/prx-email/': prxEmailSidebar,
       '/ko/fenfa/': fenfaSidebar,
