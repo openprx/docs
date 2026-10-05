@@ -61,7 +61,7 @@ Check the services:
 docker compose ps
 ```
 
-The script also accepts one option:
+The script also accepts one of these options:
 
 | Option | Effect |
 |--------|--------|

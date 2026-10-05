@@ -25,7 +25,7 @@ graph LR
 | In Progress | `in_progress` | `active` | no | no |
 | Done | `done` | `done` | no | yes |
 
-The system default workflow cannot be modified. Create a custom workflow to change states.
+The system default workflow cannot be modified. Create a custom workflow to change states. Its `done` category is set by the migration that creates it; states you create choose from the categories listed under [Custom Workflows](#custom-workflows).
 
 ## State Changes
 
@@ -33,7 +33,7 @@ The API checks only that the new state belongs to the project's effective workfl
 
 If a state that is not part of the effective workflow is sent, the request is rejected with an error envelope whose `code` is `400` and whose message lists the allowed states (`state must be one of: ...`).
 
-## Custom Workflows
+## Custom Workflows {#custom-workflows}
 
 The effective workflow of a project is resolved in this order:
 

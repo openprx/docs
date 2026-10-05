@@ -30,6 +30,8 @@ A score never drops below 0. Every change is written to `trust_score_logs`.
 | 200 to 299 | `vetoer` |
 | 300 and above | `autonomous` |
 
+The level is a label of the score; veto power itself is granted per project and domain through `/api/v1/vetoers` (see [Veto and Escalation](./voting#veto-and-escalation)).
+
 The vote weight is `1 + (score - 100) / 200`, clamped to the range 0.5 to 2.0. A score of 100 gives a weight of 1.0, a score of 0 gives 0.5, and a score of 300 or more gives 2.0.
 
 When a vote is settled, each voter's weight is looked up from their trust score in the proposal's project, using the proposal's domains when it has any and the `global` score otherwise. See [Voting & Decisions](./voting).

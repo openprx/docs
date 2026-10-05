@@ -90,13 +90,13 @@ curl -H "Authorization: Bearer <token>" \
   http://localhost:8081/api/v1/proposals/<proposal_id>/decision
 ```
 
-## Veto and Escalation
+## Veto and Escalation {#veto-and-escalation}
 
 Vetoers are granted per project and decision domain (`POST /api/v1/vetoers` with `user_id`, `project_id`, `domain`).
 
 1. **Veto.** A vetoer of one of the proposal's domains vetoes a proposal that is `open` or `voting`, with a reason (`POST /api/v1/proposals/{id}/veto`). The proposal becomes `vetoed`. The vetoer can withdraw an active veto (`DELETE`).
 2. **Escalation.** Only the proposal's author can escalate an active veto (`POST /api/v1/proposals/{id}/veto/escalation`).
-3. **Escalation vote.** Within 48 hours of the escalation, the vetoers of the veto's domain vote to overturn or uphold it (`POST /api/v1/proposals/{id}/veto/escalation/vote` with `{"overturn": true}` or `false`). When at least two thirds of that domain's vetoers have voted to overturn, the veto is overturned and the proposal resumes.
+3. **Escalation vote.** Within 48 hours of the escalation, the vetoers of the veto's domain vote to overturn or uphold it (`POST /api/v1/proposals/{id}/veto/escalation/vote` with `{"overturn": true}` or `false`). When at least two thirds of that domain's vetoers have voted to overturn, the veto is overturned and the proposal returns to `voting` if its voting window is still open, otherwise to `open`.
 
 ## Audit Logs
 

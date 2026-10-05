@@ -148,7 +148,7 @@ The `webhook` service runs a [Sylvode Webhook](/en/sylvode-webhook/) receiver an
 docker compose --profile connectors up -d webhook
 ```
 
-It uses `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}`, mounts `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}` and publishes port `9090`.
+It uses `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}`, mounts `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}` and publishes port `9090`. The compose file still names the legacy image and runs the legacy `/app/openpr-webhook` executable, which works throughout 1.x and writes a deprecation line to stderr; set `SYLVODE_WEBHOOK_IMAGE=ghcr.io/openprx/sylvode-webhook:latest` to pull the image under its new name.
 
 ## Volumes
 

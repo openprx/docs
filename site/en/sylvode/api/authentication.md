@@ -158,7 +158,7 @@ Tokens created in the web UI use the `rest` surface. For the MCP server and the 
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/v1/auth/register` | POST | Create an account (open only for the first account) |
+| `/api/v1/auth/register` | POST | Create an account; open while no user exists, afterwards requires a system administrator's token |
 | `/api/v1/auth/login` | POST | Log in and get tokens |
 | `/api/v1/auth/refresh` | POST | Refresh the token pair |
 | `/api/v1/auth/logout` | POST | Log out |
