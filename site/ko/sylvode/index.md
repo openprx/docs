@@ -1,58 +1,58 @@
 ---
 title: Sylvode 개요
-description: "Sylvode는 내장 거버넌스, AI 에이전트 통합, MCP 지원을 갖춘 오픈소스 프로젝트 관리 플랫폼입니다. Rust(Axum + SeaORM), SvelteKit, PostgreSQL로 구축되었습니다."
+description: "Sylvode는 내장 거버넌스, 유니버설 비즈니스 폼, WASM 플러그인, 협업 Flow 페이지, AI 에이전트용 MCP 서버를 갖춘 오픈소스 프로젝트 관리 플랫폼입니다. Rust(Axum + SeaORM), SvelteKit, PostgreSQL로 구축되었습니다."
 ---
 
 # Sylvode
 
 > Sylvode의 이전 이름은 OpenPR입니다. 바뀐 이름과 호환 기간은 [OpenPR에서 마이그레이션](./getting-started/migrating-from-openpr)을 참고하세요.
 
-**Sylvode**은 투명한 거버넌스, AI 지원 워크플로우, 프로젝트 데이터에 대한 완전한 제어가 필요한 팀을 위한 오픈소스 프로젝트 관리 플랫폼입니다. 이슈 추적, 스프린트 계획, 칸반 보드와 완전한 거버넌스 센터 -- 제안, 투표, 신뢰 점수, 거부권 메커니즘 -- 를 단일 자체 호스팅 플랫폼에 통합합니다.
+**Sylvode**는 투명한 거버넌스, AI 지원 워크플로우, 프로젝트 데이터에 대한 완전한 제어를 원하는 팀을 위한 오픈소스 자체 호스팅 프로젝트 관리 플랫폼입니다. 이슈 추적, 스프린트, 칸반 보드, 그리고 제안, 투표, 신뢰 점수, 거부권과 에스컬레이션으로 이루어진 거버넌스 센터를 유니버설 비즈니스 폼 엔진, WASM 플러그인, 그리고 페이지, 내비게이터, Collection으로 구성된 협업 공간인 Flow와 결합합니다.
 
-Sylvode는 백엔드에 **Rust**(Axum + SeaORM), 프론트엔드에 **SvelteKit**, 데이터베이스로 **PostgreSQL**을 사용합니다. REST API와 세 가지 전송 프로토콜에 걸쳐 34개의 도구를 갖춘 내장 MCP 서버를 제공하며, Claude, Codex 등 MCP 호환 클라이언트를 위한 최고급 도구 제공자가 됩니다.
+백엔드는 **Rust**(Axum + SeaORM), 프론트엔드는 **SvelteKit**으로 작성되었으며, 데이터는 **PostgreSQL**에 저장됩니다. Sylvode는 `/api/v1` 아래의 REST API와, 세 가지 전송 방식(HTTP, stdio, SSE)으로 140개 도구를 제공하는 내장 MCP 서버를 노출하므로 Claude, Codex, Cursor 같은 AI 어시스턴트가 Sylvode 안에서 직접 작업할 수 있습니다.
 
 ## Sylvode를 선택하는 이유
 
-대부분의 프로젝트 관리 도구는 커스터마이징이 제한된 클로즈드 소스 SaaS 플랫폼이거나 거버넌스 기능이 없는 오픈소스 대안입니다. Sylvode는 다른 접근 방식을 취합니다:
-
-- **자체 호스팅 및 감사 가능.** 프로젝트 데이터는 인프라에 남습니다. 모든 기능, 모든 결정 기록, 모든 감사 로그가 제어됩니다.
-- **내장 거버넌스.** 제안, 투표, 신뢰 점수, 거부권, 에스컬레이션은 부가적인 기능이 아닌 완전한 API 지원을 갖춘 핵심 모듈입니다.
-- **AI 네이티브.** 내장 MCP 서버가 Sylvode를 AI 에이전트를 위한 도구 제공자로 전환합니다. 봇 토큰, AI 작업 할당, 웹훅 콜백이 완전 자동화 워크플로우를 가능하게 합니다.
-- **Rust 성능.** 백엔드는 최소한의 리소스 사용으로 수천 개의 동시 요청을 처리합니다. PostgreSQL 전문 검색이 모든 엔티티에 걸쳐 즉각적인 조회를 제공합니다.
+- **자체 호스팅 및 감사 가능.** 프로젝트 데이터는 여러분의 인프라에 머무르며, 거버넌스 작업은 감사 로그에 기록됩니다.
+- **거버넌스 내장.** 제안, 투표 규칙, 결정 기록, 신뢰 점수, 거부권, 에스컬레이션, 이의 신청, 영향 검토가 REST 엔드포인트를 갖춘 핵심 모듈입니다.
+- **AI 네이티브.** 워크스페이스 봇 토큰, AI 참여자, AI 작업 디스패치, MCP 서버를 통해 에이전트가 사람과 같은 데이터를 읽고 쓸 수 있으며, 모든 봇 호출은 호출한 봇에 귀속됩니다.
+- **하나의 설정 파일.** `api`, `worker`, `mcp-server` 바이너리는 모든 설정을 TOML 파일에서 읽으며 환경 변수는 읽지 않습니다.
 
 ## 주요 기능
 
 | 카테고리 | 기능 |
-|---------|------|
-| **프로젝트 관리** | 워크스페이스, 프로젝트, 이슈, 칸반 보드, 스프린트, 레이블, 댓글, 파일 첨부, 활동 피드, 알림, 전문 검색 |
-| **거버넌스 센터** | 제안, 쿼럼이 있는 투표, 결정 기록, 거부권 및 에스컬레이션, 이력 및 이의 신청이 있는 신뢰 점수, 제안 템플릿, 영향 검토, 감사 로그 |
-| **AI 통합** | 봇 토큰(`opr_` 접두사), AI 에이전트 등록, 진행 추적이 있는 AI 작업 할당, 제안에 대한 AI 검토, MCP 서버(34개 도구, 3개 전송), 웹훅 콜백 |
-| **인증** | JWT(액세스 + 갱신 토큰), 봇 토큰 인증, 역할 기반 접근(admin/user), 워크스페이스 범위 권한(owner/admin/member) |
-| **배포** | Docker Compose, Podman, Caddy/Nginx 리버스 프록시, PostgreSQL 15+ |
+|----------|----------|
+| **프로젝트 관리** | 워크스페이스, 프로젝트, 이슈(작업 항목), 칸반 보드, 스프린트, 레이블, 댓글, 파일 업로드, 활동 피드, 알림, 검색 |
+| **거버넌스** | 제안, 투표 규칙, 결정 기록, 거부권 및 에스컬레이션, 신뢰 점수 및 이의 신청, 제안 템플릿, 영향 검토, 감사 로그 |
+| **비즈니스 데이터** | 레코드, 뷰, 권한, 가져오기/내보내기, 첨부 파일을 갖춘 유니버설 폼, 프로젝트 유형과 시나리오 템플릿, WASM 플러그인 |
+| **Flow** | 레코드를 담는 협업 페이지, 내비게이터, Collection. 워크스페이스별로 활성화 |
+| **AI 통합** | 워크스페이스 봇 토큰(`opr_` 접두사), AI 참여자, AI 작업, MCP 서버(140개 도구, 3가지 전송 방식), HMAC 서명 웹훅 |
+| **인증** | JWT 액세스 토큰 및 리프레시 토큰, 봇 토큰, 시스템 역할(`admin`, `user`), 워크스페이스 역할(`owner`, `admin`, `member`) |
+| **배포** | Docker Compose 또는 Podman, PostgreSQL 16, 프론트엔드 앞단의 임의의 리버스 프록시 |
 
 ## 아키텍처
 
 ```mermaid
 graph TB
-    subgraph Client["클라이언트"]
-        BROWSER["브라우저<br/>SvelteKit Frontend"]
-        AI["AI 어시스턴트<br/>Claude / Codex / Cursor"]
-        CLI["CLI / 스크립트<br/>curl / 커스텀 도구"]
+    subgraph Client["Clients"]
+        BROWSER["Browser"]
+        AI["AI assistants<br/>Claude / Codex / Cursor"]
+        CLI["sylvode CLI / scripts"]
     end
 
-    subgraph Frontend["프론트엔드 (포트 3000)"]
-        SVELTE["SvelteKit + TailwindCSS<br/>shadcn-svelte"]
+    subgraph Frontend["frontend (published :3000)"]
+        SVELTE["SvelteKit SPA on nginx<br/>proxies /api to the API"]
     end
 
-    subgraph Backend["백엔드 서비스"]
-        API["API 서버 (포트 8080)<br/>Rust · Axum · SeaORM"]
-        MCP["MCP 서버 (포트 8090)<br/>HTTP · stdio · SSE"]
-        WORKER["워커<br/>백그라운드 작업"]
+    subgraph Backend["Backend services"]
+        API["api (published :8081)<br/>Rust · Axum · SeaORM"]
+        MCP["mcp-server (published :8090)<br/>HTTP · stdio · SSE"]
+        WORKER["worker<br/>background pipelines"]
     end
 
-    subgraph Data["데이터 레이어"]
-        PG["PostgreSQL 16<br/>38 테이블 · FTS"]
-        FS["파일 저장소<br/>업로드 디렉토리"]
+    subgraph Data["Data"]
+        PG["PostgreSQL 16"]
+        FS["Upload storage<br/>local directory or S3"]
     end
 
     BROWSER --> SVELTE
@@ -67,63 +67,66 @@ graph TB
     API --> FS
 ```
 
+표시된 포트는 번들 `docker-compose.yml`이 기본적으로 `127.0.0.1`에 공개하는 호스트 포트입니다. `sylvode` CLI는 Flow 명령에서는 API와 직접 통신하고, 워크스페이스 명령에서는 MCP 도구 계층을 거칩니다.
+
 ## 기술 스택
 
-| 레이어 | 기술 |
-|--------|------|
-| **백엔드** | Rust, Axum, SeaORM, PostgreSQL |
-| **프론트엔드** | SvelteKit, TailwindCSS, shadcn-svelte |
-| **MCP** | JSON-RPC 2.0 (HTTP + stdio + SSE) |
-| **인증** | JWT (액세스 + 갱신) + 봇 토큰 (`opr_`) |
-| **배포** | Docker Compose, Podman, Caddy, Nginx |
+| 계층 | 기술 |
+|-------|-----------|
+| **백엔드** | Rust (edition 2024), Axum, SeaORM, PostgreSQL 16 |
+| **프론트엔드** | SvelteKit 2, Svelte 5, Tailwind CSS 4, Bun으로 빌드 |
+| **MCP** | HTTP, stdio, SSE 위의 JSON-RPC 2.0 |
+| **인증** | JWT(액세스 + 리프레시)와 워크스페이스 봇 토큰(`opr_`) |
+| **배포** | Docker Compose 또는 Podman, 프론트엔드 이미지에 포함된 nginx |
 
 ## 빠른 시작
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-서비스 시작 위치:
-- **프론트엔드**: http://localhost:3000
-- **API**: http://localhost:8080
-- **MCP 서버**: http://localhost:8090
+`scripts/start.sh`는 첫 실행 시 설정 파일을 생성하고, 릴리스 바이너리를 빌드한 뒤 `docker compose`로 스택을 시작합니다. 모든 서비스가 응답한다고 보고되면 다음 주소로 공개됩니다:
 
-첫 번째 등록된 사용자가 자동으로 admin이 됩니다.
+- 프론트엔드: `http://localhost:3000`
+- API: `http://localhost:8081`
+- MCP 서버: `http://localhost:8090`
 
-자세한 설정 지침은 [설치 가이드](./getting-started/installation)를 참조하세요.
+웹 UI에는 가입 페이지가 없습니다. 시스템 관리자가 되는 첫 계정은 [빠른 시작](./getting-started/quickstart)에 나온 대로 API로 생성하세요.
+
+모든 배포 방법은 [설치 가이드](./getting-started/installation)를 참조하세요.
 
 ## 문서 섹션
 
 | 섹션 | 설명 |
-|------|------|
-| [설치](./getting-started/installation) | Docker Compose, 소스 빌드, 배포 옵션 |
-| [빠른 시작](./getting-started/quickstart) | 5분 안에 Sylvode 실행 |
-| [OpenPR에서 마이그레이션](./getting-started/migrating-from-openpr) | 바뀐 이름, 호환 기간, 업그레이드 순서 |
-| [워크스페이스 관리](./workspace/) | 워크스페이스, 프로젝트, 멤버 역할 |
+|---------|-------------|
+| [설치](./getting-started/installation) | Docker Compose, Podman, 소스 빌드 |
+| [빠른 시작](./getting-started/quickstart) | 첫 관리자, 워크스페이스, 프로젝트, 이슈 |
+| [OpenPR에서 마이그레이션](./getting-started/migrating-from-openpr) | 바뀐 이름, 호환 기간, 업그레이드 절차 |
+| [워크스페이스 관리](./workspace/) | 워크스페이스, 프로젝트, 멤버, 봇 토큰 |
 | [이슈 및 추적](./issues/) | 이슈, 워크플로우 상태, 스프린트, 레이블 |
 | [거버넌스 센터](./governance/) | 제안, 투표, 결정, 신뢰 점수 |
 | [REST API](./api/) | 인증, 엔드포인트, 응답 형식 |
-| [MCP 서버](./mcp-server/) | 34개 도구와 3개 전송을 통한 AI 통합 |
-| [설정](./configuration/) | 환경 변수 및 설정 |
-| [배포](./deployment/docker) | Docker 및 프로덕션 배포 가이드 |
-| [문제 해결](./troubleshooting/) | 일반적인 문제 및 해결 방법 |
+| [MCP 서버](./mcp-server/) | 전송 방식, 인증, 도구, 리소스 |
+| [CLI](./cli/) | `sylvode` 명령줄 도구 |
+| [설정](./configuration/) | TOML 설정 파일 |
+| [배포](./deployment/docker) | Docker 및 프로덕션 배포 |
+| [문제 해결](./troubleshooting/) | 일반적인 문제와 해결 방법 |
 
 ## 관련 프로젝트
 
-| 리포지토리 | 설명 |
-|-----------|------|
-| [sylvode](https://github.com/openprx/sylvode) | 핵심 플랫폼 (이 프로젝트) |
-| [openpr-webhook](https://github.com/openprx/openpr-webhook) | 외부 통합을 위한 웹훅 수신기 |
-| [prx](https://github.com/openprx/prx) | 내장 Sylvode MCP가 있는 AI 어시스턴트 프레임워크 |
+| 저장소 | 설명 |
+|------------|-------------|
+| [openpr](https://github.com/openprx/openpr) | Sylvode 코어 플랫폼 (이 프로젝트) |
+| [openpr-webhook](https://github.com/openprx/openpr-webhook) | Sylvode 웹훅 전달을 에이전트로 분배하는 수신기 [Sylvode Webhook](/ko/sylvode-webhook/) |
+| [prx](https://github.com/openprx/prx) | AI 어시스턴트 프레임워크 |
 | [prx-memory](https://github.com/openprx/prx-memory) | 코딩 에이전트를 위한 로컬 우선 MCP 메모리 |
 
 ## 프로젝트 정보
 
 - **라이선스:** MIT OR Apache-2.0
-- **언어:** Rust (2024 에디션)
-- **리포지토리:** [github.com/openprx/sylvode](https://github.com/openprx/sylvode)
-- **최소 Rust:** 1.75.0
-- **프론트엔드:** SvelteKit
+- **언어:** Rust (edition 2024)
+- **저장소:** [github.com/openprx/openpr](https://github.com/openprx/openpr)
+- **Rust 툴체인:** `rust-toolchain.toml`에서 1.97.1로 고정
+- **프론트엔드:** SvelteKit, Bun으로 빌드
