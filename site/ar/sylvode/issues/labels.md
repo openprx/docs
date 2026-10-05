@@ -1,27 +1,18 @@
 ---
 title: الوسوم
-description: "تنظيم وتصنيف المهام بوسوم ملونة في Sylvode. يمكن أن تكون الوسوم على مستوى مساحة العمل أو المشروع."
+description: نظّم المهام وصنّفها بوسوم ملوّنة في Sylvode. تنتمي الوسوم إلى مساحة عمل ويمكن استخدامها على مهام جميع مشاريعها.
 ---
 
 # الوسوم
 
-توفر الوسوم طريقة مرنة لتصنيف المهام وتصفيتها. كل وسم له اسم ولون ووصف اختياري.
+تصنّف الوسوم المهام وتساعد على تصفيتها. لكل وسم اسم ولون ووصف اختياري. تنتمي الوسوم إلى **مساحة عمل**: يستطيع كل مشروع في مساحة العمل استخدامها، ويُعيد سرد وسوم مشروع ما وسوم مساحة العمل التي ينتمي إليها.
 
 ## إنشاء الوسوم
 
-### عبر واجهة الويب
-
-1. انتقل إلى مشروعك أو إعدادات مساحة العمل.
-2. انتقل إلى **Labels**.
-3. انقر **New Label**.
-4. أدخل اسماً (مثل "bug" أو "feature" أو "documentation").
-5. اختر لوناً (بتنسيق hex، مثل `#ef4444` للأحمر).
-6. انقر **Create**.
-
-### عبر API
+### عبر الـ API
 
 ```bash
-curl -X POST http://localhost:8080/api/labels \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/labels \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -30,6 +21,8 @@ curl -X POST http://localhost:8080/api/labels \
     "description": "Something is not working"
   }'
 ```
+
+الحقل `name` مطلوب؛ أما `color` و`description` فاختياريان.
 
 ### عبر MCP
 
@@ -46,66 +39,82 @@ curl -X POST http://localhost:8080/api/labels \
 }
 ```
 
-## مخططات الوسوم الشائعة
+## أمثلة على مخططات الوسوم
 
-إليك بعض تنظيمات الوسوم الشائعة:
+هذه مجرد اقتراحات؛ لا يُنشئ Sylvode أي وسوم نيابةً عنك.
 
 ### حسب النوع
 
 | الوسم | اللون | الوصف |
-|-------|-------|-------|
-| `bug` | `#ef4444` (أحمر) | شيء معطوب |
+|-------|-------|-------------|
+| `bug` | `#ef4444` (أحمر) | شيء ما معطّل |
 | `feature` | `#3b82f6` (أزرق) | طلب ميزة جديدة |
 | `enhancement` | `#8b5cf6` (بنفسجي) | تحسين لميزة موجودة |
 | `documentation` | `#06b6d4` (سماوي) | تحديثات التوثيق |
-| `refactor` | `#f59e0b` (كهرماني) | إعادة هيكلة الكود |
+| `refactor` | `#f59e0b` (كهرماني) | إعادة هيكلة الشيفرة |
 
 ### حسب الأولوية
 
 | الوسم | اللون | الوصف |
-|-------|-------|-------|
-| `P0-critical` | `#dc2626` (أحمر) | الإنتاج متوقف |
-| `P1-high` | `#ea580c` (برتقالي) | ميزة رئيسية معطلة |
+|-------|-------|-------------|
+| `P0-critical` | `#dc2626` (أحمر) | بيئة الإنتاج متوقفة |
+| `P1-high` | `#ea580c` (برتقالي) | ميزة رئيسية معطّلة |
 | `P2-medium` | `#eab308` (أصفر) | مشكلة غير حرجة |
-| `P3-low` | `#22c55e` (أخضر) | جيد أن يتوفر |
+| `P3-low` | `#22c55e` (أخضر) | من الجيد توفرها |
 
-## إضافة الوسوم للمهام
+## إضافة الوسوم إلى المهام
 
-### عبر واجهة الويب
-
-افتح مهمة وانقر حقل **Labels** لإضافة أو إزالة الوسوم.
-
-### عبر API
+### عبر الـ API
 
 ```bash
-# Add a label to an issue
-curl -X POST http://localhost:8080/api/issues/<issue_id>/labels \
+# Add one label to an issue
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/<label_id> \
+  -H "Authorization: Bearer <token>"
+
+# Add several labels at once
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/labels/batch \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
-  -d '{"label_id": "<label_uuid>"}'
+  -d '{"label_ids": ["<label_uuid>", "<label_uuid>"]}'
 ```
 
 ### عبر MCP
 
-| الأداة | المعاملات | الوصف |
-|--------|----------|-------|
-| `work_items.add_label` | `work_item_id`, `label_id` | إضافة وسم واحد |
-| `work_items.add_labels` | `work_item_id`, `label_ids` | إضافة وسوم متعددة |
-| `work_items.remove_label` | `work_item_id`, `label_id` | إزالة وسم |
+| الأداة | المعاملات المطلوبة | الوصف |
+|------|---------------------|-------------|
+| `work_items.add_label` | `work_item_id`، `label_id` | إضافة وسم واحد |
+| `work_items.add_labels` | `work_item_id`، `label_ids` | إضافة عدة وسوم |
+| `work_items.remove_label` | `work_item_id`، `label_id` | إزالة وسم |
 | `work_items.list_labels` | `work_item_id` | سرد وسوم مهمة |
+
+## نقاط نهاية الوسوم
+
+| الطريقة | نقطة النهاية | الوصف |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/labels` | إنشاء وسم |
+| GET | `/api/v1/workspaces/{workspace_id}/labels` | سرد وسوم مساحة العمل |
+| GET | `/api/v1/projects/{project_id}/labels` | سرد الوسوم المتاحة لمشروع |
+| PUT | `/api/v1/labels/{id}` | تحديث وسم |
+| DELETE | `/api/v1/labels/{id}` | حذف وسم |
+| GET | `/api/v1/issues/{issue_id}/labels` | سرد وسوم مهمة |
+| POST | `/api/v1/issues/{issue_id}/labels/{label_id}` | إضافة وسم إلى مهمة |
+| POST | `/api/v1/issues/{issue_id}/labels/batch` | إضافة عدة وسوم (`label_ids`) |
+| DELETE | `/api/v1/issues/{issue_id}/labels/{label_id}` | إزالة وسم من مهمة |
 
 ## أدوات MCP لإدارة الوسوم
 
-| الأداة | المعاملات | الوصف |
-|--------|----------|-------|
-| `labels.list` | -- | سرد جميع وسوم مساحة العمل |
-| `labels.list_by_project` | `project_id` | سرد وسوم مشروع |
-| `labels.create` | `name`, `color` | إنشاء وسم |
+| الأداة | المعاملات المطلوبة | الوصف |
+|------|---------------------|-------------|
+| `labels.list` | -- | سرد وسوم مساحة العمل |
+| `labels.list_by_project` | `project_id` | سرد الوسوم المتاحة لمشروع |
+| `labels.create` | `name` | إنشاء وسم؛ `color` اختياري |
 | `labels.update` | `label_id` | تحديث الاسم أو اللون أو الوصف |
 | `labels.delete` | `label_id` | حذف وسم |
 
+توفر أداة CLI الأمر `sylvode labels list [--project <PROJECT>]`.
+
 ## الخطوات التالية
 
-- [نظرة عامة على المهام](./index) -- مرجع حقول المهام الكاملة
-- [حالات سير العمل](./workflow) -- إدارة دورة حياة المهمة
-- [تخطيط السبرينت](./sprints) -- تنظيم المهام الموسومة في سبرينت
+- [نظرة عامة على المهام](./index) -- حقول المهمة
+- [حالات سير العمل](./workflow) -- دورة حياة المهمة
+- [تخطيط السبرينت](./sprints) -- تنظيم المهام الموسومة في سبرينتات

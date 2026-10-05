@@ -1,63 +1,62 @@
 ---
-title: نشر الإنتاج
-description: "نشر Sylvode في الإنتاج مع وكيل عكسي Caddy وHTTPS التلقائي وتصليب PostgreSQL وأفضل ممارسات الأمان."
+title: النشر في بيئة الإنتاج
+description: انشر Sylvode في بيئة الإنتاج خلف وكيل عكسي مع HTTPS، وبأسرار حقيقية في ملفات الإعدادات، ونسخ احتياطية لـ PostgreSQL، وقائمة تحقق أمنية.
 ---
 
-# نشر الإنتاج
+# النشر في بيئة الإنتاج
 
-يغطي هذا الدليل نشر Sylvode في بيئة إنتاج مع HTTPS ووكيل عكسي وتصليب قاعدة البيانات وأفضل ممارسات الأمان.
+يغطي هذا الدليل تشغيل مكدس compose المرفق في بيئة الإنتاج مع HTTPS ووكيل عكسي وأسرار حقيقية ونسخ احتياطية.
 
 ## البنية المعمارية
 
 ```mermaid
 graph LR
-    INTERNET["Internet<br/>:443"] --> CADDY["Caddy<br/>Auto HTTPS"]
-    CADDY --> FE["Frontend<br/>Nginx :3000"]
-    FE --> API["API :8080"]
-    FE --> MCP["MCP :8090"]
-    API --> PG["PostgreSQL :5432"]
-    WORKER["Worker"] --> PG
+    INTERNET["Internet<br/>:443"] --> PROXY["Reverse proxy<br/>(Caddy or nginx), TLS"]
+    PROXY --> FE["frontend<br/>127.0.0.1:3000"]
+    FE -->|"/api"| API["api<br/>container :8080"]
+    PROXY -.->|"optional"| MCP["mcp-server<br/>127.0.0.1:8090"]
+    MCP --> API
+    API --> PG["postgres"]
+    WORKER["worker"] --> PG
 ```
 
-## المتطلبات الأولية
+يقدّم nginx الخاص بالواجهة الأمامية واجهة الويب ويمرّر `/api` إلى الـ API، لذا يخدم اسم مضيف عام واحد أمام المنفذ `3000` كليهما. ينشر مكدس compose منافذه على `127.0.0.1` افتراضيًا، مما يبقيها قابلة للوصول فقط عبر الوكيل العكسي على المضيف نفسه.
 
-- خادم بـ 2 نواة CPU على الأقل و2 GB ذاكرة
-- نطاق يشير إلى عنوان IP خادمك
-- Docker وDocker Compose (أو Podman)
+## المتطلبات المسبقة
 
-## الخطوة الأولى: إعداد البيئة
+- مضيف مع Docker والإضافة `docker compose` (أو Podman)، وسلسلة أدوات Rust، وPython 3.11+، كما هو مذكور في [التثبيت](../getting-started/installation#prerequisites)
+- اسم نطاق يشير إلى المضيف
 
-أنشئ ملف `.env` للإنتاج:
+## الخطوة 1: إنشاء الإعدادات ومراجعتها
 
 ```bash
-# Database (use strong passwords)
-DATABASE_URL=postgres://openpr:STRONG_PASSWORD_HERE@postgres:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=STRONG_PASSWORD_HERE
-
-# JWT (generate a random secret)
-JWT_SECRET=$(openssl rand -hex 32)
-JWT_ACCESS_TTL_SECONDS=86400
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Logging
-RUST_LOG=info
+git clone https://github.com/openprx/openpr.git /opt/sylvode
+cd /opt/sylvode
+bash scripts/start.sh --check-config
 ```
+
+يكتب هذا `.env` و`config/sylvode.compose.toml` و`config/sylvode.compose.mcp.toml` بقيم تمهيد عشوائية ويتحقق منها، دون تشغيل أي شيء. قبل الإطلاق:
+
+- راجع `config/sylvode.compose.toml`: القيمة `[auth] jwt_secret` قيمة عشوائية من 64 حرفًا ست عشريًا؛ استبدلها إذا كنت تحتاج إلى قيمة محددة (`openssl rand -hex 32`). يؤدي تدويرها لاحقًا إلى إبطال كل رمز صادر.
+- يجب أن تبقى `POSTGRES_PASSWORD` في `.env` وكلمة المرور داخل `database.url` متطابقتين؛ ويرفض `scripts/start.sh` المتابعة عندما تختلفان. لا تطبّق صورة PostgreSQL كلمة المرور إلا عند تهيئة وحدة تخزين فارغة.
+- يحتوي `config/sylvode.compose.mcp.toml` على قيم نائبة لـ `bot_token` و`workspace_id` لا تفعل سوى اجتياز التحقق. استبدل `workspace_id` بمعرّف UUID لمساحة عملك بمجرد وجودها؛ يقدّم بروتوكول النقل HTTP كل طلب باسم رمز البوت الخاص بالمستدعي نفسه، لذا لا يُستخدم `bot_token` هناك.
+- عيّن `[logging] format = "json"` (القيمة الافتراضية المُنشأة) لأدوات شحن السجلات.
 
 ::: danger الأسرار
-لا تُودِع ملفات `.env` في التحكم بالإصدار. استخدم `chmod 600 .env` لتقييد أذونات الملف.
+تحتوي الملفات المُنشأة على أسرار ولا تُودَع في المستودع. وضعها `644` حتى تتمكن الحاويات من قراءتها؛ لذا قيّد دليل النشر بدلًا من ذلك (مثل `chmod 750 /opt/sylvode`).
 :::
 
-## الخطوة الثانية: إعداد Caddy
-
-ثبِّت Caddy على النظام المضيف:
+## الخطوة 2: تشغيل المكدس
 
 ```bash
-sudo apt install -y caddy
+bash scripts/start.sh
 ```
 
-هيِّئ Caddyfile:
+يبني السكربت الملفات التنفيذية، ويشغّل الخدمات، وينتظر حتى يستجيب الـ API وخادم MCP والواجهة الأمامية على `127.0.0.1`.
+
+## الخطوة 3: إعداد الوكيل العكسي
+
+باستخدام Caddy على المضيف:
 
 ```
 # /etc/caddy/Caddyfile
@@ -66,138 +65,104 @@ your-domain.example.com {
 }
 ```
 
-يحصل Caddy تلقائياً على شهادات Let's Encrypt TLS ويجددها.
+يحصل Caddy على شهادات TLS ويجددها تلقائيًا. مع nginx، مرّر اسم المضيف إلى `127.0.0.1:3000` واحصل على الشهادات بأداتك المعتادة.
 
-ابدأ Caddy:
+## الخطوة 4: إنشاء المدير
 
-```bash
-sudo systemctl enable --now caddy
-```
-
-::: tip بديل: Nginx
-إذا كنت تفضل Nginx، هيِّئه مع توجيه الوكيل إلى المنفذ 3000 واستخدم certbot لشهادات TLS.
-:::
-
-## الخطوة الثالثة: النشر بـ Docker Compose
+يُنشأ الحساب الأول عبر `POST /api/v1/auth/register` ما دام لا يوجد أي مستخدم؛ ويصبح مدير النظام. افعل ذلك مباشرة بعد التشغيل الأول، قبل مشاركة عنوان URL:
 
 ```bash
-cd /opt/sylvode
-docker-compose up -d
+curl -X POST https://your-domain.example.com/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "name": "Admin", "password": "<a strong password>"}'
 ```
 
-تحقق من سلامة جميع الخدمات:
+بعد ذلك، يتطلب التسجيل رمز مدير.
 
-```bash
-docker-compose ps
-curl -k https://your-domain.example.com/health
-```
+## كشف خادم MCP
 
-## الخطوة الرابعة: إنشاء حساب المسؤول
+يُنشر خادم MCP على `127.0.0.1:8090`. إذا احتاج إليه عملاء ذكاء اصطناعي بعيدون، فضعه خلف الوكيل العكسي على اسم مضيف أو مسار خاص به. يجب أن يحمل كل طلب باستثناء `/health` رمز `Authorization: Bearer opr_...` الخاص بالمستدعي نفسه، ولا يحمل الخادم أي هوية خاصة به، لذا لا يصل المستدعي غير المصادَق إلى أي شيء سوى `/health`.
 
-افتح `https://your-domain.example.com` في متصفحك وسجِّل حساب المسؤول.
+بالنسبة لـ SSE عبر وكيل، عطّل التخزين المؤقت للاستجابة على `/sse`، مثلًا باستخدام `flush_interval -1` في Caddy.
 
-::: warning أول مستخدم
-أول مستخدم يسجل يصبح مسؤولاً. سجِّل حساب المسؤول قبل مشاركة URL.
-:::
-
-## قائمة فحص الأمان
+## قائمة التحقق الأمنية
 
 ### المصادقة
 
-- [ ] تغيير `JWT_SECRET` إلى قيمة عشوائية 32+ حرفاً
-- [ ] ضبط قيم TTL مناسبة للرمز (أقصر للوصول، أطول للتحديث)
-- [ ] إنشاء حساب المسؤول فور النشر
+- [ ] `auth.jwt_secret` قيمة عشوائية من 16 حرفًا على الأقل (يوصى بـ 64 حرفًا ست عشريًا)
+- [ ] مدد صلاحية الرموز (`access_ttl_seconds`، `refresh_ttl_seconds`) تلائم سياستك
+- [ ] أُنشئ حساب المدير الأول فور النشر
+- [ ] لرموز البوت أضيق الأذونات الممكنة (`read`، `write`، `admin`) وسطح النقل الصحيح
 
 ### قاعدة البيانات
 
-- [ ] استخدام كلمة مرور قوية لـ PostgreSQL
-- [ ] عدم كشف منفذ PostgreSQL (5432) للإنترنت
-- [ ] تفعيل SSL في PostgreSQL للاتصالات (إذا كانت قاعدة البيانات بعيدة)
-- [ ] إعداد نسخ احتياطية منتظمة لقاعدة البيانات
+- [ ] `POSTGRES_PASSWORD` قوية، ومطابقة لكلمة المرور في `database.url`
+- [ ] PostgreSQL غير منشور (يكتفي ملف compose بـ `expose` له على شبكة compose)
+- [ ] نسخ احتياطية منتظمة (أدناه)
 
 ### الشبكة
 
-- [ ] استخدام Caddy أو Nginx مع HTTPS (TLS 1.3)
-- [ ] كشف المنافذ 443 (HTTPS) و8090 اختياريًا (MCP) للإنترنت فقط
-- [ ] استخدام جدار حماية (ufw، iptables) لتقييد الوصول
-- [ ] النظر في تقييد وصول خادم MCP لنطاقات IP معروفة
+- [ ] HTTPS عبر الوكيل العكسي
+- [ ] إبقاء `SYLVODE_BIND_HOST` على `127.0.0.1` ما لم يكن هناك شيء خارج المضيف يجب أن يصل إلى المنافذ مباشرة
+- [ ] جدار حماية لا يسمح إلا بمنافذ الوكيل
+- [ ] لا يسرد `[outbound] allowed_hosts` إلا مستقبِلات webhook الداخلية التي تحتاج إليها، ويبقى `allow_private` على `false`
 
 ### التطبيق
 
-- [ ] ضبط `RUST_LOG=info` (وليس debug أو trace في الإنتاج)
-- [ ] مراقبة استخدام القرص لدليل الرفع
-- [ ] إعداد تدوير السجلات لسجلات الحاوية
+- [ ] `[logging] filter` دون توجيهات `debug` أو `trace` في بيئة الإنتاج
+- [ ] مراقبة استخدام القرص لـ `./uploads`، أو `[storage] backend = "s3"`
+- [ ] تهيئة تدوير سجلات الحاويات
 
-## نسخ احتياطي لقاعدة البيانات
+## النسخ الاحتياطي لقاعدة البيانات
 
-إعداد نسخ احتياطية تلقائية لـ PostgreSQL:
-
-```bash
-#!/bin/bash
-# /opt/sylvode/backup.sh
-BACKUP_DIR="/opt/sylvode/backups"
-DATE=$(date +%Y%m%d_%H%M%S)
-mkdir -p "$BACKUP_DIR"
-
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
-
-# Keep only last 30 days
-find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
-```
-
-إضافة إلى cron:
+يكتب `scripts/backup-db.sh` ناتج `pg_dump` مضغوطًا بـ gzip لقاعدة البيانات `openpr` إلى `backups/openpr_backup_<timestamp>.sql.gz` ويحتفظ بآخر 7 نسخ احتياطية:
 
 ```bash
-# Daily backup at 2 AM
-0 2 * * * /opt/sylvode/backup.sh
+bash scripts/backup-db.sh
 ```
+
+شغّله من cron، مثلًا يوميًا في الساعة 2 صباحًا:
+
+```bash
+0 2 * * * cd /opt/sylvode && bash scripts/backup-db.sh
+```
+
+يستعيد `scripts/restore-db.sh` نسخة احتياطية: فهو يحذف قاعدة البيانات `openpr` ويعيد إنشاءها، لذا أعد تشغيل `api` و`worker` و`mcp-server` بعد ذلك.
 
 ## المراقبة
 
-### فحوصات الصحة
-
-مراقبة نقاط نهاية صحة الخدمات:
-
 ```bash
-# API
-curl -f http://localhost:8080/health
+# API liveness and readiness (readiness pings the database)
+curl -f http://127.0.0.1:8081/health
+curl -f http://127.0.0.1:8081/ready
 
-# MCP Server
-curl -f http://localhost:8090/health
-```
+# MCP server
+curl -f http://127.0.0.1:8090/health
 
-### مراقبة السجلات
-
-```bash
-# Follow all logs
-docker-compose logs -f
-
-# Follow specific service
-docker-compose logs -f api --tail=100
+# Logs
+docker compose logs -f
+docker compose logs -f api --tail=100
 ```
 
 ## اعتبارات التوسع
 
-- **خادم API**: يمكن تشغيل نسخ متعددة خلف موازن حمل. جميع الحالات تتصل بنفس قاعدة بيانات PostgreSQL.
-- **العامل**: شغِّل حالة واحدة لتجنب معالجة المهام المكررة.
-- **خادم MCP**: يمكن تشغيل نسخ متعددة. كل حالة عديمة الحالة.
-- **PostgreSQL**: للتوافر العالي، فكِّر في تكرار PostgreSQL أو خدمة قاعدة بيانات مُدارة.
+- **الـ Worker**: تختار خطوط المعالجة المدعومة بالطوابير الصفوف باستخدام `SELECT ... FOR UPDATE SKIP LOCKED`، ويأخذ حسم الحوكمة قفلًا استشاريًا (advisory lock) في قاعدة البيانات، لذا يمكن لعدة نسخ من الـ worker مشاركة قاعدة بيانات واحدة.
+- **خادم MCP**: لا يحتفظ بأي اتصال بقاعدة البيانات ولا بأي هوية خاصة به؛ ويُمرَّر كل استدعاء إلى الـ API.
+- **PostgreSQL**: للتوافرية العالية، استخدم النسخ المتماثل في PostgreSQL أو قاعدة بيانات مُدارة، ووجّه `database.url` إليها.
 
 ## التحديث
 
-لتحديث Sylvode:
-
 ```bash
 cd /opt/sylvode
-git pull origin main
-docker-compose down
-docker-compose up -d --build
+bash scripts/backup-db.sh
+git pull
+bash scripts/start.sh
 ```
 
-تُطبَّق ترحيلات قاعدة البيانات تلقائياً عند بدء تشغيل خادم API.
+يحتفظ `scripts/start.sh` بملفات الإعدادات الحالية، ويعيد بناء الملفات التنفيذية، ويعيد إنشاء الحاويات. يطبّق الـ API الترحيلات الجديدة عند بدء تشغيله. عند الترقية من إصدار يحمل اسم OpenPR، اقرأ [الترحيل من OpenPR](../getting-started/migrating-from-openpr) أولًا.
 
 ## الخطوات التالية
 
-- [نشر Docker](./docker) -- مرجع Docker Compose
-- [الإعداد](../configuration/) -- مرجع متغيرات البيئة
-- [استكشاف الأخطاء](../troubleshooting/) -- مشكلات الإنتاج الشائعة
+- [النشر عبر Docker](./docker) -- مكدس compose بالتفصيل
+- [الإعدادات](../configuration/) -- كل مفتاح من مفاتيح الإعدادات
+- [استكشاف الأخطاء وإصلاحها](../troubleshooting/) -- المشكلات الشائعة

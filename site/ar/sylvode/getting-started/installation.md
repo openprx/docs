@@ -1,208 +1,184 @@
 ---
 title: التثبيت
-description: "تثبيت Sylvode باستخدام Docker Compose أو Podman أو البناء من المصدر بـ Rust وNode.js."
+description: ثبّت Sylvode باستخدام Docker Compose (scripts/start.sh)، أو باستخدام Podman، أو ببناء ملفات Rust التنفيذية والواجهة الأمامية SvelteKit من المصدر.
 ---
 
 # التثبيت
 
-يدعم Sylvode ثلاث طرق للتثبيت. Docker Compose هو أسرع طريقة للحصول على نسخة عاملة بالكامل.
+يمكن تثبيت Sylvode باستخدام Docker Compose عبر `scripts/start.sh`، أو باستخدام Podman، أو من المصدر. مسار compose هو أسرع طريق للحصول على نسخة كاملة.
 
-::: tip موصى به
-**Docker Compose** يشغّل جميع الخدمات (API، الواجهة الأمامية، العامل، خادم MCP، PostgreSQL) بأمر واحد. لا حاجة لسلسلة أدوات Rust أو Node.js.
+::: tip الطريقة الموصى بها
+يُنشئ `scripts/start.sh` الإعدادات، ويبني الملفات التنفيذية بنمط release، ويشغّل جميع الخدمات (PostgreSQL والـ API والـ worker وخادم MCP والواجهة الأمامية) باستخدام `docker compose`.
 :::
 
-## المتطلبات الأولية
+## المتطلبات المسبقة {#prerequisites}
 
-| المتطلب | الحد الأدنى | ملاحظات |
-|---------|------------|---------|
-| Docker | 20.10+ | أو Podman 3.0+ مع podman-compose |
-| Docker Compose | 2.0+ | مضمّن مع Docker Desktop |
-| Rust (بناء من المصدر) | 1.75.0 | غير مطلوب لتثبيت Docker |
-| Node.js (بناء من المصدر) | 20+ | لبناء واجهة SvelteKit الأمامية |
-| PostgreSQL (بناء من المصدر) | 15+ | طريقة Docker تتضمن PostgreSQL |
-| مساحة القرص | 500 MB | الصور + قاعدة البيانات |
-| ذاكرة الوصول العشوائي | 1 GB | 2 GB+ موصى به للإنتاج |
+| المتطلب | مطلوب من أجل | ملاحظات |
+|-------------|------------|-------|
+| Docker مع الإضافة `docker compose`، أو Podman | التثبيت عبر compose | يستدعي `scripts/start.sh` الأمر `docker compose` |
+| سلسلة أدوات Rust | التثبيت عبر compose والبناء من المصدر | يشغّل `scripts/start.sh` الأمر `cargo build --workspace --release` على المضيف، وينسخ `Dockerfile.prebuilt` تلك الملفات التنفيذية إلى الصور. يثبّت `rust-toolchain.toml` إصدار Rust 1.97.1 |
+| Python 3 مع `tomllib` (3.11+) | التثبيت عبر compose | يتحقق `scripts/start.sh` به من صحة الملفات المُنشأة |
+| `curl` | التثبيت عبر compose | يُستخدم لانتظار استجابة الخدمات |
+| Bun | بناء الواجهة الأمامية من المصدر | تُبنى صورة الواجهة الأمامية في compose باستخدام Bun داخل الحاوية |
+| PostgreSQL 16 | البناء من المصدر | يشغّل مكدس compose الصورة `postgres:16` |
 
-## الطريقة الأولى: Docker Compose (موصى به)
+## الطريقة 1: Docker Compose (موصى بها) {#method-1-docker-compose-recommended}
 
-استنسخ المستودع وابدأ جميع الخدمات:
-
-```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
-```
-
-يبدأ هذا خمس خدمات:
-
-| الخدمة | الحاوية | المنفذ | الوصف |
-|--------|--------|-------|-------|
-| PostgreSQL | `openpr-postgres` | 5432 | قاعدة البيانات مع الترحيل التلقائي |
-| API | `openpr-api` | 8081 (خريطة إلى 8080) | خادم REST API |
-| Worker | `openpr-worker` | -- | معالج مهام الخلفية |
-| خادم MCP | `openpr-mcp-server` | 8090 | خادم أدوات MCP |
-| الواجهة الأمامية | `openpr-frontend` | 3000 | واجهة SvelteKit |
-
-تحقق من تشغيل جميع الخدمات:
+استنسخ المستودع وشغّل سكربت البدء:
 
 ```bash
-docker-compose ps
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-::: warning أول مستخدم
-أول مستخدم يسجل يصبح **مسؤولاً** تلقائياً. تأكد من تسجيل حساب المسؤول قبل مشاركة URL مع الآخرين.
+في التشغيل الأول، يقوم السكربت بما يلي:
+
+1. يُنشئ `.env` من `.env.example` مع قيمة عشوائية لـ `POSTGRES_PASSWORD`. لا يقرأ هذا الملف سوى `docker compose` وصورة PostgreSQL.
+2. يُنشئ `config/sylvode.compose.toml` (يقرؤه الـ API والـ worker) و`config/sylvode.compose.mcp.toml` (يقرؤه خادم MCP) مع أسرار تمهيد محلية عشوائية، دون طباعتها.
+3. يتحقق من صحة الملفين ومن `.env`.
+4. يبني الملفات التنفيذية بنمط release ويشغّل `docker compose up -d --build`.
+5. ينتظر حتى يستجيب الـ API وخادم MCP والواجهة الأمامية، ثم يطبع عناوين URL الخاصة بها.
+
+تحتوي الملفات المُنشأة على أسرار حقيقية: استبدل قيم التمهيد قبل الاستخدام في بيئة الإنتاج ولا تودعها أبدًا في المستودع.
+
+يعرّف ملف compose الخدمات التالية:
+
+| الخدمة | المنفذ المنشور | الوصف |
+|---------|----------------|-------------|
+| `postgres` | لا يوجد (شبكة compose فقط) | PostgreSQL 16؛ قاعدة البيانات والدور `openpr` |
+| `api` | `8081` (منفذ الحاوية `8080`) | REST API |
+| `worker` | لا يوجد | خطوط المعالجة في الخلفية |
+| `mcp-server` | `8090` | خادم MCP، بروتوكول نقل HTTP |
+| `frontend` | `3000` (منفذ الحاوية `80`) | واجهة الويب على nginx؛ تمرّر `/api` إلى الـ API |
+| `webhook` | `9090`، فقط مع الملف الشخصي `connectors` | مستقبِل [Sylvode Webhook](/ar/sylvode-webhook/) اختياري |
+
+تُنشر المنافذ على `127.0.0.1` ما لم يحدد `SYLVODE_BIND_HOST` غير ذلك؛ راجع [الإعدادات](../configuration/#docker-compose-variables) لمتغيرات compose.
+
+تحقق من الخدمات:
+
+```bash
+docker compose ps
+```
+
+يقبل السكربت أيضًا أحد الخيارات التالية:
+
+| الخيار | التأثير |
+|--------|--------|
+| `--check-config` | يُنشئ الملفات الناقصة، ويتحقق من ملفات الإعدادات ومن `.env`، ثم يخرج دون تشغيل أي شيء |
+| `--pull` | يشغّل `docker compose pull` قبل البناء |
+| `--no-build` | يتخطى `cargo build` ويستخدم الملفات التنفيذية الموجودة مسبقًا في `target/release` (`api` و`worker` و`mcp-server`) |
+
+::: warning الحساب الأول
+لا تحتوي واجهة الويب على صفحة تسجيل. يُنشأ الحساب الأول عبر `POST /api/v1/auth/register` ما دامت قاعدة البيانات خالية من المستخدمين، ويصبح مدير النظام. افعل ذلك قبل أن يصبح الـ API متاحًا للآخرين؛ راجع [البدء السريع](./quickstart).
 :::
 
-### متغيرات البيئة
+## الطريقة 2: Podman
 
-حرِّر `.env` لتخصيص نشرك:
-
-```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (change in production!)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
-```
-
-::: danger أمان
-غيِّر دائماً `JWT_SECRET` وكلمات مرور قاعدة البيانات قبل النشر للإنتاج. استخدم قيماً قوية وعشوائية.
-:::
-
-## الطريقة الثانية: Podman
-
-يعمل Sylvode مع Podman كبديل لـ Docker. الفرق الرئيسي هو أن Podman يتطلب `--network=host` للبناء بسبب تحليل DNS:
+يشغّل `scripts/start.sh` الأمر `docker compose`، لذا وفّر على مضيف Podman أمر `docker` يقود Podman (مثل حزمة التوافق `podman-docker`) مع مزوّد compose. مع podman-compose، يؤدي تعيين `SYLVODE_COMPOSE_STAGED=1` إلى أن يبني السكربت مرة واحدة ثم يشغّل الخدمات واحدة تلو الأخرى وفق ترتيب الاعتماديات:
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-
-# Build images with network access
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
-
-# Start services
-sudo podman-compose up -d
+SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ```
 
-::: tip DNS في Podman
-تستخدم حاوية Nginx للواجهة الأمامية `10.89.0.1` كمحلل DNS (شبكة Podman الافتراضية)، وليس `127.0.0.11` (افتراضي Docker). هذا مُهيَّأ بالفعل في إعداد Nginx المضمّن.
+::: tip DNS داخل حاوية الواجهة الأمامية
+يحلّ nginx الخاص بالواجهة الأمامية اسم الخدمة `api` وقت الطلب. يُكتب المحلّل (resolver) الخاص به عند بدء الحاوية من ملف `/etc/resolv.conf` الخاص بالحاوية نفسها، لذا يعمل على شبكات Docker وPodman دون تعديل الصورة.
 :::
 
-## الطريقة الثالثة: البناء من المصدر
+في Podman بدون صلاحيات الجذر (rootless)، يحذّر `scripts/start.sh` عندما لا يكون `./uploads` مملوكًا للمعرّف uid 1000 داخل الحاوية، ويطبع أمر `podman unshare chown` الذي يصلح ذلك.
+
+## الطريقة 3: البناء من المصدر
 
 ### الخلفية
 
 ```bash
-# Prerequisites: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-
-# Configure
-cp .env.example .env
-# Edit .env with your PostgreSQL connection string
-
-# Build all binaries
-cargo build --release -p api -p worker -p mcp-server
+git clone https://github.com/openprx/openpr.git
+cd openpr
+cargo build --workspace --release
 ```
 
-توجد الملفات الثنائية في:
-- `target/release/api` -- خادم REST API
-- `target/release/worker` -- عامل الخلفية
-- `target/release/mcp-server` -- خادم أدوات MCP
+توضع الملفات التنفيذية في `target/release/`:
+
+- `api` -- خادم REST API
+- `worker` -- عامل الخلفية
+- `mcp-server` -- خادم MCP (واسم CLI القديم)
+- `sylvode` -- أداة سطر الأوامر
+- `list-tools` -- يطبع سجل أدوات MCP
+
+### قاعدة البيانات
+
+يشغّل `scripts/dev-up.sh` خدمة PostgreSQL الخاصة بـ compose فقط وينشرها على `127.0.0.1:5432`. يمكنك أيضًا استخدام PostgreSQL 16 الخاص بك مع قاعدة بيانات ودور باسم `openpr`.
+
+تُضمَّن ملفات SQL الموجودة في `migrations/` داخل الملف التنفيذي للـ API، ويطبّق الـ API أي ملفات ناقصة منها بالترتيب عند بدء تشغيله. لا حاجة إلى أي خطوة ترحيل يدوية.
+
+### الإعدادات
+
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+عيّن على الأقل `database.url` و`auth.jwt_secret` للـ API والـ worker، والقسم `[mcp]` لخادم MCP. التشغيل على المضيف يصل إلى PostgreSQL عبر المنفذ المنشور، لذا يجب أن يشير `database.url` إلى `localhost` وليس إلى اسم مضيف compose `postgres`. راجع [مرجع الإعدادات](../configuration/).
 
 ### الواجهة الأمامية
 
 ```bash
 cd frontend
-npm install    # or: bun install
-npm run build  # or: bun run build
+bun install
+bun run build
 ```
 
-مخرجات البناء في `frontend/build/`. قدِّمها بـ Nginx أو أي خادم ملفات ثابت.
+ناتج البناء تطبيق ثابت أحادي الصفحة في `frontend/build/`. قدّمه بخادم ويب يمرّر أيضًا `/api` إلى الـ API، كما يفعل الملف المرفق `frontend/nginx.conf`.
 
-### إعداد قاعدة البيانات
-
-أنشئ قاعدة البيانات وشغِّل الترحيلات:
+### تشغيل الخدمات
 
 ```bash
-# Create database
-createdb -U postgres openpr
+# Terminal 1: API server (listens on server.bind_addr, default 0.0.0.0:8081)
+./target/release/api --config config/sylvode.toml
 
-# Migrations run automatically on first API start
-# Or apply manually:
-psql -U openpr -d openpr -f migrations/0001_initial.sql
-# ... apply remaining migrations in order
+# Terminal 2: worker
+./target/release/worker --config config/sylvode.toml
+
+# Terminal 3: MCP server over HTTP (default bind address 127.0.0.1:8090)
+./target/release/mcp-server serve --config config/sylvode.toml --transport http
 ```
 
-### بدء الخدمات
-
-```bash
-# Terminal 1: API server
-./target/release/api
-
-# Terminal 2: Worker
-./target/release/worker
-
-# Terminal 3: MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
-```
+الخيار `--config` اختياري: يبحث كل ملف تنفيذي عن `config/sylvode.toml` نسبةً إلى دليل العمل الخاص به.
 
 ## التحقق من التثبيت
 
-بمجرد تشغيل جميع الخدمات، تحقق من كل نقطة نهاية:
-
 ```bash
 # API health check
-curl http://localhost:8080/health
+curl http://localhost:8081/health
 
-# MCP server health
+# MCP server health check (the only MCP path that needs no bot token)
 curl http://localhost:8090/health
 
 # Frontend
 curl -s http://localhost:3000 | head -5
 ```
 
-افتح http://localhost:3000 في متصفحك للوصول إلى واجهة الويب.
+ثم افتح `http://localhost:3000` في متصفحك.
 
 ## إلغاء التثبيت
 
 ### Docker Compose
 
 ```bash
-cd sylvode
-docker-compose down -v  # -v removes volumes (database data)
-docker rmi $(docker images 'sylvode*' -q)
+cd openpr
+bash scripts/stop.sh     # docker compose down
+bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```
 
 ### البناء من المصدر
 
 ```bash
-# Stop running services (Ctrl+C in each terminal)
-# Remove binaries
-rm -f target/release/api target/release/worker target/release/mcp-server
-
-# Drop database (optional)
-dropdb -U postgres openpr
+# Stop the running processes, then remove the build output
+cargo clean
 ```
 
 ## الخطوات التالية
 
-- [البدء السريع](./quickstart) -- أنشئ أول مساحة عمل ومشروع في 5 دقائق
-- [نشر Docker](../deployment/docker) -- إعداد Docker للإنتاج
-- [نشر الإنتاج](../deployment/production) -- Caddy وPostgreSQL وتصليب الأمان
+- [البدء السريع](./quickstart) -- إنشاء أول مدير ومساحة عمل ومشروع
+- [النشر عبر Docker](../deployment/docker) -- مكدس compose بالتفصيل
+- [النشر في بيئة الإنتاج](../deployment/production) -- الوكيل العكسي والأسرار والنسخ الاحتياطية

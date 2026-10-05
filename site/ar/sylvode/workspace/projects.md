@@ -1,74 +1,77 @@
 ---
 title: إدارة المشاريع
-description: "المشاريع تنظّم المهام والسبرينت والوسوم داخل مساحة عمل. تعلّم كيفية إنشاء المشاريع وإدارتها في Sylvode."
+description: تنظّم المشاريع المهام والسبرينت والنماذج والحوكمة داخل مساحة العمل. تعرّف على كيفية إنشاء المشاريع وإدارتها في Sylvode.
 ---
 
 # إدارة المشاريع
 
-يعيش **المشروع** داخل مساحة عمل ويعمل كحاوية للمهام والسبرينت والوسوم ومقترحات الحوكمة. كل مشروع له **مفتاح** فريد (مثل `API` أو `FRONT` أو `OPS`) يضاف كبادئة لمعرفات المهام.
+يعيش **المشروع** داخل مساحة عمل ويحتوي على المهام والسبرينت والنماذج والموارد ومقترحات الحوكمة. لكل مشروع **مفتاح** (مثل `API` و`FRONT` و`OPS2`) يُستخدم بادئةً لمعرّفات مهامه.
 
 ## إنشاء مشروع
 
-انتقل إلى مساحة عملك وانقر **New Project**:
+في مساحة العمل، افتح **Projects** وأنشئ مشروعًا:
 
 | الحقل | مطلوب | الوصف | مثال |
-|-------|-------|-------|------|
+|-------|----------|-------------|---------|
 | الاسم | نعم | اسم العرض | "Backend API" |
-| المفتاح | نعم | بادئة 2-5 أحرف للمهام | "API" |
+| المفتاح | نعم | أحرف إنجليزية كبيرة وأرقام فقط | "API" |
+| نوع المشروع | لا | نوع السيناريو مثل `code_project` | `code_project` |
 | الوصف | لا | ملخص المشروع | "REST API and business logic" |
 
-يجب أن يكون المفتاح فريداً داخل مساحة العمل ويحدد معرفات المهام: `API-1` و`API-2` الخ.
+تجمع معرّفات المهام بين المفتاح ورقم تسلسلي خاص بكل مشروع: `API-1` و`API-2` وهكذا.
 
-## لوحة تحكم المشروع
+يمكن أيضًا إنشاء مشروع من قالب سيناريو (`scenario_template_key`)، فيثبّت سير العمل والنماذج والموارد الخاصة به؛ ويسرد `GET /api/v1/scenario-templates` هذه القوالب.
 
-كل مشروع يوفر:
+## عروض المشروع
 
-- **Board** -- عرض الكانبان مع أعمدة قابلة للسحب والإسقاط (Backlog، To Do، In Progress، Done).
-- **Issues** -- عرض القائمة مع التصفية والترتيب والبحث النصي الكامل.
-- **Sprints** -- تخطيط السبرينت وإدارة الدورات. راجع [السبرينت](../issues/sprints).
-- **Labels** -- وسوم مُقيَّدة بالمشروع للتصنيف. راجع [الوسوم](../issues/labels).
-- **Settings** -- اسم المشروع ومفتاحه ووصفه وإعدادات الأعضاء.
+توفر واجهة الويب العروض التالية لكل مشروع:
 
-## أعداد المهام
+- **Issues** -- عرض القائمة مع المرشحات والبحث.
+- **Board** -- عرض الكانبان مع عمود واحد لكل حالة من حالات سير العمل.
+- **Cycles** -- تخطيط السبرينت. راجع [السبرينت](../issues/sprints).
+- **Forms** -- نماذج الأعمال الشاملة وسجلاتها.
 
-تُظهر نظرة عامة المشروع أعداد المهام حسب الحالة:
-
-| الحالة | الوصف |
-|--------|-------|
-| Backlog | أفكار وعمل مستقبلي |
-| To Do | مخطط للدورة الحالية |
-| In Progress | يُعمَل عليه بفاعلية |
-| Done | عمل مكتمل |
-
-## مرجع API
+## مرجع الـ API
 
 ```bash
 # List projects in a workspace
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 
 # Create a project
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/projects \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/projects \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"name": "Backend API", "key": "API"}'
 
-# Get project with issue counts
+# Get a project
 curl -H "Authorization: Bearer <token>" \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects/<project_id>
+  http://localhost:8081/api/v1/projects/<project_id>
 ```
+
+| الطريقة | نقطة النهاية | الوصف |
+|--------|----------|-------------|
+| POST | `/api/v1/workspaces/{workspace_id}/projects` | إنشاء مشروع (`key`، `name`؛ واختياريًا `description` و`type_key` و`type_settings` و`scenario_template_key`) |
+| GET | `/api/v1/workspaces/{workspace_id}/projects` | سرد المشاريع |
+| GET | `/api/v1/projects/{id}` | جلب مشروع |
+| PUT | `/api/v1/projects/{id}` | تحديث مشروع |
+| DELETE | `/api/v1/projects/{id}` | حذف مشروع |
+| GET | `/api/v1/export/project/{id}` | تصدير مشروع |
+| POST | `/api/v1/workspaces/{workspace_id}/import/project` | استيراد مشروع |
 
 ## أدوات MCP
 
-| الأداة | المعاملات | الوصف |
-|--------|----------|-------|
-| `projects.list` | -- | سرد جميع المشاريع في مساحة العمل |
-| `projects.get` | `project_id` | الحصول على تفاصيل المشروع مع أعداد المهام |
-| `projects.create` | `key`, `name` | إنشاء مشروع جديد |
-| `projects.update` | `project_id` | تحديث الاسم أو الوصف |
+| الأداة | المعاملات المطلوبة | الوصف |
+|------|---------------------|-------------|
+| `projects.list` | -- | سرد مشاريع مساحة عمل البوت |
+| `projects.get` | `project_id` | جلب تفاصيل المشروع |
+| `projects.create` | `key`، `name` | إنشاء مشروع |
+| `projects.update` | `project_id` | تحديث الاسم أو المفتاح أو الوصف أو النوع |
 | `projects.delete` | `project_id` | حذف مشروع |
+
+توفر أداة `sylvode` CLI الأوامر `projects list` و`projects get <ID>` و`projects create --key <KEY> --name <NAME>`؛ راجع [CLI](../cli/).
 
 ## الخطوات التالية
 
-- [المهام](../issues/) -- إنشاء وإدارة المهام داخل المشاريع
-- [الأعضاء](./members) -- إدارة الوصول للمشروع من خلال أدوار مساحة العمل
+- [المهام](../issues/) -- إنشاء المهام وإدارتها في المشاريع
+- [الأعضاء](./members) -- أدوار مساحة العمل

@@ -1,78 +1,75 @@
----
-title: Sylvode Webhook
-description: "Sylvode Webhook خدمة إرسال أحداث webhook لـ Sylvode. تستقبل الأحداث وتصفيها وتوجهها إلى وكلاء مُعيَّنين مع التحقق من HMAC-SHA256 ودعم 5 أنواع منفذ."
----
-
 # Sylvode Webhook
 
-Sylvode Webhook خدمة إرسال أحداث webhook لـ [Sylvode](https://github.com/openprx/sylvode). تستقبل أحداث webhook من منصة Sylvode وتصفيها بناءً على سياق البوت وتوجهها إلى وكيل واحد أو أكثر من الوكلاء المُهيَّئين للمعالجة.
+Sylvode Webhook مستقبِل webhook وموزّع وكلاء لـ [Sylvode](https://github.com/openprx/openpr). يستقبل تسليمات webhook من نشر Sylvode، ولا يحتفظ إلا بالتسليمات الموجّهة إلى بوت، ويوجّه كلًّا منها إلى وكيل واحد مُهيّأ لمعالجتها.
 
-> تغيّر اسم Sylvode Webhook مع Sylvode. تستمر الأسماء القديمة للملف التنفيذي والصورة ورأس التوقيع في العمل طوال إصدارات 1.x؛ راجع [دليل الترحيل](/ar/sylvode/getting-started/migrating-from-openpr).
+> أُعيدت تسمية Sylvode Webhook مع Sylvode. تبقى الأسماء القديمة للملف التنفيذي والصورة وترويسة التوقيع عاملة طوال 1.x؛ راجع [دليل الترحيل](/ar/sylvode/getting-started/migrating-from-openpr).
 
-## ما تفعله
+## ما الذي يفعله
 
-عند وقوع حدث في Sylvode (مثل إنشاء مهمة أو تحديثها)، ترسل المنصة طلب POST لـ webhook إلى هذه الخدمة. تقوم Sylvode Webhook بعد ذلك بـ:
+عند وقوع حدث في Sylvode (مثل إسناد مهمة إلى مستخدم بوت، أو الإشارة إلى مستخدم بوت في تعليق)، يرسل Sylvode API طلب webhook موقّعًا من نوع `POST` إلى هذه الخدمة. ثم يقوم Sylvode Webhook بما يلي:
 
-1. **التحقق من الطلب** باستخدام التحقق من توقيع HMAC-SHA256
-2. **تصفية الأحداث** -- تُعالج فقط الأحداث التي تحتوي على `bot_context.is_bot_task = true`
-3. **التوجيه إلى الوكلاء** -- تطابق الحدث مع وكيل مُعيَّن حسب الاسم أو النوع
-4. **الإرسال** -- تنفذ إجراء الوكيل (إرسال رسالة، استدعاء أداة CLI، إعادة توجيه إلى webhook آخر، الخ)
+1. **يتحقق من الطلب** -- توقيع HMAC-SHA256 على المحتوى الخام، يُتحقق منه مقابل الأسرار المُهيّأة
+2. **يرشّح الأحداث** -- لا تُعالَج إلا مهام البوت: الحمولات التي تحمل `bot_context.is_bot_task = true` مع `bot_name` أو `bot_id`، أو أغلفة مهام الذكاء الاصطناعي الصادرة عن الـ worker التي تحمل `task_id` و`ai_participant_id`. ويُردّ على كل ما عدا ذلك بـ `{"status":"ignored","reason":"not_bot_task"}`
+3. **يختار وكيلًا** -- حسب `id` الوكيل أو `name`، ثم حسب نوع الوكيل، مع إمكانية التقييد بقواعد `[agents.route]` لكل وكيل
+4. **يوزّع** -- يشغّل إجراء الوكيل (إرسال رسالة، تشغيل أمر، تمرير الحمولة، بدء أداة CLI للبرمجة بالذكاء الاصطناعي) ويُعيد النتيجة في استجابة HTTP
 
-## نظرة عامة على البنية المعمارية
+## نظرة عامة على البنية
 
 ```
-Sylvode Platform
+Sylvode API
     |
-    | POST /webhook (HMAC-SHA256 signed)
+    | POST /webhook (X-Webhook-Signature: sha256=<hex>)
     v
 +-------------------+
 | sylvode-webhook   |
 |                   |
 | Signature verify  |
-| Event filter      |
-| Agent matching    |
+| Bot-task filter   |
+| Agent selection   |
 +-------------------+
-    |           |           |
-    v           v           v
- openclaw    webhook     cli agent
- (Signal/    (HTTP       (codex /
-  Telegram)  forward)    claude-code)
+    |          |          |          |          |
+    v          v          v          v          v
+ openclaw   openprx    webhook    custom     cli agent
+ (command)  (Signal    (HTTP      (command)  (codex /
+            API or     forward)              claude-code /
+            command)                         opencode)
 ```
 
 ## الميزات الرئيسية
 
-- **التحقق من توقيع HMAC-SHA256** على webhooks الواردة مع دعم تدوير أسرار متعددة
-- **تصفية مهام البوت** -- يتجاهل الأحداث غير المخصصة للبوتات بصمت
-- **5 أنواع من الوكيل/المنفذ** -- openclaw وopenprx وwebhook وcustom وcli
-- **قوالب الرسائل** مع متغيرات placeholder لتنسيق الإشعارات بمرونة
-- **انتقالات الحالة** -- تحديث حالة المهمة تلقائياً عند بدء المهمة أو نجاحها أو فشلها
-- **نفق WSS** (المرحلة B) -- اتصال WebSocket فعّال بطائرة التحكم لإرسال المهام القائم على الدفع
-- **أتمتة الحلقة المغلقة عبر MCP** -- تقرأ وكلاء الذكاء الاصطناعي السياق الكامل للمهمة وتكتب النتائج مباشرة عبر أدوات Sylvode MCP
-- **متغيرات بيئة لكل وكيل** -- إدخال `OPENPR_BOT_TOKEN` و`OPENPR_API_URL` وغيرها لكل وكيل على حدة
-- **الإعدادات الافتراضية الآمنة أولاً** -- الميزات الخطيرة (النفق، cli، استدعاء الرجوع) معطلة افتراضياً، محاطة بعلامات ميزة ووضع آمن
+- **التحقق من توقيع HMAC-SHA256** على webhooks الواردة؛ ويمكن تهيئة عدة أسرار من أجل التدوير
+- **ترشيح مهام البوت** -- تُؤكَّد الأحداث غير الموجّهة إلى بوت ثم تُتجاهل
+- **5 أنواع من الوكلاء** -- `openclaw` و`openprx` و`webhook` و`custom` و`cli`
+- **قيود التوجيه** -- تقييد وكيل بأسماء أو معرّفات بوت محددة، أو بأنواع وكلاء البوت، أو بأنواع المشاريع، أو بأنواع المشغّلات، أو بالأحداث، أو بمفاتيح النماذج
+- **قوالب الرسائل** مع عناصر نائبة للوكلاء القائمين على الرسائل
+- **ردود نداء الحالة** -- يستطيع وكلاء CLI الإبلاغ عن بدء المهمة ونتيجتها إلى Sylvode وتعيين حالة المهمة، عبر خادم MCP في Sylvode أو عبر نقطة نهاية HTTP بسيطة
+- **نفق WSS** -- اتصال WebSocket صادر إلى مستوى تحكم يدفع المهام إلى وكيل CLI
+- **أتمتة MCP ذات الحلقة المغلقة** -- يقرأ وكلاء البرمجة بالذكاء الاصطناعي المهمة ويكتبون النتائج عبر أدوات MCP في Sylvode
+- **متغيرات بيئة لكل وكيل** لمنفّذي CLI (`[agents.cli.env_vars]`)
+- **إعدادات افتراضية تقدّم الأمان** -- مسارات النفق وCLI وردود النداء معطّلة ما لم تُفعَّل بعلامات الميزات، ويفرض `SYLVODE_WEBHOOK_SAFE_MODE` تعطيلها الثلاثة
 
 ## أنواع الوكلاء المدعومة
 
-| النوع | الغرض | البروتوكول |
-|-------|-------|-----------|
-| `openclaw` | إرسال إشعارات عبر Signal/Telegram من خلال OpenClaw CLI | أمر shell |
-| `openprx` | إرسال رسائل عبر OpenPRX Signal API أو CLI | HTTP API / Shell |
-| `webhook` | إعادة توجيه حمولة الحدث الكاملة إلى نقطة نهاية HTTP | HTTP POST |
-| `custom` | تنفيذ أمر shell اعتباطي مع الرسالة كوسيطة | أمر shell |
-| `cli` | تشغيل وكيل ترميز ذكاء اصطناعي (codex أو claude-code أو opencode) على المهمة | عملية فرعية |
+| النوع | الغرض | الآلية |
+|------|---------|-----------|
+| `openclaw` | إرسال الإشعارات عبر OpenClaw CLI (مثل Signal أو Telegram) | عملية فرعية |
+| `openprx` | إرسال الرسائل عبر خدمة OpenPRX Signal API أو أمر CLI | HTTP API / عملية فرعية |
+| `webhook` | تمرير حمولة الحدث إلى نقطة نهاية HTTP، مع توقيع اختياري | HTTP POST |
+| `custom` | تشغيل أمر مع تمرير الرسالة المُصيَّرة كآخر وسيط له | عملية فرعية |
+| `cli` | تشغيل وكيل برمجة بالذكاء الاصطناعي (`codex`، `claude-code`، `opencode`) على المهمة | عملية فرعية، في الخلفية |
 
 ## روابط سريعة
 
 - [التثبيت](getting-started/installation.md)
 - [البدء السريع](getting-started/quickstart.md)
 - [أنواع الوكلاء](agents/index.md)
-- [مرجع المنفذ](agents/executors.md)
+- [مرجع المنفّذين](agents/executors.md)
 - [نفق WSS](tunnel/index.md)
-- [مرجع الإعداد](configuration/index.md)
-- [استكشاف الأخطاء](troubleshooting/index.md)
+- [مرجع الإعدادات](configuration/index.md)
+- [استكشاف الأخطاء وإصلاحها](troubleshooting/index.md)
 
 ## المستودع
 
-الكود المصدري: [github.com/openprx/openpr-webhook](https://github.com/openprx/openpr-webhook)
+الشيفرة المصدرية: [github.com/openprx/openpr-webhook](https://github.com/openprx/openpr-webhook)
 
-الرخصة: MIT OR Apache-2.0
+الترخيص: MIT OR Apache-2.0

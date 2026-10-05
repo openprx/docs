@@ -1,13 +1,8 @@
----
-title: نفق WSS
-description: "نفق WSS في Sylvode Webhook يوفر اتصال WebSocket فعّال بطائرة التحكم لإرسال المهام القائم على الدفع. مفيد عندما تعمل الخدمة خلف NAT أو جدار حماية."
----
-
 # نفق WSS
 
-يوفر نفق WSS (المرحلة B) اتصال WebSocket فعّالاً من Sylvode Webhook إلى خادم طائرة التحكم. بدلاً من انتظار webhooks HTTP الواردة، يتيح النفق لطائرة التحكم دفع المهام مباشرةً إلى الوكيل عبر اتصال دائم.
+نفق WSS اتصال WebSocket صادر من Sylvode Webhook إلى خادم مستوى تحكم. فبدلًا من انتظار webhooks HTTP الواردة، يدفع مستوى التحكم المهام إلى الخدمة عبر الاتصال الدائم، وتشغّلها الخدمة بوكيل `cli`.
 
-هذا مفيد بشكل خاص عندما تعمل خدمة webhook خلف NAT أو جدار حماية ولا تستطيع استقبال طلبات HTTP الواردة.
+يفيد هذا عندما تعمل الخدمة خلف NAT أو جدار حماية ولا تستطيع استقبال طلبات HTTP واردة. وتستمر نقطة النهاية `POST /webhook` في العمل إلى جانب النفق.
 
 ## كيف يعمل
 
@@ -29,27 +24,29 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. يفتح Sylvode Webhook اتصال WebSocket بـ URL طائرة التحكم
-2. يصادق باستخدام رمز Bearer في رأس `Authorization`
-3. يرسل رسائل نبضات قلب دورية للحفاظ على الاتصال حياً
-4. يستقبل رسائل `task.dispatch` من طائرة التحكم
-5. يُقرّ فوراً بـ `task.ack`
-6. ينفذ المهمة بشكل غير متزامن عبر وكيل CLI
-7. يرسل `task.result` عند اكتمال التنفيذ
+1. يفتح Sylvode Webhook اتصال WebSocket بعنوان URL الخاص بمستوى التحكم
+2. يصادق باستخدام `Authorization: Bearer <auth_token>` في طلب الترقية
+3. يرسل غلاف نبض (heartbeat) كل `heartbeat_secs`
+4. يستقبل رسائل `task.dispatch` من مستوى التحكم
+5. يؤكد استلام كل رسالة فورًا بـ `task.ack`
+6. يشغّل المهمة بشكل غير متزامن بوكيل `cli`
+7. يرسل `task.result` عند اكتمال التشغيل
 
 ## تفعيل النفق
 
-يتطلب النفق **شيئين** لتفعيله:
+يتطلب النفق **كلا الأمرين**:
 
 1. علامة الميزة: `features.tunnel_enabled = true`
 2. قسم النفق: `tunnel.enabled = true`
 
-يجب أن يكون الشرطان صحيحَين، ويجب ألا يكون `OPENPR_WEBHOOK_SAFE_MODE` مضبوطاً.
+ويجب ألا يكون `SYLVODE_WEBHOOK_SAFE_MODE` (أو `OPENPR_WEBHOOK_SAFE_MODE` القديم) مفعّلًا. وإلا فسيعرض سجل بدء التشغيل `tunnel subsystem disabled (feature flag or safe mode)`.
+
+يجب أيضًا تعيين `url` و`agent_id` و`auth_token` بقيم غير فارغة. إذا كان أحدها مفقودًا، تسجّل الخدمة `tunnel enabled but url is missing` (أو `agent_id` / `auth_token`) مرة واحدة عند بدء التشغيل وتعمل دون النفق؛ ولا تعيد المحاولة.
 
 ```toml
 [features]
 tunnel_enabled = true
-cli_enabled = true  # Usually needed for task execution
+cli_enabled = true  # Required: tasks are run by a cli agent
 
 [tunnel]
 enabled = true
@@ -58,11 +55,21 @@ agent_id = "my-webhook-agent"
 auth_token = "your-bearer-token"
 reconnect_secs = 3
 heartbeat_secs = 20
+
+[[agents]]
+id = "coder"
+name = "Code Agent"
+agent_type = "cli"
+
+[agents.cli]
+executor = "codex"
+workdir = "/opt/projects/backend"
+prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 ```
 
-## تنسيق غلاف الرسائل
+## صيغة غلاف الرسالة
 
-جميع رسائل النفق تستخدم غلافاً قياسياً:
+جميع رسائل النفق إطارات نصية بصيغة JSON بهذا الغلاف:
 
 ```json
 {
@@ -76,65 +83,76 @@ heartbeat_secs = 20
 ```
 
 | الحقل | النوع | الوصف |
-|-------|-------|-------|
-| `id` | String (UUID) | معرف رسالة فريد |
-| `type` | String | نوع الرسالة (انظر أدناه) |
-| `ts` | Integer | طابع زمني Unix (بالثواني) |
-| `agent_id` | String | معرف الوكيل المرسِل |
-| `payload` | Object | حمولة خاصة بالنوع |
-| `sig` | String (اختياري) | توقيع HMAC-SHA256 للغلاف |
+|-------|------|-------------|
+| `id` | سلسلة نصية (UUID v4 للرسائل الصادرة) | معرّف الرسالة |
+| `type` | سلسلة نصية | نوع الرسالة (انظر أدناه) |
+| `ts` | عدد صحيح | طابع زمني Unix (بالثواني) |
+| `agent_id` | سلسلة نصية | `tunnel.agent_id` للرسائل الصادرة |
+| `payload` | أي JSON | حمولة خاصة بالنوع |
+| `sig` | سلسلة نصية (اختياري) | `sha256=<hex>` وهو HMAC-SHA256 للغلاف؛ يُحذف عندما لا يكون الغلاف موقّعًا |
 
 ## أنواع الرسائل
 
-### صادرة (من الوكيل إلى طائرة التحكم)
+### الصادرة (من الخدمة إلى مستوى التحكم)
 
 | النوع | متى | الحمولة |
-|-------|-----|---------|
-| `heartbeat` | كل N ثانية | `{"alive": true}` |
-| `task.ack` | فوراً عند استقبال مهمة | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
-| `task.result` | بعد اكتمال المهمة | `{"run_id": "...", "issue_id": "...", "status": "success/failed", "summary": "..."}` |
-| `error` | عند أخطاء البروتوكول | `{"reason": "invalid_json/missing_signature/bad_signature", "msg_id": "..."}` |
+|------|------|---------|
+| `heartbeat` | كل `heartbeat_secs` | `{"alive": true}` |
+| `task.ack` | فور استلام مهمة | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
+| `task.result` | بعد اكتمال المهمة | `{"run_id": "...", "issue_id": "...", "status": "...", "summary": "..."}` |
+| `error` | عند رفض رسالة واردة | `{"reason": "invalid_json"}`، أو `{"reason": "missing_signature" or "bad_signature", "msg_id": "..."}` |
 
-### واردة (من طائرة التحكم إلى الوكيل)
+يُبلغ `task.result` عن `status` بالقيمة `success` أو `failed` أو `timeout`. ويكون `summary` هو `cli execution completed` عند النجاح، و`cli execution failed` / `cli execution timeout` في غير ذلك، و`cli disabled by feature flag or safe mode` عندما يكون `cli_enabled` معطّلًا، أو `no cli agent configured` عند عدم وجود وكيل مناسب. في `task.ack` وفي نتيجة `no cli agent configured`، يكون `issue_id` هو `issue_id` الخاص بالتوزيع (أو المعرّف الموجود في `body`) ويمكن أن يكون `null`؛ وفي كل `task.result` آخر يكون معرّف المهمة الموجود في محتوى المهمة، أو `unknown`.
+
+### الواردة (من مستوى التحكم إلى الخدمة)
 
 | النوع | الغرض | الحمولة |
-|-------|-------|---------|
-| `task.dispatch` | تعيين مهمة لهذا الوكيل | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+|------|---------|---------|
+| `task.dispatch` | إسناد مهمة إلى هذه الخدمة | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
 
-## تدفق إرسال المهمة
+تُتجاهل الرسائل الواردة من أي نوع آخر، والإطارات غير النصية.
+
+## تدفق توزيع المهام
 
 ```
 Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
-    |                                 |--- task.ack (immediate)
-    |<--- task.ack ------------------|
+    |<--- task.ack (immediate) ------|
     |                                 |
-    |                                 |--- run CLI agent
-    |                                 |    (async, up to timeout)
+    |                                 |--- run cli agent
+    |                                 |    (async, up to timeout_secs)
     |                                 |
-    |<--- task.result ---------------|--- task.result
+    |<--- task.result ---------------|
     |                                 |
 ```
 
-حقول حمولة `task.dispatch`:
+حقول حمولة `task.dispatch` (جميعها اختيارية):
 
 | الحقل | النوع | الوصف |
-|-------|-------|-------|
-| `run_id` | String | معرف تشغيل فريد (يُولَّد تلقائياً إن غاب) |
-| `issue_id` | String | معرف المهمة للعمل عليها |
-| `agent` | String (اختياري) | معرف الوكيل الهدف (يعود إلى أول وكيل `cli`) |
-| `body` | Object | حمولة webhook الكاملة لتمريرها إلى المرسِل |
+|-------|------|-------------|
+| `run_id` | سلسلة نصية | معرّف التشغيل؛ يُولَّد `run-<uuid>` عند غيابه |
+| `issue_id` | سلسلة نصية | معرّف المهمة الذي يُعاد في `task.ack`؛ وعند غيابه يُقرأ من `body` كما يُقرأ العنصر النائب `{issue_id}`. أما التشغيل نفسه (الموجّه وردود النداء و`task.result`) فيقرأ معرّف المهمة دائمًا من المحتوى |
+| `agent` | سلسلة نصية | معرّف وكيل `cli` المراد استخدامه. عند غيابه يُستخدم أول وكيل `cli`؛ وعند تعيينه دون وجود وكيل `cli` بذلك المعرّف، تفشل المهمة بـ `no cli agent configured` |
+| `body` | كائن | الحمولة المُعطاة للوكيل لبناء الموجّه؛ وعند غيابه تُستخدم `payload` بالكامل |
 
-## توقيع غلاف HMAC
+يتبع التشغيل قواعد [منفّذ cli](../agents/executors.md#cli)، مع فارق واحد: عندما تكون ردود النداء مفعّلة، يُرسل رد نداء بالنتيجة لكل نتيجة.
 
-عند إعداد `tunnel.hmac_secret`، تُوقَّع جميع الغلافات الصادرة:
+## توقيع الغلاف بـ HMAC
 
-1. يُسلسَل الغلاف إلى JSON مع تعيين `sig` إلى `null`
-2. يُحسَب HMAC-SHA256 على بايتات JSON باستخدام السر
-3. يُضبَط التوقيع كـ `sha256={hex}` في حقل `sig`
+عند تهيئة `tunnel.hmac_secret`، يُوقَّع كل غلاف صادر:
 
-للرسائل الواردة، إذا كان `tunnel.require_inbound_sig = true`، تُرفض أي رسالة بدون توقيع صالح برسالة خطأ.
+1. يُسلسَل الغلاف إلى JSON دون الحقل `sig`
+2. يُحسب HMAC-SHA256 على تلك البايتات باستخدام السر
+3. يُعيَّن التوقيع بالصيغة `sha256=<hex>` في الحقل `sig`
+
+يُتحقق من الرسائل الواردة بهذا الترتيب:
+
+- `require_inbound_sig = true` دون `sig`: تُرفض بغلاف `error` (`missing_signature`)
+- `hmac_secret` معيَّن و`sig` مفقود أو غير مطابق: تُرفض بغلاف `error` (`bad_signature`)
+- `hmac_secret` غير معيَّن: لا يُتحقق من `sig`
+
+لذلك فإن `hmac_secret` وحده يفرض بالفعل توقيعًا صالحًا على كل رسالة واردة؛ أما `require_inbound_sig` دون `hmac_secret` فلا يتطلب إلا وجود الحقل `sig`.
 
 ```toml
 [tunnel]
@@ -144,39 +162,41 @@ require_inbound_sig = true
 
 ## سلوك إعادة الاتصال
 
-يعيد عميل النفق الاتصال تلقائياً عند الانقطاع:
+يعيد عميل النفق الاتصال تلقائيًا:
 
-- تأخر إعادة المحاولة الأولي: `reconnect_secs` (الافتراضي: 3 ثوانٍ)
-- التراجع: يتضاعف عند كل فشل متتالٍ
-- أقصى تراجع: `runtime.tunnel_reconnect_backoff_max_secs` (الافتراضي: 60 ثانية)
-- يُعاد ضبطه على التأخير الأساسي عند نجاح الاتصال
+- مهلة إعادة المحاولة الأولية: `reconnect_secs` (الافتراضي: 3 ثوانٍ؛ ويُستخدم 1 على الأقل)
+- التراجع: يتضاعف بعد كل محاولة
+- الحد الأقصى للتراجع: `runtime.tunnel_reconnect_backoff_max_secs` (الافتراضي: 60 ثانية؛ ولا يقل أبدًا عن `reconnect_secs`)
+- يعود إلى المهلة الأساسية بعد اتصال ناجح
+
+يُسجَّل عنوان URL الذي لا يبدأ بـ `ws://` أو `wss://` كخطأ وتُعاد محاولته وفق الجدول نفسه.
 
 ## التحكم في التزامن
 
-تنفيذ مهمة CLI عبر النفق محدود بـ `runtime.cli_max_concurrency`:
+تُقيَّد عمليات تشغيل CLI التي تبدأ عبر النفق بـ `runtime.cli_max_concurrency`:
 
 ```toml
 [runtime]
 cli_max_concurrency = 2  # Allow 2 concurrent CLI tasks (default: 1)
 ```
 
-المهام التي تتجاوز حد التزامن تنتظر تصريح semaphore. هذا يمنع إرهاق الجهاز عند إرسال مهام متعددة بسرعة.
+تنتظر المهام التي تتجاوز الحد خانة فارغة؛ لكن `task.ack` الخاص بها يُرسل فورًا مع ذلك. لا ينطبق الحد على مهام `cli` التي تصل عبر `POST /webhook`.
 
-## مرجع الإعداد
+## مرجع الإعدادات
 
 | الحقل | الافتراضي | الوصف |
-|-------|----------|-------|
-| `tunnel.enabled` | `false` | تفعيل/تعطيل النفق |
-| `tunnel.url` | -- | URL WebSocket (`wss://` أو `ws://`) |
-| `tunnel.agent_id` | `openpr-webhook` | معرف الوكيل |
-| `tunnel.auth_token` | -- | رمز Bearer للمصادقة |
-| `tunnel.reconnect_secs` | `3` | فاصل إعادة الاتصال الأساسي |
-| `tunnel.heartbeat_secs` | `20` | فاصل نبضات القلب (الحد الأدنى 3 ثوانٍ) |
-| `tunnel.hmac_secret` | -- | سر توقيع HMAC-SHA256 |
-| `tunnel.require_inbound_sig` | `false` | رفض الرسائل الواردة غير الموقعة |
+|-------|---------|-------------|
+| `tunnel.enabled` | `false` | تفعيل النفق أو تعطيله |
+| `tunnel.url` | -- | عنوان URL لـ WebSocket (`wss://` أو `ws://`)؛ مطلوب |
+| `tunnel.agent_id` | -- | المعرّف الذي سجّله مستوى التحكم لهذه الخدمة؛ مطلوب، ولا قيمة افتراضية له |
+| `tunnel.auth_token` | -- | رمز Bearer للمصادقة؛ مطلوب |
+| `tunnel.reconnect_secs` | `3` | الفاصل الأساسي لإعادة الاتصال (يُستخدم 1 على الأقل) |
+| `tunnel.heartbeat_secs` | `20` | فاصل النبض (يُستخدم 3 على الأقل) |
+| `tunnel.hmac_secret` | -- | سر HMAC-SHA256 لتوقيع الأغلفة والتحقق منها |
+| `tunnel.require_inbound_sig` | `false` | رفض الرسائل الواردة التي لا تحمل `sig` |
 
-## ملاحظات الأمان
+## ملاحظات أمنية
 
-- استخدم دائماً `wss://` في الإنتاج. تُسجِّل الخدمة تحذيراً إذا استُخدِم `ws://`.
-- يُرسَل `auth_token` كرأس HTTP أثناء ترقية WebSocket؛ تأكد من استخدام TLS.
-- فعِّل `require_inbound_sig` مع `hmac_secret` لمنع إرسالات المهام المزيفة.
+- استخدم دائمًا `wss://` في بيئة الإنتاج. تسجّل الخدمة `tunnel using insecure ws:// transport; prefer wss:// in production` عند كل محاولة اتصال عبر `ws://`.
+- يُرسل `auth_token` كترويسة HTTP أثناء ترقية WebSocket؛ استخدم TLS.
+- عيّن `hmac_secret` لمنع عمليات توزيع المهام المزوّرة.

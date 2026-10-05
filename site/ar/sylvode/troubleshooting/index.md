@@ -1,159 +1,158 @@
 ---
 title: استكشاف الأخطاء وإصلاحها
-description: "حلول للمشكلات الشائعة في Sylvode بما فيها اتصالات قاعدة البيانات وأخطاء المصادقة ومشكلات Docker وإعداد خادم MCP."
+description: حلول للمشكلات الشائعة في Sylvode -- أخطاء الإعدادات، واتصالات قاعدة البيانات، والمصادقة، ورموز البوت، وDocker وPodman، وخادم MCP، والواجهة الأمامية.
 ---
 
 # استكشاف الأخطاء وإصلاحها
 
 تغطي هذه الصفحة المشكلات الشائعة وحلولها عند تشغيل Sylvode.
 
-## اتصال قاعدة البيانات
+## الإعدادات
 
-### فشل API في البدء بـ "connection refused"
+### "configuration file not found"
 
-يبدأ خادم API قبل أن يكون PostgreSQL جاهزاً.
-
-**الحل**: يتضمن ملف Docker Compose فحوصات صحة و`depends_on` مع `condition: service_healthy`. إذا استمرت المشكلة، زِد `start_period` لـ PostgreSQL:
-
-```yaml
-postgres:
-  healthcheck:
-    start_period: 30s  # Increase from default 10s
+```
+Error: configuration file not found at /path/./config/sylvode.toml. Sylvode is configured by file only and reads no environment variables: ...
 ```
 
-### "role openpr does not exist"
+لا تقرأ الملفات التنفيذية إلا ملف TOML الخاص بها، نسبةً إلى دليل العمل ما لم يُعطَ `--config`. تُتجاهل متغيرات البيئة مثل عنوان URL لقاعدة البيانات.
 
-لم يُنشأ مستخدم PostgreSQL.
+**الحل**: انسخ `config/sylvode.example.toml` إلى `config/sylvode.toml`، واستبدل كل قيمة نائبة من نوع `replace_with_*`، وشغّل الملف التنفيذي من الدليل الذي يحتوي على `config/`، أو مرّر `--config /absolute/path/to/sylvode.toml`.
 
-**الحل**: تحقق من ضبط `POSTGRES_USER` و`POSTGRES_PASSWORD` في بيئة Docker Compose. إذا كنت تشغل PostgreSQL يدوياً:
+### "both config/sylvode.toml and legacy config/openpr.toml exist"
 
-```bash
-createuser -U postgres openpr
-createdb -U postgres -O openpr openpr
-```
+الملف الجديد والملف القديم موجودان كلاهما، ولا يختار Sylvode أحدهما بصمت.
 
-### لم تُطبَّق الترحيلات
+**الحل**: احذف أحدهما أو أرشفه، أو مرّر `--config` صراحةً. راجع [الترحيل من OpenPR](../getting-started/migrating-from-openpr).
 
-تعمل الترحيلات تلقائياً فقط عند أول تشغيل لحاوية PostgreSQL (عبر `docker-entrypoint-initdb.d`).
+### يفشل بدء التشغيل مع "unknown field" أو قائمة بقيم غير صالحة للاستخدام
 
-**الحل**: إذا كانت قاعدة البيانات موجودة بالفعل، طبِّق الترحيلات يدوياً:
+تُرفض المفاتيح غير المعروفة، ويُبلغ التحقق عن كل قيمة مفقودة أو غير صالحة في خطأ واحد. يُرفض الملف الذي لا يزال يحتوي على `mcp.auth_token` المُزال مع شرح للسبب.
 
-```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr
-# Then run each migration SQL file in order
-```
+**الحل**: أصلح جميع القيم المُبلَّغ عنها دفعة واحدة، مستخدمًا `config/sylvode.example.toml` كمرجع. بالنسبة لملفات compose، يُبلغ `bash scripts/start.sh --check-config` عن المشكلات دون تشغيل أي شيء.
 
-أو أعِد إنشاء المجلد:
+## الاتصال بقاعدة البيانات
 
-```bash
-docker-compose down -v
-docker-compose up -d
-```
+### يفشل الـ API في البدء مع "connection refused"
 
-::: warning فقدان البيانات
-`docker-compose down -v` يحذف مجلد قاعدة البيانات. احتفظ بنسخة احتياطية من بياناتك أولاً.
-:::
+**الحل**: في مكدس compose ينتظر الـ API فحص سلامة PostgreSQL (`depends_on` مع `condition: service_healthy`). عند التشغيل على المضيف، يجب أن يشير `database.url` إلى `localhost` والمنفذ المنشور، وليس إلى اسم مضيف compose `postgres`؛ وينشر `scripts/dev-up.sh` قاعدة PostgreSQL الخاصة بـ compose على `127.0.0.1:5432`.
+
+### يفشل كل استعلام بخطأ مصادقة
+
+كلمة المرور في `database.url` لا تطابق تلك التي هُيّئ بها وحدة تخزين PostgreSQL. لا تطبّق صورة PostgreSQL `POSTGRES_PASSWORD` إلا عند تهيئة وحدة تخزين فارغة.
+
+**الحل**: اجعل `database.url` في `config/sylvode.compose.toml` يستخدم كلمة المرور التي أُنشئت بها وحدة التخزين. يرفض `scripts/start.sh` البدء عندما يختلف `.env` عن `database.url`.
+
+### عمليات الترحيل
+
+يطبّق الـ API عمليات الترحيل الناقصة عند بدء تشغيله ويسجّلها في دفتر الترحيل الخاص به؛ ويؤدي فشل أي ترحيل إلى إيقاف الـ API. يوجد `[migrations] replay` و`continue_on_error` لأغراض الاستعادة، وينبغي تعطيلهما مجددًا بعد ذلك.
 
 ## المصادقة
 
-### "رمز غير صالح" بعد إعادة تشغيل الخادم
+### "Invalid token" بعد إعادة التشغيل
 
-رموز JWT مُوقَّعة بـ `JWT_SECRET`. إذا تغيرت هذه القيمة بين إعادات التشغيل، تصبح جميع الرموز الموجودة غير صالحة.
+تُوقَّع الرموز باستخدام `auth.jwt_secret`. إذا تغيّرت القيمة، تصبح جميع الرموز الحالية غير صالحة.
 
-**الحل**: اضبط `JWT_SECRET` ثابتاً في `.env`:
+**الحل**: أبقِ `auth.jwt_secret` ثابتًا في ملف الإعدادات، وسجّل الدخول مجددًا بعد تدويره.
 
-```bash
-JWT_SECRET=your-fixed-random-secret-here
-```
+### يُعيد التسجيل "admin access required"
 
-### أول مستخدم ليس مسؤولاً
+التسجيل مفتوح فقط ما دام لا يوجد أي مستخدم. بعد الحساب الأول، يحتاج `POST /api/v1/auth/register` إلى رمز مدير نظام.
 
-دور المسؤول يُكلَّف لأول مستخدم يسجل. إذا رأيت `role: "user"` بدلاً من `role: "admin"`، سُجِّل حساب آخر أولاً.
-
-**الحل**: استخدم قاعدة البيانات لتحديث الدور:
+**الحل**: أنشئ الحسابات الإضافية بصفتك مديرًا (**Admin → Users**). إذا أنشأ شخص آخر الحساب الأول، فرقِّ حسابك في قاعدة البيانات:
 
 ```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr \
+docker compose exec postgres psql -U openpr -d openpr \
   -c "UPDATE users SET role = 'admin' WHERE email = 'your@email.com';"
 ```
 
+### يُرفض رمز بوت مع "bot credential is not valid for the presented transport"
+
+ترتبط رموز البوت بسطح نقل واحد. الرمز المُنشأ في واجهة الويب يستخدم `rest` ويُرفض عند تقديمه عبر خادم MCP أو أداة CLI.
+
+**الحل**: أنشئ رمزًا بقيمة `transport_surface` الصحيحة (`mcp_stdio` أو `mcp_http` أو `mcp_sse` أو `cli`)؛ راجع [رموز البوت](../workspace/members#bot-tokens).
+
 ## Docker / Podman
 
-### فشل بناء Podman بخطأ DNS
+### يُبلغ `scripts/start.sh` بأن مسار إعدادات هو دليل
 
-الشبكة الافتراضية لـ Podman لا تملك وصولاً إلى DNS أثناء البناء.
+يُنشئ `docker compose` دليلًا عندما يركّب ملف إعدادات غير موجود بعد.
 
-**الحل**: استخدم دائماً `--network=host` عند بناء الصور مع Podman:
+**الحل**: احذف الدليل (`rmdir config/sylvode.compose.toml`) وأعد تشغيل `scripts/start.sh`.
+
+### تخرج الحاويات بخطأ glibc
+
+تُبنى الملفات التنفيذية على المضيف وتُنسخ إلى `SYLVODE_RUNTIME_BASE`، التي يجب أن تتضمن glibc لا يقل حداثة عن الموجود على المضيف.
+
+**الحل**: عيّن `SYLVODE_RUNTIME_BASE` في `.env` إلى صورة مطابقة، مثل `debian:trixie-slim` على مضيف Debian 13. على مضيفات Debian يفعل `scripts/start.sh` ذلك تلقائيًا.
+
+### يفشل رفع الملفات بالخطأ 500
+
+تعمل الحاويات بالمعرّف uid 1000 ولا تستطيع الكتابة في `./uploads`.
+
+**الحل**: `sudo chown -R 1000:1000 uploads`، أو في Podman بدون صلاحيات الجذر `podman unshare chown -R 1000:1000 uploads`.
+
+### تعرض الواجهة الأمامية "502 Bad Gateway"
+
+لا يستطيع nginx الخاص بالواجهة الأمامية الوصول إلى الـ API.
+
+**الحل**: تحقق مما يلي:
+1. حاوية الـ API قيد التشغيل: `docker compose ps`
+2. يستجيب الـ API داخل حاويته: `docker compose exec api curl -f http://localhost:8080/health`
+3. يستمع الـ API على `0.0.0.0:8080` داخل الحاوية (`[server] bind_addr` في `config/sylvode.compose.toml`)، لأن nginx يمرّر الطلبات إلى `api:8080`
+
+### تعارض المنافذ
+
+تستخدم خدمة أخرى بالفعل منفذًا منشورًا.
+
+**الحل**: غيّر منفذ المضيف في `.env` بدلًا من تعديل `docker-compose.yml`:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-```
-
-### الواجهة الأمامية تُظهر "502 Bad Gateway"
-
-حاوية Nginx لا تستطيع الوصول إلى خادم API.
-
-**الحل**: تحقق من أن:
-1. حاوية API تعمل: `docker-compose ps`
-2. فحص صحة API يجتاز: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. كلا الحاويتين على نفس الشبكة: `docker network inspect sylvode_openpr-network`
-
-### تعارضات المنافذ
-
-خدمة أخرى تستخدم نفس المنفذ.
-
-**الحل**: غيِّر تعيين المنفذ الخارجي في `docker-compose.yml`:
-
-```yaml
-api:
-  ports:
-    - "8082:8080"  # Changed from 8081
+SYLVODE_API_PORT=8082
+SYLVODE_FRONTEND_PORT=3001
+SYLVODE_MCP_PORT=8091
 ```
 
 ## خادم MCP
 
-### "tools/list تُعيد فارغاً"
+### كل طلب يُعيد 401
 
-خادم MCP لا يستطيع الاتصال بـ API.
+تتطلب `/mcp/rpc` و`/sse` و`/messages` الترويسة `Authorization: Bearer <opr_ bot token>`؛ ولا تبقى مفتوحة إلا `/health`.
 
-**الحل**: تحقق من متغيرات البيئة:
+**الحل**: أرسل رمز بوت مساحة العمل الخاص بك في الترويسة، مُنشأً بقيمة `transport_surface` `mcp_http` أو `mcp_sse` لخادم مشترك.
 
-```bash
-docker exec openpr-mcp-server env | grep OPENPR
-```
+### تفشل استدعاءات الأدوات رغم أن الخادم قيد التشغيل
 
-تحقق من أن:
-- `OPENPR_API_URL` يشير إلى نقطة نهاية API الصحيحة
-- `OPENPR_BOT_TOKEN` رمز بوت صالح (يبدأ بـ `opr_`)
-- `OPENPR_WORKSPACE_ID` UUID مساحة عمل صالح
+يمرّر خادم MCP كل استدعاء إلى الـ API على `mcp.api_url`.
 
-### نقل stdio لا يعمل
+**الحل**: تحقق من القسم `[mcp]` في الملف الذي يقرؤه الخادم:
 
-يحتاج ثنائي MCP إلى إعداده كأمر في عميل الذكاء الاصطناعي.
+- يجب أن يكون `api_url` قابلًا للوصول من مكان تشغيل الخادم: `http://api:8080` داخل شبكة compose، و`http://localhost:8081` من المضيف
+- يجب أن يكون `workspace_id` معرّف UUID لمساحة العمل التي ينتمي إليها رمز البوت الخاص بك
+- بالنسبة لـ stdio، يجب أن يكون `bot_token` رمز `opr_` صالحًا مُنشأً لـ `mcp_stdio`
 
-**الحل**: تأكد من صحة مسار الثنائي وضبط متغيرات البيئة:
+### بروتوكول النقل stdio لا يعمل
+
+**الحل**: استخدم مسارات مطلقة للملف التنفيذي ولـ `--config`، لأن عميل MCP هو من يحدد دليل العمل:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/absolute/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_...",
-        "OPENPR_WORKSPACE_ID": "..."
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
     }
   }
 }
 ```
 
+يسجّل الخادم إلى stderr؛ ولا يحمل stdout إلا JSON-RPC.
+
 ### انقطاع اتصال SSE
 
-قد تُغلق خوادم الوكيل اتصالات SSE بمهل قصيرة.
+قد تقوم الوكلاء العكسية بتخزين تدفقات SSE مؤقتًا أو إنهائها بسبب انتهاء المهلة.
 
-**الحل**: إذا كنت تستخدم وكيلاً عكسياً، زِد المهلة لنقطة نهاية SSE:
+**الحل**: عطّل التخزين المؤقت لنقطة نهاية SSE، على سبيل المثال:
 
 ```
 # Caddy
@@ -164,45 +163,24 @@ reverse_proxy /sse localhost:8090 {
 
 ## الواجهة الأمامية
 
-### صفحة فارغة بعد النشر
+### يعمل تسجيل الدخول لكن الصفحات تبقى فارغة
 
-قد يستخدم بناء الواجهة الأمامية رابط API الخاطئ.
+طلبات الـ API تفشل. افحص وحدة تحكم المتصفح (F12) بحثًا عن طلبات `/api` الفاشلة.
 
-**الحل**: اضبط `VITE_API_URL` قبل البناء:
-
-```bash
-VITE_API_URL=https://your-domain.example.com/api npm run build
-```
-
-### تسجيل الدخول يعمل لكن الصفحات فارغة
-
-طلبات API تفشل بصمت. تحقق من وحدة تحكم المتصفح (F12) لأخطاء 401 أو CORS.
-
-**الحل**: تأكد من إمكانية وصول API من المتصفح وإعداد CORS. يجب أن توجِّه الواجهة الأمامية طلبات API عبر Nginx.
+**الحل**: قدّم الواجهة الأمامية عبر nginx الخاص بها (أو وكيل آخر) بحيث يصل `/api` إلى الـ API على الأصل نفسه، كما يفعل مكدس compose.
 
 ## الأداء
 
-### عمليات بحث بطيئة
+### بطء عمليات البحث
 
-يمكن أن يكون البحث النصي الكامل لـ PostgreSQL بطيئاً على مجموعات البيانات الكبيرة دون فهارس مناسبة.
+يستخدم البحث مطابقة السلاسل الفرعية غير الحساسة لحالة الأحرف (`ILIKE`) على عناوين المهام وأوصافها، وأسماء المشاريع ومفاتيحها، ومحتوى التعليقات.
 
-**الحل**: تأكد من وجود فهارس FTS (تُنشأ بالترحيلات):
-
-```sql
--- Check for existing indexes
-SELECT indexname FROM pg_indexes WHERE tablename = 'work_items';
-```
-
-### استهلاك ذاكرة عالٍ
-
-يعالج خادم API رفع الملفات في الذاكرة.
-
-**الحل**: حدِّد أحجام الرفع وراقب دليل `uploads/`. فكِّر في إعداد تنظيف دوري للرفع القديم.
+**الحل**: ضيّق البحث باستخدام `type` و`limit`، أو ابحث في مشروع واحد باستخدام `work_items.list` ومرشحاته.
 
 ## الحصول على المساعدة
 
-إذا لم تُغطَّ مشكلتك هنا:
+إذا لم تكن مشكلتك مغطاة هنا:
 
-1. تحقق من [مشكلات GitHub](https://github.com/openprx/sylvode/issues) للمشكلات المعروفة.
-2. راجع سجلات API وخادم MCP لرسائل الخطأ.
-3. افتح مشكلة جديدة مع سجلات الخطأ وتفاصيل البيئة وخطوات إعادة الإنتاج.
+1. راجع [مشكلات GitHub](https://github.com/openprx/openpr/issues) بحثًا عن المشكلات المعروفة.
+2. راجع سجلات الـ API والـ worker وخادم MCP (`docker compose logs`).
+3. افتح مشكلة جديدة تتضمن مخرجات الخطأ وبيئتك وخطوات إعادة الإنتاج.

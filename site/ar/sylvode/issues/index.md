@@ -1,50 +1,48 @@
 ---
 title: المهام والتتبع
-description: "مهام Sylvode هي وحدة العمل الأساسية. تتبع المهام والأخطاء والميزات بالحالات والأولويات والمُكلَّفين والوسوم والتعليقات."
+description: المهام (عناصر العمل) في Sylvode هي وحدة العمل الأساسية. تتبّع المهام والأخطاء والميزات بالحالات والأولويات والمُسنَد إليهم والسبرينت والوسوم والتعليقات.
 ---
 
 # المهام والتتبع
 
-المهام (تُسمى أيضاً عناصر العمل) هي وحدة العمل الأساسية في Sylvode. تمثل المهام والأخطاء والميزات أو أي قطعة عمل قابلة للتتبع داخل مشروع.
+المهام، وتسمى أيضًا عناصر العمل، هي وحدة العمل الأساسية في Sylvode. تمثّل المهام والأخطاء والميزات أو أي جزء آخر من العمل قابل للتتبع داخل مشروع.
 
 ## حقول المهمة
 
-| الحقل | النوع | مطلوب | الوصف |
-|-------|-------|-------|-------|
-| العنوان | string | نعم | وصف مختصر للعمل |
-| الوصف | markdown | لا | وصف تفصيلي بالتنسيق |
-| الحالة | enum | نعم | حالة سير العمل (راجع [سير العمل](./workflow)) |
-| الأولوية | enum | لا | `low`، `medium`، `high`، `urgent` |
-| المُكلَّف | مستخدم | لا | عضو الفريق المسؤول عن المهمة |
-| الوسوم | قائمة | لا | وسوم التصنيف (راجع [الوسوم](./labels)) |
-| السبرينت | sprint | لا | دورة السبرينت التي تنتمي إليها المهمة |
-| تاريخ الاستحقاق | datetime | لا | تاريخ الإنجاز المستهدف |
-| المرفقات | ملفات | لا | ملفات مرفقة (صور، وثائق، سجلات) |
+| الحقل | الاسم في الـ API | مطلوب | الوصف |
+|-------|----------|----------|-------------|
+| العنوان | `title` | نعم | وصف قصير للعمل |
+| الوصف | `description` | لا | وصف أطول |
+| الحالة | `state` | لا | حالة من سير العمل الفعلي للمشروع (راجع [سير العمل](./workflow))؛ القيمة الافتراضية هي الحالة الافتراضية للمشروع |
+| الأولوية | `priority` | لا | `low` أو `medium` أو `high` أو `urgent`؛ القيمة الافتراضية `medium` |
+| المُسنَد إليه | `assignee_id` | لا | المستخدم المسؤول عن المهمة، بشريًا كان أو بوتًا |
+| السبرينت | `sprint_id` | لا | السبرينت الذي تنتمي إليه المهمة |
+| تاريخ الاستحقاق | `due_at` | لا | تاريخ الإنجاز المستهدف |
+| الوسوم | -- | لا | تُضاف عبر نقاط نهاية الوسوم (راجع [الوسوم](./labels)) |
 
-## معرفات المهام
+## معرّفات المهام
 
-كل مهمة لها معرف مقروء من البشر مؤلف من مفتاح المشروع ورقم تسلسلي:
+لكل مهمة معرّف مقروء للبشر يتكون من مفتاح المشروع ورقم تسلسلي خاص بكل مشروع:
 
 ```
 API-1, API-2, API-3, ...
 FRONT-1, FRONT-2, ...
 ```
 
-يمكنك البحث عن أي مهمة بمعرفها عبر جميع المشاريع في مساحة العمل.
+يبحث `GET /api/v1/issues/by-identifier/{identifier}` وأداة MCP `work_items.get_by_identifier` عن مهمة بمعرّفها.
 
 ## إنشاء المهام
 
 ### عبر واجهة الويب
 
-1. انتقل إلى مشروعك.
-2. انقر **New Issue**.
-3. أدخل العنوان والوصف والحقول الاختيارية.
-4. انقر **Create**.
+1. افتح عرض **Issues** الخاص بمشروعك.
+2. أنشئ مهمة واملأ العنوان والحقول الاختيارية.
+3. احفظ.
 
 ### عبر REST API
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -73,43 +71,44 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
 }
 ```
 
-## التعليقات
-
-تدعم المهام تعليقات مترابطة بتنسيق markdown ومرفقات ملفات:
+### عبر CLI
 
 ```bash
-# Add a comment
-curl -X POST http://localhost:8080/api/issues/<issue_id>/comments \
+sylvode work-items create --project <project_uuid> --title "Implement user settings page" --state todo
+```
+
+## التعليقات
+
+```bash
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/comments \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"content": "Fixed in commit abc123. Ready for review."}'
 ```
 
-التعليقات متاحة أيضاً عبر أدوات MCP: `comments.create` و`comments.list` و`comments.delete`.
+يمكن أن تحمل التعليقات `mentions` (معرّفات UUID للمستخدمين). وهي متاحة أيضًا عبر أدوات MCP `comments.create` و`comments.list` و`comments.delete`، وعبر `sylvode comments list|create`.
 
 ## خلاصة النشاط
 
-كل تغيير على مهمة يُسجَّل في خلاصة النشاط:
+تُسجَّل التغييرات في خلاصات النشاط، ويمكن قراءتها لكل مهمة ولكل مشروع ولكل مساحة عمل:
 
-- تغييرات الحالة
-- تغييرات المُكلَّف
-- إضافة/إزالة الوسوم
-- التعليقات
-- تحديثات الأولوية
+| نقطة النهاية | النطاق |
+|----------|-------|
+| `GET /api/v1/issues/{issue_id}/activities` | مهمة واحدة |
+| `GET /api/v1/projects/{project_id}/activities` | مشروع واحد |
+| `GET /api/v1/workspaces/{workspace_id}/activities` | مساحة عمل واحدة |
 
-توفر خلاصة النشاط سجل تدقيق كاملاً لكل مهمة.
+## رفع الملفات
 
-## مرفقات الملفات
-
-تدعم المهام والتعليقات مرفقات الملفات بما فيها الصور والوثائق والسجلات والأرشيفات. رفع عبر API:
+يقبل `POST /api/v1/upload` البيانات بصيغة `multipart/form-data` مع حقل `file`، بحجم يصل إلى 50 MB:
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/upload \
+curl -X POST http://localhost:8081/api/v1/upload \
   -H "Authorization: Bearer <token>" \
   -F "file=@screenshot.png"
 ```
 
-أو عبر MCP:
+أو عبر MCP، مع ترميز المحتوى بـ base64:
 
 ```json
 {
@@ -124,40 +123,37 @@ curl -X POST http://localhost:8080/api/v1/upload \
 }
 ```
 
-أنواع الملفات المدعومة: الصور (PNG، JPG، GIF، WebP)، الوثائق (PDF، TXT)، البيانات (JSON، CSV، XML)، الأرشيفات (ZIP، GZ)، والسجلات.
+الامتدادات المقبولة: `png` و`jpg` و`jpeg` و`gif` و`webp` و`mp4` و`webm` و`mov` و`avi` و`zip` و`gz` و`tar.gz` و`log` و`txt` و`pdf` و`json` و`csv` و`xml`. تقبل أدوات MCP `work_items.create` و`work_items.update` و`comments.create` الوسيط `attachments`.
 
 ## البحث
 
-يوفر Sylvode بحثاً نصياً كاملاً عبر جميع المهام والتعليقات والمقترحات باستخدام PostgreSQL FTS:
+يطابق `GET /api/v1/search` المهام (العنوان والوصف) والمشاريع (الاسم والمفتاح والوصف) والتعليقات بمطابقة سلاسل فرعية غير حساسة لحالة الأحرف:
 
 ```bash
-# Search via API
 curl -H "Authorization: Bearer <token>" \
-  "http://localhost:8080/api/search?q=authentication+bug"
-
-# Search via MCP
-# work_items.search: search within a project
-# search.all: global search across all projects
+  "http://localhost:8081/api/v1/search?q=authentication&type=issue&limit=20"
 ```
+
+قيمة `type` هي `issue` أو `project` أو `comment` (الثلاثة جميعًا عند حذفه)، والقيمة الافتراضية لـ `limit` هي 50 بحد أقصى 100. تستخدم أداة MCP `search.all` والأمر `sylvode search <QUERY>` البحث نفسه؛ أما `work_items.search` فيبحث في عناصر العمل عبر المشاريع التي يستطيع المستدعي الوصول إليها.
 
 ## أدوات MCP
 
-| الأداة | المعاملات | الوصف |
-|--------|----------|-------|
-| `work_items.list` | `project_id` | سرد المهام في مشروع |
-| `work_items.get` | `work_item_id` | الحصول على مهمة بـ UUID |
-| `work_items.get_by_identifier` | `identifier` | الحصول بمعرف مقروء (مثل `API-42`) |
-| `work_items.create` | `project_id`, `title` | إنشاء مهمة |
-| `work_items.update` | `work_item_id` | تحديث أي حقل |
+| الأداة | المعاملات المطلوبة | الوصف |
+|------|---------------------|-------------|
+| `work_items.list` | `project_id` | سرد المهام في مشروع، مع المرشحات والتقسيم إلى صفحات |
+| `work_items.get` | `work_item_id` | جلب مهمة بمعرّف UUID |
+| `work_items.get_by_identifier` | `identifier` | جلب مهمة بالمعرّف (مثل `API-42`) |
+| `work_items.create` | `project_id`، `title` | إنشاء مهمة |
+| `work_items.update` | `work_item_id` | تحديث مهمة |
 | `work_items.delete` | `work_item_id` | حذف مهمة |
-| `work_items.search` | `query` | بحث نصي كامل |
-| `comments.create` | `work_item_id`, `content` | إضافة تعليق |
+| `work_items.search` | `query` | البحث في المهام |
+| `comments.create` | `work_item_id`، `content` | إضافة تعليق |
 | `comments.list` | `work_item_id` | سرد التعليقات |
 | `comments.delete` | `comment_id` | حذف تعليق |
-| `files.upload` | `filename`, `content_base64` | رفع ملف |
+| `files.upload` | `filename`، `content_base64` | رفع ملف |
 
 ## الخطوات التالية
 
-- [حالات سير العمل](./workflow) -- فهم دورة حياة المهمة
-- [تخطيط السبرينت](./sprints) -- تنظيم المهام في دورات سبرينت
-- [الوسوم](./labels) -- تصنيف المهام بالوسوم
+- [حالات سير العمل](./workflow) -- دورة حياة المهمة
+- [تخطيط السبرينت](./sprints) -- تنظيم المهام في سبرينتات
+- [الوسوم](./labels) -- تصنيف المهام
