@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days`(`30`, 범위 `1`~`3650`) |
 | `[migrations]` | api | `replay`(`false`), `continue_on_error`(`false`). 마이그레이션 실행기의 비상 탈출구로, 의도적으로 켰다가 다시 꺼야 함 |
 | `[outbound]` | api, worker | `allowed_hosts` -- `"host"` 또는 `"host:port"` 문자열 배열(`[]`), `allow_private`(`false`) |
-| `[flow]` | api | `dispatch_max_attempts`(`10`), `collab_allowed_origins` -- 실시간 협업 세션을 열 수 있는 `scheme://host[:port]` 오리진 배열(`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts`(`10`), `collab_allowed_origins` -- 실시간 협업 세션을 열 수 있는 `scheme://host[:port]` 오리진 배열(`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url`(`http://localhost:8081`), `bot_token`(`opr_` 접두사. stdio 전송과 CLI에는 **필수**, `http`와 `sse`에서는 사용하지 않음), `workspace_id`(**필수**. nil이 아닌 실제 UUID), `transport` -- `stdio`, `http` 또는 `sse`(`stdio`), `bind_addr`(`127.0.0.1:8090`) |
 
 서명 키는 다음과 같이 생성합니다.

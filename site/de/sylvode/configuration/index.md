@@ -34,7 +34,7 @@ Werte, die noch `replace_with_` enthalten, leere Zeichenketten und nicht expandi
 | `[audit]` | worker | `operation_log_retention_days` (`30`, Bereich `1` bis `3650`) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); Notausgänge des Migrationslaufs, die bewusst ein- und wieder ausgeschaltet werden |
 | `[outbound]` | api, worker | `allowed_hosts` -- Array aus Zeichenketten `"host"` oder `"host:port"` (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- Array aus Origins der Form `scheme://host[:port]`, die eine Echtzeit-Kollaborationssitzung öffnen dürfen (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- Array aus Origins der Form `scheme://host[:port]`, die eine Echtzeit-Kollaborationssitzung öffnen dürfen (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (Präfix `opr_`; **erforderlich** für den stdio-Transport und die CLI, von `http` und `sse` nicht verwendet), `workspace_id` (**erforderlich**; eine echte UUID ungleich nil), `transport` -- `stdio`, `http` oder `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 Einen Signaturschlüssel erzeugen Sie mit:

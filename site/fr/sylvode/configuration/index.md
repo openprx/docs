@@ -34,7 +34,7 @@ Les valeurs qui contiennent encore `replace_with_`, les chaînes vides et les mo
 | `[audit]` | worker | `operation_log_retention_days` (`30`, plage de `1` à `3650`) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`) ; échappatoires de l'exécuteur de migrations, à activer délibérément puis à désactiver |
 | `[outbound]` | api, worker | `allowed_hosts` -- tableau de chaînes `"host"` ou `"host:port"` (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- tableau d'origines `scheme://host[:port]` autorisées à ouvrir une session de collaboration en temps réel (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- tableau d'origines `scheme://host[:port]` autorisées à ouvrir une session de collaboration en temps réel (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (préfixe `opr_` ; **obligatoire** pour le transport stdio et la CLI, inutilisé par `http` et `sse`), `workspace_id` (**obligatoire** ; un UUID réel et non nul), `transport` -- `stdio`, `http` ou `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 Générez une clé de signature avec :

@@ -34,7 +34,7 @@ Values that still contain `replace_with_`, empty strings and unexpanded `${...}`
 | `[audit]` | worker | `operation_log_retention_days` (`30`, range `1` to `3650`) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); escape hatches of the migration runner, to be turned on deliberately and off again |
 | `[outbound]` | api, worker | `allowed_hosts` -- array of `"host"` or `"host:port"` strings (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- array of `scheme://host[:port]` origins allowed to open a real-time collaboration session (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- array of `scheme://host[:port]` origins allowed to open a real-time collaboration session (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (`opr_` prefix; **required** for the stdio transport and the CLI, unused by `http` and `sse`), `workspace_id` (**required**; a real, non-nil UUID), `transport` -- `stdio`, `http` or `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 Generate a signing key with:

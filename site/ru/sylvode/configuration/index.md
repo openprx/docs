@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days` (`30`, диапазон от `1` до `3650`) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); аварийные механизмы средства выполнения миграций, которые включают осознанно и затем снова выключают |
 | `[outbound]` | api, worker | `allowed_hosts` -- массив строк `"host"` или `"host:port"` (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- массив origin вида `scheme://host[:port]`, которым разрешено открывать сеанс совместной работы в реальном времени (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- массив origin вида `scheme://host[:port]`, которым разрешено открывать сеанс совместной работы в реальном времени (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (префикс `opr_`; **обязателен** для транспорта stdio и CLI, не используется `http` и `sse`), `workspace_id` (**обязателен**; реальный ненулевой UUID), `transport` -- `stdio`, `http` или `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 Сгенерируйте ключ подписи командой:

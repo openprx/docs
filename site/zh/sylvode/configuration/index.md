@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days`（`30`，范围 `1` 到 `3650`） |
 | `[migrations]` | api | `replay`（`false`）、`continue_on_error`（`false`）；迁移执行器的应急开关，需有意开启并在用完后关闭 |
 | `[outbound]` | api, worker | `allowed_hosts` -- 由 `"host"` 或 `"host:port"` 字符串组成的数组（`[]`）、`allow_private`（`false`） |
-| `[flow]` | api | `dispatch_max_attempts`（`10`）、`collab_allowed_origins` -- 允许发起实时协作会话的 `scheme://host[:port]` 源组成的数组（`[]`） |
+| `[flow]` | api, worker | `dispatch_max_attempts`（`10`）、`collab_allowed_origins` -- 允许发起实时协作会话的 `scheme://host[:port]` 源组成的数组（`[]`） |
 | `[mcp]` | mcp-server, sylvode | `api_url`（`http://localhost:8081`）、`bot_token`（`opr_` 前缀；stdio 传输和 CLI **必填**，`http` 和 `sse` 不使用）、`workspace_id`（**必填**；真实且非 nil 的 UUID）、`transport` -- `stdio`、`http` 或 `sse`（`stdio`）、`bind_addr`（`127.0.0.1:8090`） |
 
 生成签名密钥：

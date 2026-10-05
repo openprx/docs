@@ -34,7 +34,7 @@ Se rechazan los valores que todavía contienen `replace_with_`, las cadenas vac�
 | `[audit]` | worker | `operation_log_retention_days` (`30`, rango de `1` a `3650`) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); vías de escape del ejecutor de migraciones, que se activan deliberadamente y se vuelven a desactivar |
 | `[outbound]` | api, worker | `allowed_hosts` -- array de cadenas `"host"` o `"host:port"` (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- array de orígenes `scheme://host[:port]` autorizados a abrir una sesión de colaboración en tiempo real (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- array de orígenes `scheme://host[:port]` autorizados a abrir una sesión de colaboración en tiempo real (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (prefijo `opr_`; **obligatorio** para el transporte stdio y la CLI, no lo usan `http` ni `sse`), `workspace_id` (**obligatorio**; un UUID real y no nulo), `transport` -- `stdio`, `http` o `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 Genera una clave de firma con:

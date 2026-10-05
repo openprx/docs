@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days`（`30`、範囲は `1` から `3650`） |
 | `[migrations]` | api | `replay`（`false`）、`continue_on_error`（`false`）。マイグレーションランナーの非常手段であり、意図的に有効化し、終わったら再び無効化すること |
 | `[outbound]` | api、worker | `allowed_hosts` -- `"host"` または `"host:port"` 文字列の配列（`[]`）、`allow_private`（`false`） |
-| `[flow]` | api | `dispatch_max_attempts`（`10`）、`collab_allowed_origins` -- リアルタイム共同編集セッションの開始を許可する `scheme://host[:port]` 形式のオリジンの配列（`[]`） |
+| `[flow]` | api, worker | `dispatch_max_attempts`（`10`）、`collab_allowed_origins` -- リアルタイム共同編集セッションの開始を許可する `scheme://host[:port]` 形式のオリジンの配列（`[]`） |
 | `[mcp]` | mcp-server、sylvode | `api_url`（`http://localhost:8081`）、`bot_token`（`opr_` プレフィックス。stdioトランスポートとCLIでは**必須**、`http` と `sse` では未使用）、`workspace_id`（**必須**。実在する非nilのUUID）、`transport` -- `stdio`、`http`、`sse` のいずれか（`stdio`）、`bind_addr`（`127.0.0.1:8090`） |
 
 署名鍵は次のコマンドで生成します：

@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days` (`30`، النطاق من `1` إلى `3650`) |
 | `[migrations]` | api | `replay` (`false`)، `continue_on_error` (`false`)؛ منافذ طوارئ لمشغّل الترحيل، تُفعَّل عن قصد ثم تُعطَّل مجددًا |
 | `[outbound]` | api، worker | `allowed_hosts` -- مصفوفة من سلاسل `"host"` أو `"host:port"` (`[]`)، `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`)، `collab_allowed_origins` -- مصفوفة من الأصول `scheme://host[:port]` المسموح لها بفتح جلسة تعاون في الوقت الفعلي (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`)، `collab_allowed_origins` -- مصفوفة من الأصول `scheme://host[:port]` المسموح لها بفتح جلسة تعاون في الوقت الفعلي (`[]`) |
 | `[mcp]` | mcp-server، sylvode | `api_url` (`http://localhost:8081`)، `bot_token` (البادئة `opr_`؛ **مطلوب** لبروتوكول النقل stdio ولأداة CLI، ولا يستخدمه `http` و`sse`)، `workspace_id` (**مطلوب**؛ معرّف UUID حقيقي غير صفري)، `transport` -- `stdio` أو `http` أو `sse` (`stdio`)، `bind_addr` (`127.0.0.1:8090`) |
 
 أنشئ مفتاح توقيع باستخدام:

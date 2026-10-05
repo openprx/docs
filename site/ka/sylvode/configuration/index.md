@@ -34,7 +34,7 @@ $EDITOR config/sylvode.toml
 | `[audit]` | worker | `operation_log_retention_days` (`30`, დიაპაზონი `1`-დან `3650`-მდე) |
 | `[migrations]` | api | `replay` (`false`), `continue_on_error` (`false`); მიგრაციების გამშვების საგანგებო გამოსავლები, რომლებიც შეგნებულად უნდა ჩაირთოს და შემდეგ ისევ გამოირთოს |
 | `[outbound]` | api, worker | `allowed_hosts` -- `"host"` ან `"host:port"` სტრიქონების მასივი (`[]`), `allow_private` (`false`) |
-| `[flow]` | api | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- `scheme://host[:port]` origin-ების მასივი, რომლებსაც რეალურ დროში თანამშრომლობის სესიის გახსნის უფლება აქვთ (`[]`) |
+| `[flow]` | api, worker | `dispatch_max_attempts` (`10`), `collab_allowed_origins` -- `scheme://host[:port]` origin-ების მასივი, რომლებსაც რეალურ დროში თანამშრომლობის სესიის გახსნის უფლება აქვთ (`[]`) |
 | `[mcp]` | mcp-server, sylvode | `api_url` (`http://localhost:8081`), `bot_token` (`opr_` პრეფიქსი; **სავალდებულოა** stdio ტრანსპორტისა და CLI-ისთვის, `http` და `sse` მას არ იყენებენ), `workspace_id` (**სავალდებულო**; ნამდვილი, არანულოვანი UUID), `transport` -- `stdio`, `http` ან `sse` (`stdio`), `bind_addr` (`127.0.0.1:8090`) |
 
 ხელმოწერის გასაღების გენერირება:
