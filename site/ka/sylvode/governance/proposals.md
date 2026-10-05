@@ -1,54 +1,79 @@
 ---
 title: წინადადებები
-description: Sylvode-ში მმართველობ-წინადადებების შექმნა, განხილვა და ხმა-მიცემა. წინადადებ-issue-კავშირი, შაბლონების გამოყენება და გადაწყვეტ-თვალყური.
+description: მმართველობითი წინადადებების შექმნა, განხილვა, წარდგენა და მათზე ხმის მიცემა Sylvode-ში. წინადადებების ტიპები, ციკლის შაბლონები, შაბლონები, კომენტარები და დაკავშირებული issue-ები.
 ---
 
 # წინადადებები
 
-წინადადებები Sylvode-ში მმართველობ-გადაწყვეტილებებში შესვლის წამყვანი პუნქტია. წინადადება გუნდ-შეტანის საჭირო ცვლილებას, გაუმჯობესებას ან გადაწყვეტილებას აღწერს და შექმნიდან ხმა-მიცემამდე საბოლოო გადაწყვეტილებამდე სტრუქტურირებულ სიცოცხლ-ციკლს მიჰყვება.
+წინადადებები Sylvode-ში მმართველობითი გადაწყვეტილებების შესასვლელი წერტილია. წინადადება აღწერს ცვლილებას ან გადაწყვეტილებას, რომელიც გუნდის მონაწილეობას საჭიროებს, და გადის ფიქსირებულ სასიცოცხლო ციკლს -- draft-იდან ხმის მიცემის გავლით გადაწყვეტილებამდე.
 
-## წინადადებ-სიცოცხლ-ციკლი
+## წინადადების სასიცოცხლო ციკლი
 
 ```mermaid
 graph LR
-    DRAFT["Draft"] --> REVIEW["Under Review"]
-    REVIEW --> VOTING["Voting"]
-    VOTING --> APPROVED["Approved"]
-    VOTING --> REJECTED["Rejected"]
-    APPROVED --> ARCHIVED["Archived"]
-    REJECTED --> ARCHIVED
+    DRAFT["draft"] -->|submit| OPEN["open"]
+    OPEN -->|start-voting or discussion window ends| VOTING["voting"]
+    VOTING -->|voting window ends| APPROVED["approved"]
+    VOTING -->|voting window ends| REJECTED["rejected"]
+    OPEN -->|veto| VETOED["vetoed"]
+    VOTING -->|veto| VETOED
 ```
 
-1. **Draft** -- ავტორი წინადადებას სათაურით, აღწერითა და კონტექსტით ქმნის.
-2. **Under Review** -- გუნდ-წევრები კომენტარების გავლით განიხილავენ და უკუკავშირს იძლევიან.
-3. **Voting** -- ხმ-მიცემ-პერიოდი იხსნება. წევრები მმართველობ-წეს-ების მიხედვით ხმა-მიცემენ.
-4. **Approved/Rejected** -- ხმ-მიცემა იხურება. შედეგი ზღვრისა და კვორუმის მიხედვით განისაზღვრება.
-5. **Archived** -- გადაწყვეტილება ჩაიწერება და წინადადება არქივდება.
+| სტატუსი | როგორ ხვდება წინადადება ამ სტატუსში |
+|--------|---------------------------|
+| `draft` | შექმნილია. რედაქტირება მხოლოდ draft-ების შეიძლება. |
+| `open` | ავტორი მას წარადგენს (`POST /proposals/{id}/submit`). იწყება განხილვის პერიოდი. |
+| `voting` | ავტორი იწყებს ხმის მიცემას (`POST /proposals/{id}/start-voting`), ან worker მას გადაიყვანს, როცა განხილვის პერიოდი ამოიწურება. |
+| `approved` / `rejected` | ხმის მიცემის პერიოდის ამოწურვის შემდეგ worker აჯამებს კენჭისყრას და იწერს გადაწყვეტილებას. |
+| `vetoed` | წინადადების ერთ-ერთი სფეროს ვეტოს უფლების მქონე მას ვეტოს ადებს, სანამ ის `open` ან `voting` მდგომარეობაშია. |
+| `archived` | ავტორი ან ადმინისტრატორი მას აარქივებს (`POST /proposals/{id}/archive`). |
 
-## წინადადებ-შექმნა
+### ციკლის შაბლონები {#cycle-templates}
 
-### ვებ UI-ის გავლით
+ციკლის შაბლონი განსაზღვრავს განხილვისა და ხმის მიცემის პერიოდებს:
 
-1. პროექტში გადასვლა.
-2. **Governance** > **Proposals**-ზე გადასვლა.
-3. **New Proposal**-ზე დაჭერა.
-4. სათაურის, აღწერისა და დაკავშირებული issue-ების შეყვანა.
-5. **Create**-ზე დაჭერა.
+| `cycle_template` | განხილვა | ხმის მიცემა |
+|------------------|-----------:|-------:|
+| `rapid` | 1 საათი | 1 საათი |
+| `fast` | 24 საათი | 24 საათი |
+| `standard` | 72 საათი | 48 საათი |
+| `critical` | 168 საათი | 72 საათი |
 
-### API-ის გავლით
+თუ ის მითითებული არ არის, ნაგულისხმევი მნიშვნელობა წინადადების ტიპზეა დამოკიდებული: `standard` -- `architecture`-სა და `resource`-ისთვის, `critical` -- `governance`-ისთვის, `rapid` -- დანარჩენებისთვის.
+
+## წინადადების შექმნა
+
+### ვებ-ინტერფეისით
+
+გახსენით **Proposals** და შექმენით ახალი წინადადება სათაურით, ტიპით, შიგთავსითა და სფეროებით.
+
+### API-ით
 
 ```bash
-curl -X POST http://localhost:8080/api/proposals \
+curl -X POST http://localhost:8081/api/v1/proposals \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
-    "project_id": "<project_uuid>",
     "title": "Adopt TypeScript for frontend modules",
-    "description": "Proposal to migrate frontend modules from JavaScript to TypeScript for better type safety."
+    "proposal_type": "architecture",
+    "content": "Migrate frontend modules from JavaScript to TypeScript for better type safety.",
+    "domains": ["frontend"],
+    "voting_rule": "simple_majority"
   }'
 ```
 
-### MCP-ის გავლით
+| ველი | სავალდებულო | მნიშვნელობები |
+|-------|----------|--------|
+| `title` | დიახ | -- |
+| `proposal_type` | დიახ | `feature`, `architecture`, `priority`, `resource`, `governance`, `bugfix` |
+| `content` | დიახ | წინადადების ტექსტი |
+| `domains` | დიახ | სულ მცირე ერთი გადაწყვეტილების სფერო |
+| `voting_rule` | არა | `simple_majority` (ნაგულისხმევი), `absolute_majority`, `consensus` |
+| `cycle_template` | არა | `rapid`, `fast`, `standard`, `critical` |
+| `template_id` | არა | წინადადების შაბლონი, რომლიდანაც ველები შეივსება |
+| `workspace_id` | არა | საჭიროა მხოლოდ მაშინ, როცა მისი დადგენა შეუძლებელია შაბლონიდან ან ავტორის ერთადერთი სამუშაო სივრციდან |
+
+### MCP-ით
 
 ```json
 {
@@ -58,43 +83,42 @@ curl -X POST http://localhost:8080/api/proposals \
     "arguments": {
       "project_id": "<project_uuid>",
       "title": "Adopt TypeScript for frontend modules",
-      "description": "Proposal to migrate frontend modules from JavaScript to TypeScript."
+      "content": "Migrate frontend modules from JavaScript to TypeScript."
     }
   }
 }
 ```
 
-## წინადადებ-შაბლონები
+## წინადადებების შაბლონები
 
-სამუშაო სივრც-ადმინები წინადადებ-ფორმატის სტანდარტიზაციისთვის შაბლონები შეიძლება შექმნან. შაბლონები განსაზღვრავს:
+შაბლონები წინადადებებს პროექტის დონეზე ასტანდარტებს. შაბლონს აქვს `name`, არასავალდებულო `description` და `template_type`, JSON `content` და ალმები `is_default` / `is_active`. ისინი იმართება `/api/v1/proposal-templates`-ის ქვეშ და **Proposal templates** გვერდზე. არააქტიური შაბლონით წინადადების შექმნა შეუძლებელია.
 
-- სათაურ-შაბლონს
-- აღწერის სავალდებულო სექციებს
-- ნაგულისხმევ ხმ-მიცემ-პარამეტრებს
+## წინადადებების დაკავშირება issue-ებთან
 
-შაბლონები **Workspace Settings** > **Governance** > **Templates**-ში იმართება.
+`POST /api/v1/proposals/{id}/issues` `issue_id`-ით issue-ს წინადადებასთან აკავშირებს; `GET` ჩამოთვლის დაკავშირებულ issue-ებს, ხოლო `DELETE /api/v1/proposals/{proposal_id}/issues/{issue_id}` კავშირს შლის. კავშირები ინახება `proposal_issue_links`-ში.
 
-## წინადადებ-issue-კავშირი
+## წინადადების კომენტარები
 
-წინადადებები `proposal_issue_links` ცხრილის გავლით დაკავშირებულ issue-ებთან შეიძლება დაუკავშირდეს. ეს ორ-მხრივ მითითებას ქმნის:
+თითოეულ წინადადებას აქვს საკუთარი განხილვის თემა, issue-ის კომენტარებისგან განცალკევებული. კომენტარს აქვს `content` და `comment_type`: `support`, `concern`, `objection`, `amendment` ან `general`.
 
-- წინადადებიდან ვხედავ, რომელი issue-ები არის ზეგავლენილი.
-- issue-დან ვხედავ, რომელი წინადადებები მას ახსენებს.
-
-## წინადადებ-კომენტარები
-
-ყოველ წინადადებას თავისი განხილვ-ნიჟი აქვს, issue-კომენტარებისგან განცალკევებული. წინადადებ-კომენტარები markdown-ფორმატირებას მხარს უჭერს და ყველა სამუშაო სივრც-წევრისთვის ხილვადია.
+```bash
+curl -X POST http://localhost:8081/api/v1/proposals/<proposal_id>/comments \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"comment_type": "concern", "content": "What about the build time?"}'
+```
 
 ## MCP ინსტრუმენტები
 
-| ინსტრუმენტი | პარამეტრები | აღწერა |
-|------|--------|-------------|
-| `proposals.list` | `project_id` | წინადადებების ჩამოთვლა, სურვილისამებრ `status` ფილტრი |
-| `proposals.get` | `proposal_id` | სრული წინადადებ-დეტალების მიღება |
-| `proposals.create` | `project_id`, `title`, `description` | ახალი წინადადების შექმნა |
+| ინსტრუმენტი | სავალდებულო პარამეტრები | აღწერა |
+|------|---------------------|-------------|
+| `proposals.list` | `project_id` | წინადადებების ჩამოთვლა; არასავალდებულო ფილტრები `status`, `proposal_type`, `domain` |
+| `proposals.get` | `proposal_id` | წინადადების დეტალების მიღება |
+| `proposals.create` | `title`, `content`, `project_id` | წინადადების შექმნა draft მდგომარეობაში |
+| `proposals.create_from_result` | `check_result_id` | წინადადების შექმნა შემოწმების შედეგიდან |
 
 ## შემდეგი ნაბიჯები
 
-- [ხმა-მიცემა & გადაწყვეტილებები](./voting) -- ხმების მიცემა და გადაწყვეტილებ-მიღება
-- [ნდობ-ქულები](./trust-scores) -- ნდობ-ქულების ხმ-წონაზე გავლენა
-- [მმართველობ-მიმოხილვა](./index) -- მმართველობ-მოდულის სრული ცნობარი
+- [ხმის მიცემა და გადაწყვეტილებები](./voting) -- როგორ ითვლება ხმები და იწერება გადაწყვეტილებები
+- [ნდობის ქულები](./trust-scores) -- როგორ განსაზღვრავს ნდობის ქულები ხმის წონებს
+- [მმართველობის მიმოხილვა](./index) -- მმართველობის ყველა მოდული

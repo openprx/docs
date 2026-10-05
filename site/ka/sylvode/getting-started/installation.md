@@ -1,208 +1,184 @@
 ---
 title: ინსტალაცია
-description: Sylvode-ის ინსტალაცია Docker Compose-ის, Podman-ის ან Rust-ის და Node.js-ის გამოყენებით source-დან build-ით.
+description: Sylvode-ს დაყენება Docker Compose-ით (scripts/start.sh), Podman-ით, ან Rust ბინარული ფაილებისა და SvelteKit frontend-ის წყაროდან აწყობით.
 ---
 
 # ინსტალაცია
 
-Sylvode ინსტალაციის სამ მეთოდს მხარს უჭერს. Docker Compose სრულ-ფუნქციური ინსტანციის მიღების უსწრაფესი გზაა.
+Sylvode-ს დაყენება შესაძლებელია Docker Compose-ით `scripts/start.sh`-ის მეშვეობით, Podman-ით ან წყაროდან. Compose-ის გზა სრულ ინსტანსამდე მისვლის ყველაზე სწრაფი საშუალებაა.
 
 ::: tip რეკომენდებული
-**Docker Compose** ყველა სერვისს (API, frontend, worker, MCP სერვერი, PostgreSQL) ერთი ბრძანებით ამოქმედებს. Rust-ინსტრუმენტ-ჯაჭვი ან Node.js საჭირო არ არის.
+`scripts/start.sh` აგენერირებს კონფიგურაციას, აწყობს release ბინარულ ფაილებს და `docker compose`-ით უშვებს ყველა სერვისს (PostgreSQL, API, worker, MCP სერვერი, frontend).
 :::
 
-## წინაპირობები
+## წინაპირობები {#prerequisites}
 
-| მოთხოვნა | მინიმუმი | შენიშვნა |
-|-------------|---------|-------|
-| Docker | 20.10+ | ან Podman 3.0+ podman-compose-ით |
-| Docker Compose | 2.0+ | Docker Desktop-ში შეტანილი |
-| Rust (source build) | 1.75.0 | Docker-ინსტალაციისთვის საჭირო არ არის |
-| Node.js (source build) | 20+ | SvelteKit-ის frontend-ის build-ისთვის |
-| PostgreSQL (source build) | 15+ | Docker-მეთოდი PostgreSQL-ს მოიცავს |
-| დისკ-სივრცე | 500 MB | images + მონაცემ-ბაზა |
-| RAM | 1 GB | 2 GB+ წარმოებისთვის რეკომენდებული |
+| მოთხოვნა | რისთვის არის საჭირო | შენიშვნები |
+|-------------|------------|-------|
+| Docker `docker compose` დანამატით, ან Podman | Compose-ით დაყენება | `scripts/start.sh` იძახებს `docker compose`-ს |
+| Rust toolchain | Compose-ით დაყენება და წყაროდან აწყობა | `scripts/start.sh` ჰოსტზე უშვებს `cargo build --workspace --release`-ს, `Dockerfile.prebuilt` კი ამ ბინარულებს იმიჯებში აკოპირებს. `rust-toolchain.toml` აფიქსირებს Rust 1.97.1-ს |
+| Python 3 `tomllib`-ით (3.11+) | Compose-ით დაყენება | `scripts/start.sh` მისი დახმარებით ამოწმებს გენერირებულ ფაილებს |
+| `curl` | Compose-ით დაყენება | გამოიყენება სერვისების პასუხის მოსალოდნელად |
+| Bun | Frontend-ის წყაროდან აწყობა | Compose-ის frontend იმიჯი Bun-ით კონტეინერის შიგნით იწყობა |
+| PostgreSQL 16 | წყაროდან აწყობა | Compose-ის სტეკი `postgres:16` იმიჯს უშვებს |
 
-## მეთოდი 1: Docker Compose (რეკომენდებული)
+## მეთოდი 1: Docker Compose (რეკომენდებული) {#method-1-docker-compose-recommended}
 
-საცავის clone და ყველა სერვისის გაშვება:
-
-```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-docker-compose up -d
-```
-
-ეს ხუთ სერვისს იწყებს:
-
-| სერვისი | კონტეინერი | პორტი | აღწერა |
-|---------|-----------|------|-------------|
-| PostgreSQL | `openpr-postgres` | 5432 | მონაცემ-ბაზა ავტო-მიგრაციით |
-| API | `openpr-api` | 8081 (8080-ზე გადავყავს) | REST API სერვერი |
-| Worker | `openpr-worker` | -- | ფონ-ამოცან-პროცესორი |
-| MCP სერვერი | `openpr-mcp-server` | 8090 | MCP ინსტრუმენტ-სერვერი |
-| Frontend | `openpr-frontend` | 3000 | SvelteKit ვებ UI |
-
-ყველა სერვისის გაშვების გადამოწმება:
+დააკლონეთ რეპოზიტორია და გაუშვით გაშვების სკრიპტი:
 
 ```bash
-docker-compose ps
+git clone https://github.com/openprx/openpr.git
+cd openpr
+bash scripts/start.sh
 ```
 
-::: warning პირველი მომხმარებელი
-პირველი დარეგისტრირებული მომხმარებელი ავტომატურად **admin**-ი ხდება. URL-ის სხვებთან გაზიარებამდე admin-ანგარიში რეგისტრაციაში გაიარე.
-:::
+პირველი გაშვებისას სკრიპტი:
 
-### გარემო-ცვლადები
+1. ქმნის `.env`-ს `.env.example`-დან შემთხვევითი `POSTGRES_PASSWORD`-ით. ამ ფაილს მხოლოდ `docker compose` და PostgreSQL-ის იმიჯი კითხულობენ.
+2. აგენერირებს `config/sylvode.compose.toml`-ს (მას API და worker კითხულობენ) და `config/sylvode.compose.mcp.toml`-ს (მას MCP სერვერი კითხულობს) შემთხვევითი ლოკალური საწყისი საიდუმლოებებით, ისე, რომ მათ არ ბეჭდავს.
+3. ამოწმებს ორივე ფაილს და `.env`-ს.
+4. აწყობს release ბინარულებს და უშვებს `docker compose up -d --build`-ს.
+5. ელოდება, სანამ API, MCP სერვერი და frontend არ უპასუხებენ, შემდეგ კი ბეჭდავს მათ URL-ებს.
 
-განასახების კასტომიზაციისთვის `.env`-ის რედაქტირება:
+გენერირებული ფაილები ნამდვილ საიდუმლოებებს შეიცავს: საწარმოო გამოყენებამდე შეცვალეთ საწყისი მნიშვნელობები და არასოდეს გააკეთოთ მათი commit.
+
+Compose-ის ფაილი შემდეგ სერვისებს განსაზღვრავს:
+
+| სერვისი | გამოქვეყნებული პორტი | აღწერა |
+|---------|----------------|-------------|
+| `postgres` | არცერთი (მხოლოდ compose-ის ქსელი) | PostgreSQL 16; მონაცემთა ბაზა და როლი `openpr` |
+| `api` | `8081` (კონტეინერის პორტი `8080`) | REST API |
+| `worker` | არცერთი | ფონური პროცესები |
+| `mcp-server` | `8090` | MCP სერვერი, HTTP ტრანსპორტი |
+| `frontend` | `3000` (კონტეინერის პორტი `80`) | ვებ-ინტერფეისი nginx-ზე; `/api`-ს API-ზე გადაამისამართებს |
+| `webhook` | `9090`, მხოლოდ `connectors` პროფილით | არასავალდებულო [Sylvode Webhook](/ka/sylvode-webhook/) მიმღები |
+
+პორტები `127.0.0.1`-ზე ქვეყნდება, თუ `SYLVODE_BIND_HOST` სხვას არ მიუთითებს; compose-ის ცვლადები იხილეთ [კონფიგურაციაში](../configuration/#docker-compose-variables).
+
+შეამოწმეთ სერვისები:
 
 ```bash
-# Database
-DATABASE_URL=postgres://openpr:openpr@localhost:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=openpr
-
-# JWT (change in production!)
-JWT_SECRET=change-me-in-production
-JWT_ACCESS_TTL_SECONDS=2592000
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Frontend
-VITE_API_URL=http://localhost:8080
-
-# MCP Server
-MCP_SERVER_PORT=8090
+docker compose ps
 ```
 
-::: danger უსაფრთხოება
-წარმოებაში განასახებამდე `JWT_SECRET`-სა და მონაცემ-ბაზ-პაროლები ყოველთვის შეცვალე. ძლიერი, შემთხვევითი მნიშვნელობების გამოყენება.
+სკრიპტი ასევე იღებს ერთ-ერთ შემდეგ ოფციას:
+
+| ოფცია | შედეგი |
+|--------|--------|
+| `--check-config` | აგენერირებს აკლებულ ფაილებს, ამოწმებს კონფიგურაციის ფაილებსა და `.env`-ს, შემდეგ კი ასრულებს მუშაობას ისე, რომ არაფერს უშვებს |
+| `--pull` | აწყობამდე უშვებს `docker compose pull`-ს |
+| `--no-build` | გამოტოვებს `cargo build`-ს და იყენებს `target/release`-ში უკვე არსებულ ბინარულებს (`api`, `worker`, `mcp-server`) |
+
+::: warning პირველი ანგარიში
+ვებ-ინტერფეისს რეგისტრაციის გვერდი არ აქვს. პირველი ანგარიში იქმნება `POST /api/v1/auth/register`-ით, სანამ მონაცემთა ბაზაში მომხმარებლები არ არის, და ის სისტემის ადმინისტრატორი ხდება. ეს გააკეთეთ მანამ, სანამ API სხვებისთვის ხელმისაწვდომი გახდება; იხილეთ [სწრაფი დაწყება](./quickstart).
 :::
 
 ## მეთოდი 2: Podman
 
-Sylvode Podman-თან მუშაობს, როგორც Docker-ის ალტერნატივა. ძირითადი განსხვავება ისაა, რომ Podman DNS-ის გამო build-ებისთვის `--network=host`-ს საჭიროებს:
+`scripts/start.sh` უშვებს `docker compose`-ს, ამიტომ Podman-ის ჰოსტზე უზრუნველყავით `docker` ბრძანება, რომელიც Podman-ს მართავს (მაგალითად, თავსებადობის პაკეტი `podman-docker`), compose-ის პროვაიდერთან ერთად. podman-compose-ის შემთხვევაში `SYLVODE_COMPOSE_STAGED=1`-ის დაყენებით სკრიპტი ერთხელ აწყობს, შემდეგ კი სერვისებს სათითაოდ, დამოკიდებულებების თანმიმდევრობით უშვებს:
 
 ```bash
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-cp .env.example .env
-
-# Build images with network access
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-sudo podman build --network=host --build-arg APP_BIN=worker -f Dockerfile.prebuilt -t sylvode_worker .
-sudo podman build --network=host --build-arg APP_BIN=mcp-server -f Dockerfile.prebuilt -t sylvode_mcp-server .
-sudo podman build --network=host -f frontend/Dockerfile -t sylvode_frontend frontend/
-
-# Start services
-sudo podman-compose up -d
+SYLVODE_COMPOSE_STAGED=1 bash scripts/start.sh
 ```
 
-::: tip Podman DNS
-Frontend-ის Nginx-კონტეინერი DNS-სამარნად `10.89.0.1`-ს იყენებს (Podman-ის ნაგულისხმევი ქსელ-DNS), არა `127.0.0.11`-ს (Docker-ის ნაგულისხმევი). ეს ჩართულ Nginx-კონფ-ში უკვე კონფიგურირებულია.
+::: tip DNS frontend-ის კონტეინერში
+Frontend-ის nginx `api` სერვისს მოთხოვნის დროს ამოხსნის. მისი resolver კონტეინერის გაშვებისას იწერება კონტეინერის საკუთარი `/etc/resolv.conf`-იდან, ამიტომ ის Docker-სა და Podman-ის ქსელებზე იმიჯის რედაქტირების გარეშე მუშაობს.
 :::
 
-## მეთოდი 3: Source-დან Build
+Rootless Podman-ის პირობებში `scripts/start.sh` გაფრთხილებას გამოიტანს, თუ `./uploads` კონტეინერის შიგნით uid 1000-ს არ ეკუთვნის, და დაბეჭდავს `podman unshare chown` ბრძანებას, რომელიც ამას ასწორებს.
+
+## მეთოდი 3: წყაროდან აწყობა
 
 ### Backend
 
 ```bash
-# Prerequisites: Rust 1.75+, PostgreSQL 15+
-git clone https://github.com/openprx/sylvode.git
-cd sylvode
-
-# Configure
-cp .env.example .env
-# Edit .env with your PostgreSQL connection string
-
-# Build all binaries
-cargo build --release -p api -p worker -p mcp-server
+git clone https://github.com/openprx/openpr.git
+cd openpr
+cargo build --workspace --release
 ```
 
-ბინარები მდებარეობს:
-- `target/release/api` -- REST API სერვერი
-- `target/release/worker` -- ფონ-worker
-- `target/release/mcp-server` -- MCP ინსტრუმენტ-სერვერი
+ბინარული ფაილები თავსდება `target/release/`-ში:
+
+- `api` -- REST API სერვერი
+- `worker` -- ფონური worker
+- `mcp-server` -- MCP სერვერი (და CLI-ის ძველი სახელი)
+- `sylvode` -- ბრძანების ხაზის ინსტრუმენტი
+- `list-tools` -- ბეჭდავს MCP ინსტრუმენტების რეესტრს
+
+### მონაცემთა ბაზა
+
+`scripts/dev-up.sh` უშვებს მხოლოდ compose-ის PostgreSQL სერვისს და აქვეყნებს მას `127.0.0.1:5432`-ზე. ასევე შეგიძლიათ გამოიყენოთ საკუთარი PostgreSQL 16 მონაცემთა ბაზითა და როლით, სახელად `openpr`.
+
+`migrations/`-ში არსებული SQL ფაილები API-ს ბინარულშია ჩაკომპილირებული, და API გაშვებისას თანმიმდევრობით იყენებს ყველა მათგანს, რომელიც ჯერ არ არის გამოყენებული. ხელით მიგრაციის ნაბიჯი საჭირო არ არის.
+
+### კონფიგურაცია
+
+```bash
+cp config/sylvode.example.toml config/sylvode.toml
+$EDITOR config/sylvode.toml
+```
+
+მიუთითეთ სულ მცირე `database.url` და `auth.jwt_secret` API-სა და worker-ისთვის, და `[mcp]` სექცია MCP სერვერისთვის. ჰოსტზე გაშვებული პროცესი PostgreSQL-ს გამოქვეყნებული პორტით უკავშირდება, ამიტომ `database.url`-ში უნდა იყოს `localhost` და არა compose-ის ჰოსტის სახელი `postgres`. იხილეთ [კონფიგურაციის ცნობარი](../configuration/).
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install    # or: bun install
-npm run build  # or: bun run build
+bun install
+bun run build
 ```
 
-Build-გამოსავალი `frontend/build/`-შია. Nginx-ით ან ნებისმიერი სტატიკ-ფაილ-სერვერით გამოიყენე.
-
-### მონაცემ-ბაზ-გამართვა
-
-მონაცემ-ბაზის შექმნა და მიგრაციების გაშვება:
-
-```bash
-# Create database
-createdb -U postgres openpr
-
-# Migrations run automatically on first API start
-# Or apply manually:
-psql -U openpr -d openpr -f migrations/0001_initial.sql
-# ... apply remaining migrations in order
-```
+აწყობის შედეგი არის სტატიკური ერთგვერდიანი აპლიკაცია `frontend/build/`-ში. მოემსახურეთ მას ვებ-სერვერით, რომელიც `/api`-ს ასევე API-ზე გადაამისამართებს, როგორც ამას თანმხლები `frontend/nginx.conf` აკეთებს.
 
 ### სერვისების გაშვება
 
 ```bash
-# Terminal 1: API server
-./target/release/api
+# Terminal 1: API server (listens on server.bind_addr, default 0.0.0.0:8081)
+./target/release/api --config config/sylvode.toml
 
-# Terminal 2: Worker
-./target/release/worker
+# Terminal 2: worker
+./target/release/worker --config config/sylvode.toml
 
-# Terminal 3: MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+# Terminal 3: MCP server over HTTP (default bind address 127.0.0.1:8090)
+./target/release/mcp-server serve --config config/sylvode.toml --transport http
 ```
 
-## ინსტალაციის გადამოწმება
+`--config` არასავალდებულოა: ყოველი ბინარული ეძებს `config/sylvode.toml`-ს თავისი სამუშაო დირექტორიის მიმართ.
 
-ყველა სერვისის გაშვებისას ყოველი endpoint-ის გადამოწმება:
+## ინსტალაციის შემოწმება
 
 ```bash
 # API health check
-curl http://localhost:8080/health
+curl http://localhost:8081/health
 
-# MCP server health
+# MCP server health check (the only MCP path that needs no bot token)
 curl http://localhost:8090/health
 
 # Frontend
 curl -s http://localhost:3000 | head -5
 ```
 
-ვებ UI-ზე წვდომისთვის ბრაუზერში http://localhost:3000 გახსენი.
+შემდეგ ბრაუზერში გახსენით `http://localhost:3000`.
 
 ## დეინსტალაცია
 
 ### Docker Compose
 
 ```bash
-cd sylvode
-docker-compose down -v  # -v removes volumes (database data)
-docker rmi $(docker images 'sylvode*' -q)
+cd openpr
+bash scripts/stop.sh     # docker compose down
+bash scripts/clean.sh    # docker compose down -v: also deletes the database volume, asks for confirmation
 ```
 
-### Source Build
+### წყაროდან აწყობა
 
 ```bash
-# Stop running services (Ctrl+C in each terminal)
-# Remove binaries
-rm -f target/release/api target/release/worker target/release/mcp-server
-
-# Drop database (optional)
-dropdb -U postgres openpr
+# Stop the running processes, then remove the build output
+cargo clean
 ```
 
 ## შემდეგი ნაბიჯები
 
-- [სწრაფი დაწყება](./quickstart) -- 5 წუთში პირველი სამუშაო სივრცისა და პროექტის შექმნა
-- [Docker განასახება](../deployment/docker) -- წარმოებ-Docker-კონფიგურაცია
-- [წარმოებ-განასახება](../deployment/production) -- Caddy, PostgreSQL და უსაფრთხოების გამაგრება
+- [სწრაფი დაწყება](./quickstart) -- შექმენით პირველი ადმინისტრატორი, სამუშაო სივრცე და პროექტი
+- [Docker-ით განთავსება](../deployment/docker) -- Compose-ის სტეკი დეტალურად
+- [საწარმოო განთავსება](../deployment/production) -- Reverse proxy, საიდუმლოებები და სარეზერვო ასლები

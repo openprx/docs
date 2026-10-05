@@ -1,159 +1,158 @@
 ---
 title: პრობლემების მოგვარება
-description: Sylvode-ის გავრცელებული პრობლემების გადაწყვეტა მონაცემ-ბაზ-კავშირების, ავთ-შეცდომების, Docker-პრობლემებისა და MCP სერვ-კონფ-ის ჩათვლით.
+description: Sylvode-ს გავრცელებული პრობლემების გადაწყვეტები -- კონფიგურაციის შეცდომები, მონაცემთა ბაზასთან კავშირი, ავთენტიფიკაცია, ბოტ-ტოკენები, Docker და Podman, MCP სერვერი და frontend.
 ---
 
 # პრობლემების მოგვარება
 
-ეს გვერდი Sylvode-ის მუშაობისას გავრცელებულ პრობლემებს და მათ გადაწყვეტებს მოიცავს.
+ამ გვერდზე აღწერილია Sylvode-ს გაშვებისას წარმოქმნილი გავრცელებული პრობლემები და მათი გადაწყვეტები.
 
-## მონაცემ-ბაზ-კავშირი
+## კონფიგურაცია
 
-### API "connection refused"-ით ვერ იწყება
+### "configuration file not found"
 
-API სერვერი PostgreSQL-ის მზადყოფნამდე ადრე იწყება.
-
-**გადაწყვეტა**: Docker Compose-ფაილი `depends_on`-ს `condition: service_healthy`-ით და ჯანმრთ-შემ-ებს შეიცავს. პრობლ-გახ-ისას PostgreSQL-ის `start_period`-ის გაზრდა:
-
-```yaml
-postgres:
-  healthcheck:
-    start_period: 30s  # Increase from default 10s
+```
+Error: configuration file not found at /path/./config/sylvode.toml. Sylvode is configured by file only and reads no environment variables: ...
 ```
 
-### "role openpr does not exist"
+ბინარული ფაილები მხოლოდ თავიანთ TOML ფაილს კითხულობენ, სამუშაო დირექტორიის მიმართ, თუ `--config` არ არის მითითებული. გარემოს ცვლადები, მაგალითად მონაცემთა ბაზის URL, უგულებელყოფილია.
 
-PostgreSQL-მომხ ვერ შეიქმნა.
+**გადაწყვეტა**: დააკოპირეთ `config/sylvode.example.toml` `config/sylvode.toml`-ში, ჩაანაცვლეთ ყველა `replace_with_*` ჩანაცვლების ველი და გაუშვით ბინარული იმ დირექტორიიდან, რომელიც `config/`-ს შეიცავს, ან გადაეცით `--config /absolute/path/to/sylvode.toml`.
 
-**გადაწყვეტა**: Docker Compose-გარ-ში `POSTGRES_USER`-ისა და `POSTGRES_PASSWORD`-ის შ-ს-ს გ. PostgreSQL-ის ხ-გ-ის შ:
+### "both config/sylvode.toml and legacy config/openpr.toml exist"
 
-```bash
-createuser -U postgres openpr
-createdb -U postgres -O openpr openpr
-```
+არსებობს როგორც ახალი, ისე ძველი ფაილი, და Sylvode ჩუმად არცერთს არ ირჩევს.
 
-### მიგრაციები არ სრულდება
+**გადაწყვეტა**: წაშალეთ ან დაარქივეთ ერთ-ერთი მათგანი, ან ცხადად გადაეცით `--config`. იხილეთ [OpenPR-დან მიგრაცია](../getting-started/migrating-from-openpr).
 
-მ-ები PostgreSQL-კონტ-პ-სტ-ზე ავტ-სრ (`docker-entrypoint-initdb.d`-ის გავ).
+### გაშვება ჩავარდება "unknown field"-ით ან გამოუსადეგარი მნიშვნელობების სიით
 
-**გადაწყვეტა**: მ-ბ-უკ-არ-ხ-ისას ხ-მ-ების გ:
+უცნობი გასაღებები უარყოფილია, ხოლო ვალიდაცია ყველა აკლებულ ან არასწორ მნიშვნელობას ერთ შეცდომაში აღწერს. ფაილი, რომელიც ჯერ კიდევ შეიცავს წაშლილ `mcp.auth_token`-ს, უარყოფილია ახსნით.
 
-```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr
-# Then run each migration SQL file in order
-```
+**გადაწყვეტა**: ყველა აღწერილი მნიშვნელობა ერთი მიდგომით გაასწორეთ, ცნობარად `config/sylvode.example.toml`-ის გამოყენებით. Compose-ის ფაილებისთვის `bash scripts/start.sh --check-config` პრობლემებს ისე აღწერს, რომ არაფერს უშვებს.
 
-ან ვოლ-ახ-შ:
+## მონაცემთა ბაზასთან კავშირი
 
-```bash
-docker-compose down -v
-docker-compose up -d
-```
+### API არ ეშვება "connection refused"-ით
 
-::: warning მონ-დაკ
-`docker-compose down -v` მ-ბ-ვოლ-წ. ჯ-მ-ების backup.
-:::
+**გადაწყვეტა**: Compose-ის სტეკში API ელოდება PostgreSQL-ის ჯანმრთელობის შემოწმებას (`depends_on` `condition: service_healthy`-ით). ჰოსტზე გაშვებისას `database.url`-ში უნდა იყოს `localhost` და გამოქვეყნებული პორტი, და არა compose-ის ჰოსტის სახელი `postgres`; `scripts/dev-up.sh` compose-ის PostgreSQL-ს `127.0.0.1:5432`-ზე აქვეყნებს.
+
+### ყოველი მოთხოვნა ავთენტიფიკაციის შეცდომით ჩავარდება
+
+`database.url`-ში მითითებული პაროლი არ ემთხვევა იმას, რომლითაც PostgreSQL-ის ტომი იქნა ინიციალიზებული. PostgreSQL-ის იმიჯი `POSTGRES_PASSWORD`-ს მხოლოდ ცარიელი ტომის ინიციალიზაციისას იყენებს.
+
+**გადაწყვეტა**: `config/sylvode.compose.toml`-ში `database.url`-მა უნდა გამოიყენოს ის პაროლი, რომლითაც ტომი შეიქმნა. `scripts/start.sh` უარს ამბობს გაშვებაზე, როცა `.env` და `database.url` ერთმანეთს არ ემთხვევა.
+
+### მიგრაციები
+
+API გაშვებისას იყენებს აკლებულ მიგრაციებს და აღრიცხავს მათ მიგრაციების ჟურნალში; მიგრაციის შეცდომა API-ს აჩერებს. `[migrations] replay` და `continue_on_error` აღდგენისთვის არსებობს და ამის შემდეგ ისევ უნდა გამოირთოს.
 
 ## ავთენტიფიკაცია
 
-### "Invalid token" სერვ-restart-ის შ
+### "Invalid token" გადატვირთვის შემდეგ
 
-JWT-ტ-ები `JWT_SECRET`-ით ხელ-დება. restart-ებ-შ ამ მ-შ-ისას ყველა ხ-ტ-ი ბ.
+ტოკენები `auth.jwt_secret`-ით არის ხელმოწერილი. თუ მნიშვნელობა იცვლება, ყველა არსებული ტოკენი არავალიდური ხდება.
 
-**გადაწყვეტა**: `.env`-ში ფ-`JWT_SECRET`-ის დ:
+**გადაწყვეტა**: `auth.jwt_secret` კონფიგურაციის ფაილში უცვლელი დატოვეთ, ხოლო მისი როტაციის შემდეგ ხელახლა შედით.
 
-```bash
-JWT_SECRET=your-fixed-random-secret-here
-```
+### რეგისტრაცია აბრუნებს "admin access required"-ს
 
-### პირველი მომხ admin-ი არ არის
+რეგისტრაცია ღიაა მხოლოდ მანამ, სანამ არცერთი მომხმარებელი არ არსებობს. პირველი ანგარიშის შემდეგ `POST /api/v1/auth/register` სისტემის ადმინისტრატორის ტოკენს მოითხოვს.
 
-admin-ის-როლი პ-დარ-მომხ-ს ენ. `role: "user"`-ის ნ `role: "admin"`-ის ნ-ლ სხვა ანგ-ი პ-ად დ.
-
-**გადაწყვეტა**: მ-ბ-ის გამ-ი-ს გ:
+**გადაწყვეტა**: შემდგომი ანგარიშები შექმენით როგორც ადმინისტრატორმა (**Admin → Users**). თუ პირველი ანგარიში სხვამ შექმნა, აამაღლეთ თქვენი ანგარიში მონაცემთა ბაზაში:
 
 ```bash
-docker exec -it openpr-postgres psql -U openpr -d openpr \
+docker compose exec postgres psql -U openpr -d openpr \
   -c "UPDATE users SET role = 'admin' WHERE email = 'your@email.com';"
 ```
 
+### ბოტ-ტოკენი უარყოფილია შეტყობინებით "bot credential is not valid for the presented transport"
+
+ბოტ-ტოკენები ერთ სატრანსპორტო ზედაპირზეა მიბმული. ვებ-ინტერფეისში შექმნილი ტოკენი იყენებს `rest`-ს და უარყოფილია, როცა მას MCP სერვერის ან CLI-ის მეშვეობით წარადგენენ.
+
+**გადაწყვეტა**: შექმენით ტოკენი სწორი `transport_surface`-ით (`mcp_stdio`, `mcp_http`, `mcp_sse` ან `cli`); იხილეთ [ბოტ-ტოკენები](../workspace/members#bot-tokens).
+
 ## Docker / Podman
 
-### Podman build DNS-შ-ით ვ-ხ
+### `scripts/start.sh` გატყობინებთ, რომ კონფიგურაციის გზა დირექტორიაა
 
-Podman-ის ნ-ქ build-ებ-ს DNS-წვ-ს არ აქვს.
+`docker compose` ქმნის დირექტორიას, როცა ამონტაჟებს კონფიგურაციის ფაილს, რომელიც ჯერ არ არსებობს.
 
-**გადაწყვეტა**: Podman-ის სურ-ბ-ისას ყოვ `--network=host`-ის გ:
+**გადაწყვეტა**: წაშალეთ დირექტორია (`rmdir config/sylvode.compose.toml`) და ხელახლა გაუშვით `scripts/start.sh`.
+
+### კონტეინერები glibc-ის შეცდომით სრულდება
+
+ბინარულები ჰოსტზე იწყობა და კოპირდება `SYLVODE_RUNTIME_BASE`-ში, რომელიც უნდა შეიცავდეს glibc-ს, სულ მცირე ჰოსტისაზე არანაკლებ ახალს.
+
+**გადაწყვეტა**: `.env`-ში დააყენეთ `SYLVODE_RUNTIME_BASE` შესაბამის იმიჯზე, მაგალითად `debian:trixie-slim` Debian 13 ჰოსტზე. Debian-ის ჰოსტებზე `scripts/start.sh` ამას ავტომატურად აკეთებს.
+
+### ატვირთვები 500-ით ჩავარდება
+
+კონტეინერები uid 1000-ით მუშაობენ და `./uploads`-ში ჩაწერა არ შეუძლიათ.
+
+**გადაწყვეტა**: `sudo chown -R 1000:1000 uploads`, ან rootless Podman-ის შემთხვევაში `podman unshare chown -R 1000:1000 uploads`.
+
+### Frontend აჩვენებს "502 Bad Gateway"-ს
+
+Frontend-ის nginx API-მდე ვერ აღწევს.
+
+**გადაწყვეტა**: შეამოწმეთ, რომ:
+1. API-ს კონტეინერი მუშაობს: `docker compose ps`
+2. API პასუხობს თავისი კონტეინერის შიგნით: `docker compose exec api curl -f http://localhost:8080/health`
+3. API კონტეინერის შიგნით უსმენს `0.0.0.0:8080`-ს (`[server] bind_addr` `config/sylvode.compose.toml`-ში), რადგან nginx მოთხოვნებს `api:8080`-ზე გადაამისამართებს
+
+### პორტების კონფლიქტი
+
+სხვა სერვისი უკვე იყენებს გამოქვეყნებულ პორტს.
+
+**გადაწყვეტა**: შეცვალეთ ჰოსტის პორტი `.env`-ში, `docker-compose.yml`-ის რედაქტირების ნაცვლად:
 
 ```bash
-sudo podman build --network=host --build-arg APP_BIN=api -f Dockerfile.prebuilt -t sylvode_api .
-```
-
-### Frontend "502 Bad Gateway"-ს გ
-
-Nginx-კ-ი API სერვ-ს ვ-მ.
-
-**გადაწყვეტა**: შ-მ:
-1. API-კ-ი მ: `docker-compose ps`
-2. API-ჯ-შ-გ: `docker exec openpr-api curl -f http://localhost:8080/health`
-3. ორი კ-ი ერ-ქ-ია: `docker network inspect sylvode_openpr-network`
-
-### პ-კ
-
-სხვა სერვ-ი ერ-პ-ს იყ.
-
-**გადაწყვეტა**: `docker-compose.yml`-ში გ-პ-მ-ის შ:
-
-```yaml
-api:
-  ports:
-    - "8082:8080"  # Changed from 8081
+SYLVODE_API_PORT=8082
+SYLVODE_FRONTEND_PORT=3001
+SYLVODE_MCP_PORT=8091
 ```
 
 ## MCP სერვერი
 
-### "tools/list returns empty"
+### ყოველი მოთხოვნა აბრუნებს 401-ს
 
-MCP-სერვ API-ს ვ-მ.
+`/mcp/rpc`, `/sse` და `/messages` მოითხოვენ `Authorization: Bearer <opr_ bot token>`-ს; ღიაა მხოლოდ `/health`.
 
-**გადაწყვეტა**: გ-ცვლ-გ:
+**გადაწყვეტა**: header-ში გაგზავნეთ თქვენი საკუთარი სამუშაო სივრცის ბოტ-ტოკენი, რომელიც საზიარო სერვერისთვის შექმნილია `transport_surface`-ით `mcp_http` ან `mcp_sse`.
 
-```bash
-docker exec openpr-mcp-server env | grep OPENPR
-```
+### ინსტრუმენტების გამოძახება ჩავარდება, თუმცა სერვერი მუშაობს
 
-შ:
-- `OPENPR_API_URL` სწ-API-endpoint-ს მ
-- `OPENPR_BOT_TOKEN` ვ-ბ-ტ-ია (`opr_`-ით)
-- `OPENPR_WORKSPACE_ID` ვ-სამ-სივ-UUID-ია
+MCP სერვერი თითოეულ გამოძახებას API-ს გადასცემს `mcp.api_url`-ზე.
 
-### stdio-ს-ე ვ-მ
+**გადაწყვეტა**: შეამოწმეთ იმ ფაილის `[mcp]` სექცია, რომელსაც სერვერი კითხულობს:
 
-MCP-ბ-ი AI-კლ-ში ბ-ად კ-ს.
+- `api_url` ხელმისაწვდომი უნდა იყოს იქიდან, სადაც სერვერი მუშაობს: `http://api:8080` compose-ის ქსელის შიგნით, `http://localhost:8081` ჰოსტიდან
+- `workspace_id` უნდა იყოს იმ სამუშაო სივრცის UUID, რომელსაც თქვენი ბოტ-ტოკენი ეკუთვნის
+- stdio-სთვის `bot_token` უნდა იყოს `mcp_stdio`-სთვის შექმნილი ვალიდური `opr_` ტოკენი
 
-**გადაწყვეტა**: ბ-გ-სწ-ია და გ-ცვლ-დ:
+### stdio ტრანსპორტი არ მუშაობს
+
+**გადაწყვეტა**: ბინარულისა და `--config`-ისთვის გამოიყენეთ აბსოლუტური გზები, რადგან სამუშაო დირექტორიას MCP კლიენტი წყვეტს:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/absolute/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_...",
-        "OPENPR_WORKSPACE_ID": "..."
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
     }
   }
 }
 ```
 
-### SSE-კ-ი ვ
+სერვერი ჟურნალს stderr-ში წერს; stdout მხოლოდ JSON-RPC-ს გადასცემს.
 
-SSE-კ-ებს მ-timeout-ის მ-proxy-სერვ-ი ხ.
+### SSE კავშირი წყდება
 
-**გადაწყვეტა**: reverse-proxy-ის გ-ისას SSE-endpoint-ის timeout-ის გ:
+Reverse proxy-ებს შეუძლიათ SSE ნაკადების ბუფერიზაცია ან მათი ვადის ამოწურვა.
+
+**გადაწყვეტა**: გამორთეთ ბუფერიზაცია SSE endpoint-ისთვის, მაგალითად:
 
 ```
 # Caddy
@@ -164,45 +163,24 @@ reverse_proxy /sse localhost:8090 {
 
 ## Frontend
 
-### განასახ-შ ცარ-გვ
+### შესვლა მუშაობს, მაგრამ გვერდები ცარიელი რჩება
 
-Frontend-ბ-ი ტ-ს შ-API-URL-ს იყ.
+API მოთხოვნები ჩავარდება. ბრაუზერის კონსოლში (F12) შეამოწმეთ ჩავარდნილი `/api` მოთხოვნები.
 
-**გადაწყვეტა**: build-მ `VITE_API_URL`-ის დ:
+**გადაწყვეტა**: Frontend მოემსახურეთ მისი nginx-ით (ან სხვა proxy-ით) ისე, რომ `/api` API-მდე იმავე origin-ზე აღწევდეს, როგორც ამას compose-ის სტეკი აკეთებს.
 
-```bash
-VITE_API_URL=https://your-domain.example.com/api npm run build
-```
+## წარმადობა
 
-### შ-მ-ხ-სრ ც-ია
+### ნელი ძიება
 
-API-მ-ები ჩ-ვ. ბრ-კ (F12) 401 ან CORS-შ-ების შ.
+ძიება იყენებს რეგისტრისადმი არამგრძნობიარე ქვესტრიქონის დამთხვევას (`ILIKE`) issue-ების სათაურებსა და აღწერებზე, პროექტების სახელებსა და გასაღებებზე და კომენტარების ტექსტებზე.
 
-**გადაწყვეტა**: API ბ-ს-ხ-ია და CORS-კ-ია. frontend Nginx-ის გ-API-მ-ების proxy-ს.
+**გადაწყვეტა**: დაავიწროვეთ ძიება `type`-ითა და `limit`-ით, ან მოძებნეთ ერთ პროექტში `work_items.list`-ითა და მისი ფილტრებით.
 
-## შესრულება
+## დახმარების მიღება
 
-### ნ-ძ-ები
+თუ თქვენი პრობლემა აქ არ არის აღწერილი:
 
-PostgreSQL-სრ-ტ-ძ-ი დ-მ-ბ-ების გ-ბ-ც-ი შ.
-
-**გადაწყვეტა**: FTS-ინ-ექ-ის (მ-ებ-ის მ-შ) შ:
-
-```sql
--- Check for existing indexes
-SELECT indexname FROM pg_indexes WHERE tablename = 'work_items';
-```
-
-### მ-მ-მ-გ-
-
-API-სერვ-ი ფ-ატ-ებს მ-ში ამ.
-
-**გადაწყვეტა**: ატ-ზ-შ-ება და `uploads/` დ-ის მ. ძვ-ატ-ების პ-გ-ის გ.
-
-## დახმ-მ-
-
-issue-ი აქ ვ-მ-ისას:
-
-1. ც-პრ-ს [GitHub Issues](https://github.com/openprx/sylvode/issues)-ში შ.
-2. API-ისა და MCP-სერვ-ლოგ-ების შ-მ.
-3. ახ-issue-ის გ-ი-ს, გ-ლ, გ-და გ-ნ.
+1. ცნობილი პრობლემებისთვის შეამოწმეთ [GitHub issues](https://github.com/openprx/openpr/issues).
+2. გადახედეთ API-ს, worker-ისა და MCP სერვერის ჟურნალებს (`docker compose logs`).
+3. გახსენით ახალი issue თქვენი შეცდომის გამონატანით, გარემოთი და რეპროდუცირების ნაბიჯებით.

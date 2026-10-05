@@ -1,25 +1,18 @@
 ---
-title: Sprint-მართვა
-description: Sylvode-ის sprint-ებით დროში შეზღუდულ გამეორებებში სამუშაოს დაგეგმვა და თვალყური. sprint-ების შექმნა, issue-ების მინიჭება და პროგრეს-მონიტორინგი.
+title: Sprint-ების მართვა
+description: დაგეგმეთ და აღრიცხეთ სამუშაო დროში შეზღუდულ იტერაციებად Sylvode-ს sprint-ებით. შექმენით sprint-ები, მიანიჭეთ issue-ები და გადაიყვანეთ sprint-ები მათ სტატუსებს შორის.
 ---
 
-# Sprint-მართვა
+# Sprint-ების მართვა
 
-Sprint-ები სამუშაოს ორგანიზება-თვალყურის დროში შეზღუდული გამეორებებია. ყოველი sprint პროექტს ეკუთვნის და დაწყებ-თარიღს, დამთავრ-თარიღს და მინიჭებული issue-ების ნაკრებს შეიცავს.
+Sprint-ები დროში შეზღუდული იტერაციებია სამუშაოს ორგანიზებისა და აღრიცხვისთვის. თითოეული sprint ეკუთვნის პროექტს და აქვს სახელი, არასავალდებულო თარიღები და სტატუსი. ვებ-ინტერფეისში sprint-ები იმართება პროექტის **Cycles** ხედში.
 
 ## Sprint-ის შექმნა
 
-### ვებ UI-ის გავლით
-
-1. პროექტში გადასვლა.
-2. **Sprints** სექციაზე გადასვლა.
-3. **New Sprint**-ზე დაჭერა.
-4. sprint-სახელის, დაწყებ-თარიღისა და დამთავრ-თარიღის შეყვანა.
-
-### API-ის გავლით
+### API-ით
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/sprints \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -29,7 +22,7 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
   }'
 ```
 
-### MCP-ის გავლით
+### MCP-ით
 
 ```json
 {
@@ -46,51 +39,64 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/sprints \
 }
 ```
 
-## Sprint-ველები
+## Sprint-ის ველები
 
-| ველი | ტიპი | სავალდებულო | აღწერა |
-|-------|------|----------|-------------|
-| სახელი | string | დიახ | Sprint-სახელი (მაგ., "Sprint 1", "Q1 Week 3") |
-| დაწყებ-თარიღი | date | არა | Sprint-ის დაწყებ-თარიღი |
-| დამთავრ-თარიღი | date | არა | Sprint-ის დამთავრ-თარიღი |
-| სტატუსი | enum | ავტო | აქტიური, დასრულებული ან დაგეგმილი |
+| ველი | API სახელი | სავალდებულო | აღწერა |
+|-------|----------|----------|-------------|
+| სახელი | `name` | დიახ | Sprint-ის სახელი (მაგალითად "Sprint 1") |
+| აღწერა | `description` | არა | Sprint-ის მიზანი ან შენიშვნები |
+| დაწყების თარიღი | `start_date` | არა | Sprint-ის დაწყების თარიღი |
+| დასრულების თარიღი | `end_date` | არა | Sprint-ის დასრულების თარიღი |
+| სტატუსი | `status` | არა | `planned` (ნაგულისხმევი), `active`, `completed` ან `cancelled` |
 
-## Sprint-ზე Issue-ების მინიჭება
+სტატუსი ცხადად დგინდება sprint-ის შექმნისას ან განახლებისას. Sprint-ის სტატუსის `active`-ზე შეცვლა გამოსცემს webhook მოვლენას `sprint.started`, ხოლო `completed`-ზე შეცვლა -- `sprint.completed`-ს.
 
-Issue-ების sprint-ზე მინიჭება issue-ს `sprint_id`-ის განახლებით:
+## Issue-ების მინიჭება sprint-ებისთვის
+
+დააყენეთ issue-ის `sprint_id`:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/issues/<issue_id> \
+curl -X PUT http://localhost:8081/api/v1/issues/<issue_id> \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"sprint_id": "<sprint_uuid>"}'
 ```
 
-ან ვებ UI-ის გავლით, issue-ების sprint-სექციაში გადათრევა ან issue-დეტალ-პანელის გამოყენება.
+MCP ინსტრუმენტები `work_items.create` და `work_items.update` ასევე იღებენ `sprint_id`-ს.
 
-## Sprint-დაგეგმვის სამუშაო ნაკადი
+## Sprint-ის endpoint-ები
 
-ტიპური sprint-დაგეგმვის სამუშაო ნაკადი:
+| მეთოდი | Endpoint | აღწერა |
+|--------|----------|-------------|
+| POST | `/api/v1/projects/{project_id}/sprints` | Sprint-ის შექმნა |
+| GET | `/api/v1/projects/{project_id}/sprints` | პროექტის sprint-ების ჩამოთვლა |
+| PUT | `/api/v1/sprints/{id}` | Sprint-ის განახლება, მისი სტატუსის ჩათვლით |
+| DELETE | `/api/v1/sprints/{id}` | Sprint-ის წაშლა |
 
-1. **Sprint-ის შექმნა** დაწყებ-და დამთავრ-თარიღებით.
-2. **Backlog-ის გადახედვა** -- შესატანი issue-ების გამოვლენა.
-3. **Issue-ების გადაყვანა** Backlog/To Do-დან sprint-ში.
-4. **პრიორიტეტებისა და პასუხისმგებლების დაყენება** sprint-issue-ებისთვის.
-5. **Sprint-ის დაწყება** -- გუნდი სამუშაოს იწყებს.
-6. **პროგრეს-თვალყური** board-სა და sprint-ხედში.
-7. **Sprint-ის დასრულება** -- done/remaining ერთეულების მიმოხილვა.
+## Sprint-ის დაგეგმვის სამუშაო პროცესი
+
+ტიპური ციკლი:
+
+1. **შექმენით sprint** დაწყებისა და დასრულების თარიღებით; ის იწყება როგორც `planned`.
+2. **გადახედეთ backlog-ს** და დააყენეთ `sprint_id` იმ issue-ებზე, რომლებიც უნდა შევიდეს.
+3. **დააყენეთ პრიორიტეტები და შემსრულებლები** sprint-ის issue-ებისთვის.
+4. **დაიწყეთ sprint** მისი სტატუსის `active`-ზე დაყენებით.
+5. **თვალი ადევნეთ პროგრესს** დაფაზე.
+6. **დაასრულეთ sprint** მისი სტატუსის `completed`-ზე დაყენებით.
 
 ## MCP ინსტრუმენტები
 
-| ინსტრუმენტი | პარამეტრები | აღწერა |
-|------|--------|-------------|
+| ინსტრუმენტი | სავალდებულო პარამეტრები | აღწერა |
+|------|---------------------|-------------|
 | `sprints.list` | `project_id` | პროექტის sprint-ების ჩამოთვლა |
-| `sprints.create` | `project_id`, `name` | სურვილისამებრ-თარიღებიანი sprint-ის შექმნა |
+| `sprints.create` | `project_id`, `name` | Sprint-ის შექმნა; არასავალდებულო `description`, `start_date`, `end_date`, `status` |
 | `sprints.update` | `sprint_id` | სახელის, თარიღების ან სტატუსის განახლება |
-| `sprints.delete` | `sprint_id` | sprint-ის წაშლა |
+| `sprints.delete` | `sprint_id` | Sprint-ის წაშლა |
+
+CLI გთავაზობთ `sylvode sprints list --project <PROJECT>`-ს.
 
 ## შემდეგი ნაბიჯები
 
-- [სამუშაო ნაკად-სტატუსები](./workflow) -- issue-სტატუს-გადასვლების გაგება
-- [ეტიკეტები](./labels) -- sprint-issue-ების კატეგორიზება
-- [Issues მიმოხილვა](./index) -- issue-ველის სრული ცნობარი
+- [სამუშაო პროცესის მდგომარეობები](./workflow) -- Issue-ის მდგომარეობები
+- [ეტიკეტები](./labels) -- Issue-ების კატეგორიზაცია
+- [Issue-ების მიმოხილვა](./index) -- Issue-ის ველები

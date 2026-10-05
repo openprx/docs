@@ -1,24 +1,24 @@
 ---
 title: ავთენტიფიკაცია
-description: Sylvode მომხმარებლ-ავთენტიფიკაციისთვის JWT ტოკენებს და AI/MCP წვდომისთვის ბოტ-ტოკენებს იყენებს. რეგისტრაცია, შესვლა, ტოკენ-განახლება და ბოტ-ტოკენები.
+description: Sylvode მომხმარებლებისთვის იყენებს JWT access და refresh ტოკენებს, ხოლო AI ასისტენტებისთვის, MCP სერვერისა და CLI-ისთვის -- სამუშაო სივრცის ბოტ-ტოკენებს. რეგისტრაცია, შესვლა, განახლება, გასვლა და ბოტ-ტოკენები.
 ---
 
 # ავთენტიფიკაცია
 
-Sylvode მომხმარებლ-ავთენტიფიკაციისთვის **JWT (JSON Web Tokens)**-ს და AI ასისტენტ-და MCP სერვერ-წვდომისთვის **ბოტ-ტოკენებს** იყენებს.
+Sylvode მომხმარებლებისთვის იყენებს **JWT access და refresh ტოკენებს**, ხოლო AI ასისტენტებისთვის, MCP სერვერისთვის, CLI `sylvode`-სა და სხვა ავტომატიზაციისთვის -- **ბოტ-ტოკენებს**.
 
-## მომხმარებლ-ავთენტიფიკაცია (JWT)
+## მომხმარებლის ავთენტიფიკაცია (JWT)
 
 ### რეგისტრაცია
 
-ახალი ანგარიშის შექმნა:
+`POST /api/v1/auth/register` იღებს `email`-ს, `name`-სა და `password`-ს (სულ მცირე 8 სიმბოლო):
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/register \
+curl -X POST http://localhost:8081/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
-    "name": "John Doe",
+    "name": "Jane Doe",
     "password": "SecurePassword123"
   }'
 ```
@@ -33,23 +33,30 @@ curl -X POST http://localhost:8080/api/auth/register \
     "user": {
       "id": "uuid",
       "email": "user@example.com",
-      "name": "John Doe",
-      "role": "user"
+      "name": "Jane Doe",
+      "role": "admin"
     },
-    "access_token": "eyJ...",
-    "refresh_token": "eyJ..."
+    "tokens": {
+      "access_token": "eyJ...",
+      "refresh_token": "eyJ...",
+      "token_type": "Bearer",
+      "access_expires_in": 1296000,
+      "refresh_expires_in": 1728000
+    }
   }
 }
 ```
 
-::: tip პირველი მომხმარებელი
-პირველი დარეგისტრირებული მომხმარებელი ავტომატურად `admin` როლს იღებს. ყველა შემდეგი მომხმარებელი ნაგულისხმევად `user`-ია.
+პასუხი access და refresh ტოკენებს cookie-ებადაც აყენებს.
+
+::: tip ვის შეუძლია რეგისტრაცია
+სანამ მონაცემთა ბაზაში მომხმარებლები არ არის, რეგისტრაცია ღიაა და ახალი ანგარიში სისტემურ როლს `admin` იღებს. ამის შემდეგ მოთხოვნა სისტემის ადმინისტრატორის access ტოკენს უნდა შეიცავდეს, ახალი ანგარიში კი როლს `user` იღებს. ვებ-ინტერფეისს რეგისტრაციის გვერდი არ აქვს; ანგარიშებს ადმინისტრატორები ქმნიან განყოფილებაში **Admin → Users**.
 :::
 
 ### შესვლა
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:8081/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -57,95 +64,111 @@ curl -X POST http://localhost:8080/api/auth/login \
   }'
 ```
 
-პასუხი `access_token`-ს, `refresh_token`-სა და `role`-ის მქონე მომხმარებლ-ინფოს შეიცავს.
+პასუხს იგივე ფორმა აქვს, რაც რეგისტრაციის პასუხს: `user` თავისი `role`-ით და `tokens`. ბოტ-მომხმარებლებს შესვლა არ შეუძლიათ.
 
 ### Access ტოკენის გამოყენება
 
-ყველა ავთ-მოთხოვნაში `Authorization` header-ში access ტოკენის შეტანა:
+გაგზავნეთ access ტოკენი `Authorization` header-ში:
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/workspaces
+  http://localhost:8081/api/v1/workspaces
 ```
 
-### ტოკენ-განახლება
+### ტოკენის განახლება
 
-Access ტოკენის ვადის ამოწურვისას refresh ტოკენი ახალ წყვილს მოიძიებს:
+როცა access ტოკენის ვადა ამოიწურება, ახალი წყვილის მისაღებად გამოიყენეთ refresh ტოკენი. Refresh ტოკენის გაგზავნა შესაძლებელია მოთხოვნის შიგთავსში ან, ბრაუზერიდან, `refresh_token` cookie-ის სახით:
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/refresh \
+curl -X POST http://localhost:8081/api/v1/auth/refresh \
   -H "Content-Type: application/json" \
   -d '{"refresh_token": "eyJ..."}'
 ```
 
-### მიმდინარე მომხმარებლის მიღება
+### მიმდინარე მომხმარებელი
 
 ```bash
 curl -H "Authorization: Bearer eyJ..." \
-  http://localhost:8080/api/auth/me
+  http://localhost:8081/api/v1/auth/me
 ```
 
-მიმდინარე მომხმარებლის პროფილს `role`-ის (admin/user) ჩათვლით აბრუნებს.
+აბრუნებს მიმდინარე მომხმარებელს, `role`-ის ჩათვლით (`admin` ან `user`).
 
-## ტოკენ-კონფიგურაცია
+## ტოკენების კონფიგურაცია
 
-JWT ტოკენ-სიცოცხლეები გარემო-ცვლადებით კონფ:
+ტოკენების ხელმოწერა და სიცოცხლის ხანგრძლივობა დგინდება კონფიგურაციის ფაილის `[auth]` სექციაში და არა გარემოს ცვლადებში:
 
-| ცვლადი | ნაგულისხმევი | აღწერა |
-|----------|---------|-------------|
-| `JWT_SECRET` | `change-me-in-production` | ტოკენ-ხელმოწერის საიდუმლო გასაღები |
-| `JWT_ACCESS_TTL_SECONDS` | `2592000` (30 დღე) | Access ტოკენ-სიცოცხლე |
-| `JWT_REFRESH_TTL_SECONDS` | `604800` (7 დღე) | Refresh ტოკენ-სიცოცხლე |
+| გასაღები | ნაგულისხმევი | აღწერა |
+|-----|---------|-------------|
+| `jwt_secret` | არ აქვს; **სავალდებულოა** | ხელს აწერს ყველა access და refresh ტოკენს. სულ მცირე 16 სიმბოლო; რეკომენდებულია 64 hex სიმბოლო |
+| `access_ttl_seconds` | `1296000` (15 დღე) | Access ტოკენის სიცოცხლის ხანგრძლივობა |
+| `refresh_ttl_seconds` | `1728000` (20 დღე) | Refresh ტოკენის სიცოცხლის ხანგრძლივობა |
 
-::: danger წარმოებ-უსაფრთხოება
-წარმოებაში `JWT_SECRET` ყოველთვის ძლიერ, შემთხვევით მნიშვნელობაზე დააყენე. ნაგულისხმევი მნიშვნელობა არა-უსაფრთხოა.
+```toml
+[auth]
+jwt_secret = "<output of openssl rand -hex 32>"
+access_ttl_seconds = 86400
+refresh_ttl_seconds = 1728000
+```
+
+::: danger საწარმოო უსაფრთხოება
+`jwt_secret` დააგენერირეთ `openssl rand -hex 32`-ით და შეინახეთ საიდუმლოდ. მისი როტაცია ყველა გაცემულ ტოკენს აუქმებს. ჩანაცვლების ველების მნიშვნელობები გაშვებისას უარყოფილია.
 :::
 
-## ბოტ-ტოკენ-ავთენტიფიკაცია
+## ბოტ-ტოკენით ავთენტიფიკაცია
 
-ბოტ-ტოკენები AI ასისტენტებს და ავტომატ-ინსტრუმენტებს ავთენტიფიკაციის საშუალებას აძლევს. ისინი სამუშაო სივრც-სკოპ-ულია და `opr_` პრეფიქსს იყენებს.
+ბოტ-ტოკენები AI ასისტენტებსა და ავტომატიზებულ ინსტრუმენტებს აავთენტიფიცირებს. ისინი ერთ სამუშაო სივრცეს ეკუთვნის და `opr_` პრეფიქსს იყენებს.
 
-### ბოტ-ტოკენ-შექმნა
+### ბოტ-ტოკენების შექმნა
 
-ბოტ-ტოკენები სამუშაო სივრც-პარამეტრ-UI-ის ან API-ის გავლით იმართება:
+სამუშაო სივრცის owner-ები და admin-ები ბოტ-ტოკენებს ქმნიან ვებ-ინტერფეისში (**Workspace → Members**) ან API-ით:
 
 ```bash
-curl -X POST http://localhost:8080/api/workspaces/<workspace_id>/bots \
+curl -X POST http://localhost:8081/api/v1/workspaces/<workspace_id>/bots \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <admin_token>" \
-  -d '{"name": "Claude Assistant"}'
+  -H "Authorization: Bearer <access_token>" \
+  -d '{"name": "Claude Assistant", "permissions": ["write"], "transport_surface": "rest"}'
 ```
+
+პასუხი დაუმუშავებელ `token`-ს ერთხელ შეიცავს.
 
 ### ბოტ-ტოკენების გამოყენება
 
-ბოტ-ტოკენები JWT ტოკენებივით გამოიყენება:
+ბოტ-ტოკენები იგზავნება ისევე, როგორც access ტოკენები:
 
 ```bash
 curl -H "Authorization: Bearer opr_abc123..." \
-  http://localhost:8080/api/workspaces/<workspace_id>/projects
+  http://localhost:8081/api/v1/workspaces/<workspace_id>/projects
 ```
 
-### ბოტ-ტოკენ-თვისებები
+### ბოტ-ტოკენის თვისებები
 
 | თვისება | აღწერა |
 |----------|-------------|
 | პრეფიქსი | `opr_` |
-| სფერო | ერთი სამუშაო სივრცე |
-| ერთეულ-ტიპი | `bot_mcp` მომხმარებლ-ერთეულს ქმნის |
-| ნებართვები | სამუშაო სივრც-წევრისთვის ხელმისაწვდომი |
-| აუდიტ-კვალი | ყველა ქმედება ბოტ-მომხმარებლის ქვეშ ლოგდება |
+| მასშტაბი | ერთი სამუშაო სივრცე |
+| ნებართვები | `read` (უსაფრთხო HTTP მეთოდები; ნაგულისხმევი), `write` (ამატებს არაუსაფრთხო მეთოდებს), `admin` (ასევე ითვლება სამუშაო სივრცის ადმინისტრატორად) |
+| სატრანსპორტო ზედაპირი | `rest` (ნაგულისხმევი), `mcp_http`, `mcp_sse`, `mcp_stdio`, `cli` ან `cli_tools_call`; ტოკენი ნებისმიერ სხვა ტრანსპორტზე უარყოფილია |
+| ვადა | არასავალდებულო `expires_at` |
+| იდენტობა | ქმნის ბოტ-მომხმარებელს; მოქმედებები ამ ბოტის სახელით აღირიცხება |
 
-## Auth-Endpoint-შეჯამება
+ვებ-ინტერფეისში შექმნილი ტოკენები `rest` ზედაპირს იყენებენ. MCP სერვერისა და CLI-ისთვის იხილეთ [ბოტ-ტოკენები](../workspace/members#bot-tokens).
+
+## ავთენტიფიკაციის endpoint-ების შეჯამება
 
 | Endpoint | მეთოდი | აღწერა |
 |----------|--------|-------------|
-| `/api/auth/register` | POST | ანგარიშის შექმნა |
-| `/api/auth/login` | POST | შესვლა და ტოკენ-მიღება |
-| `/api/auth/refresh` | POST | ტოკენ-წყვილ-განახლება |
-| `/api/auth/me` | GET | მიმდინარე მომხმარებლ-ინფოს მიღება |
+| `/api/v1/auth/register` | POST | ანგარიშის შექმნა; ღიაა, სანამ არცერთი მომხმარებელი არ არსებობს, შემდეგ კი სისტემის ადმინისტრატორის ტოკენს მოითხოვს |
+| `/api/v1/auth/login` | POST | შესვლა და ტოკენების მიღება |
+| `/api/v1/auth/refresh` | POST | ტოკენების წყვილის განახლება |
+| `/api/v1/auth/logout` | POST | გასვლა |
+| `/api/v1/auth/me` | GET | მიმდინარე მომხმარებელი |
+| `/api/v1/auth/me/profile` | PUT | სახელის, ელფოსტისა და ავატარის განახლება |
+| `/api/v1/auth/me/password` | PUT | პაროლის შეცვლა |
+| `/api/v1/auth/me/preferences` | GET, PUT | შეტყობინებების პარამეტრები |
 
 ## შემდეგი ნაბიჯები
 
-- [Endpoint-ების ცნობარი](./endpoints) -- სრული API-დოკ
-- [MCP სერვერი](../mcp-server/) -- MCP-სთან ბოტ-ტოკენ-გამოყენება
-- [წევრები & ნებართვები](../workspace/members) -- როლ-დაფუძნებული წვდომა
+- [endpoint-ების ცნობარი](./endpoints) -- endpoint-ების სია
+- [MCP სერვერი](../mcp-server/) -- ბოტ-ტოკენები MCP-სთან
+- [წევრები და ნებართვები](../workspace/members) -- როლები

@@ -1,50 +1,48 @@
 ---
-title: Issues & თვალყური
-description: Sylvode-ის issue-ები ძირითადი სამუშაო ერთეულია. ამოცანების, ბაგების და ფუნქციების თვალყური სტატუსებით, პრიორიტეტებით, პასუხისმგებლებით, ეტიკეტებითა და კომენტარებით.
+title: Issue-ები და აღრიცხვა
+description: Sylvode-ს issue-ები (სამუშაო ერთეულები) სამუშაოს ძირითადი ერთეულია. აღრიცხეთ ამოცანები, ხარვეზები და ფუნქციები მდგომარეობებით, პრიორიტეტებით, შემსრულებლებით, sprint-ებით, ეტიკეტებითა და კომენტარებით.
 ---
 
-# Issues & თვალყური
+# Issue-ები და აღრიცხვა
 
-Issue-ები (ასევე work item-ები) Sylvode-ის ძირითადი სამუშაო ერთეულია. ისინი ამოცანებს, ბაგებს, ფუნქციებს ან პროექტში ნებისმიერ თვალსადევ სამუშაოს წარმოადგენს.
+Issue-ები, რომლებსაც სამუშაო ერთეულებსაც უწოდებენ, Sylvode-ში სამუშაოს ძირითადი ერთეულია. ისინი წარმოადგენენ ამოცანებს, ხარვეზებს, ფუნქციებს ან პროექტის ფარგლებში აღსარიცხი სამუშაოს ნებისმიერ სხვა ნაწილს.
 
-## Issue-ველები
+## Issue-ის ველები
 
-| ველი | ტიპი | სავალდებულო | აღწერა |
-|-------|------|----------|-------------|
-| სათაური | string | დიახ | სამუშაოს მოკლე აღწერა |
-| აღწერა | markdown | არა | დეტალური აღწერა ფორმატირებით |
-| სტატუსი | enum | დიახ | სამუშაო ნაკად-სტატუსი (იხ. [სამუშაო ნაკადი](./workflow)) |
-| პრიორიტეტი | enum | არა | `low`, `medium`, `high`, `urgent` |
-| პასუხისმგებელი | user | არა | issue-ზე პასუხისმგებელი გუნდ-წევრი |
-| ეტიკეტები | list | არა | კატეგორ-ტეგები (იხ. [ეტიკეტები](./labels)) |
-| Sprint | sprint | არა | issue-ს მიკუთვნებული sprint-ციკლი |
-| ვადა | datetime | არა | სამიზნე დასრულებ-თარიღი |
-| დანართები | files | არა | დართული ფაილები (სურათები, დოკ-ები, ლოგები) |
+| ველი | API სახელი | სავალდებულო | აღწერა |
+|-------|----------|----------|-------------|
+| სათაური | `title` | დიახ | სამუშაოს მოკლე აღწერა |
+| აღწერა | `description` | არა | უფრო ვრცელი აღწერა |
+| მდგომარეობა | `state` | არა | პროექტის მოქმედი სამუშაო პროცესის მდგომარეობა (იხილეთ [სამუშაო პროცესი](./workflow)); ნაგულისხმევად პროექტის ნაგულისხმევი მდგომარეობა |
+| პრიორიტეტი | `priority` | არა | `low`, `medium`, `high` ან `urgent`; ნაგულისხმევად `medium` |
+| შემსრულებელი | `assignee_id` | არა | Issue-ზე პასუხისმგებელი მომხმარებელი, ადამიანი ან ბოტი |
+| Sprint | `sprint_id` | არა | Sprint, რომელსაც issue ეკუთვნის |
+| ვადა | `due_at` | არა | დასრულების სამიზნე თარიღი |
+| ეტიკეტები | -- | არა | ემატება ეტიკეტების endpoint-ებით (იხილეთ [ეტიკეტები](./labels)) |
 
-## Issue-იდენტიფიკატორები
+## Issue-ის იდენტიფიკატორები
 
-ყოველ issue-ს ადამიან-წასაკითხი იდენტიფიკატორი აქვს, პროექტ-კლუჩისა და თანმიმდევრული ნომრისგან:
+თითოეულ issue-ს აქვს ადამიანისთვის წასაკითხი იდენტიფიკატორი, რომელიც შედგება პროექტის გასაღებისა და პროექტის შიგნით მიმდევრობითი ნომრისგან:
 
 ```
 API-1, API-2, API-3, ...
 FRONT-1, FRONT-2, ...
 ```
 
-ნებისმიერი issue-ს სამუშაო სივრცის ყველა პროექტში იდენტიფიკატორის გავლით ძებნა შეიძლება.
+`GET /api/v1/issues/by-identifier/{identifier}` და MCP ინსტრუმენტი `work_items.get_by_identifier` issue-ს იდენტიფიკატორით პოულობენ.
 
 ## Issue-ების შექმნა
 
-### ვებ UI-ის გავლით
+### ვებ-ინტერფეისით
 
-1. პროექტში გადასვლა.
-2. **New Issue**-ზე დაჭერა.
-3. სათაურის, აღწერისა და სურვილისამებრ ველების შევსება.
-4. **Create**-ზე დაჭერა.
+1. გახსენით თქვენი პროექტის **Issues** ხედი.
+2. შექმენით issue და შეავსეთ სათაური და არასავალდებულო ველები.
+3. შეინახეთ.
 
-### REST API-ის გავლით
+### REST API-ით
 
 ```bash
-curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
+curl -X POST http://localhost:8081/api/v1/projects/<project_id>/issues \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -56,7 +54,7 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
   }'
 ```
 
-### MCP-ის გავლით
+### MCP-ით
 
 ```json
 {
@@ -73,43 +71,44 @@ curl -X POST http://localhost:8080/api/projects/<project_id>/issues \
 }
 ```
 
-## კომენტარები
-
-Issue-ები markdown-ფორმატირებისა და ფაილ-დანართების მქონე ნიჟ-კომენტარებს მხარს უჭერს:
+### CLI-ით
 
 ```bash
-# Add a comment
-curl -X POST http://localhost:8080/api/issues/<issue_id>/comments \
+sylvode work-items create --project <project_uuid> --title "Implement user settings page" --state todo
+```
+
+## კომენტარები
+
+```bash
+curl -X POST http://localhost:8081/api/v1/issues/<issue_id>/comments \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"content": "Fixed in commit abc123. Ready for review."}'
 ```
 
-კომენტარები MCP ინსტრუმენტებითაც ხელმისაწვდომია: `comments.create`, `comments.list`, `comments.delete`.
+კომენტარებს შეუძლიათ შეიცავდნენ `mentions`-ს (მომხმარებლების UUID-ები). ისინი ასევე ხელმისაწვდომია MCP ინსტრუმენტებით `comments.create`, `comments.list` და `comments.delete`, და `sylvode comments list|create`-ით.
 
-## საქმიანობ-Feed
+## აქტივობის ლენტი
 
-Issue-ში ყოველი ცვლილება საქმიანობ-feed-ში ჩაიწერება:
+ცვლილებები აღირიცხება აქტივობის ლენტებში, რომლებიც იკითხება issue-ის, პროექტისა და სამუშაო სივრცის დონეზე:
 
-- სტატუს-ცვლილებები
-- პასუხისმგებლ-ცვლილებები
-- ეტიკეტ-დამატება/ამოღება
-- კომენტარები
-- პრიორიტეტ-განახლებები
+| Endpoint | მასშტაბი |
+|----------|-------|
+| `GET /api/v1/issues/{issue_id}/activities` | ერთი issue |
+| `GET /api/v1/projects/{project_id}/activities` | ერთი პროექტი |
+| `GET /api/v1/workspaces/{workspace_id}/activities` | ერთი სამუშაო სივრცე |
 
-საქმიანობ-feed ყოველი issue-სთვის სრულ აუდიტ-კვალს გვაძლევს.
+## ფაილების ატვირთვა
 
-## ფაილ-დანართები
-
-Issue-ები და კომენტარები ფაილ-დანართებს მხარს უჭერს, სურათების, დოკ-ების, ლოგებისა და არქივების ჩათვლით. API-ის გავლით ატვირთვა:
+`POST /api/v1/upload` იღებს `multipart/form-data`-ს `file` ველით, 50 MB-მდე:
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/upload \
+curl -X POST http://localhost:8081/api/v1/upload \
   -H "Authorization: Bearer <token>" \
   -F "file=@screenshot.png"
 ```
 
-ან MCP-ის გავლით:
+ან MCP-ით, base64-ით დაკოდირებული შიგთავსით:
 
 ```json
 {
@@ -124,33 +123,30 @@ curl -X POST http://localhost:8080/api/v1/upload \
 }
 ```
 
-მხარდაჭერილი ფაილ-ტიპები: სურათები (PNG, JPG, GIF, WebP), დოკ-ები (PDF, TXT), მონაცემები (JSON, CSV, XML), არქივები (ZIP, GZ) და ლოგები.
+დაშვებული გაფართოებები: `png`, `jpg`, `jpeg`, `gif`, `webp`, `mp4`, `webm`, `mov`, `avi`, `zip`, `gz`, `tar.gz`, `log`, `txt`, `pdf`, `json`, `csv`, `xml`. MCP ინსტრუმენტები `work_items.create`, `work_items.update` და `comments.create` იღებენ `attachments` არგუმენტს.
 
-## ძებნა
+## ძიება
 
-Sylvode PostgreSQL FTS-ის გამოყენებით ყველა issue-ში, კომენტარსა და წინადადებაში სრულ-ტექსტ-ძებნას უზრუნველყოფს:
+`GET /api/v1/search` რეგისტრისადმი არამგრძნობიარე ქვესტრიქონის დამთხვევით პოულობს issue-ებს (სათაური და აღწერა), პროექტებს (სახელი, გასაღები და აღწერა) და კომენტარებს:
 
 ```bash
-# Search via API
 curl -H "Authorization: Bearer <token>" \
-  "http://localhost:8080/api/search?q=authentication+bug"
-
-# Search via MCP
-# work_items.search: search within a project
-# search.all: global search across all projects
+  "http://localhost:8081/api/v1/search?q=authentication&type=issue&limit=20"
 ```
+
+`type` არის `issue`, `project` ან `comment` (გამოტოვებისას სამივე), ხოლო `limit` ნაგულისხმევად 50-ია, მაქსიმუმ 100. MCP ინსტრუმენტი `search.all` და `sylvode search <QUERY>` იმავე ძიებას იყენებენ; `work_items.search` ეძებს სამუშაო ერთეულებს ყველა იმ პროექტში, რომელზეც გამომძახებელს წვდომა აქვს.
 
 ## MCP ინსტრუმენტები
 
-| ინსტრუმენტი | პარამეტრები | აღწერა |
-|------|--------|-------------|
-| `work_items.list` | `project_id` | პროექტის issue-ების ჩამოთვლა |
-| `work_items.get` | `work_item_id` | UUID-ის გავლით issue-ს მიღება |
-| `work_items.get_by_identifier` | `identifier` | ადამიან-ID-ის გავლით (მაგ., `API-42`) |
-| `work_items.create` | `project_id`, `title` | issue-ს შექმნა |
-| `work_items.update` | `work_item_id` | ნებისმიერი ველის განახლება |
-| `work_items.delete` | `work_item_id` | issue-ს წაშლა |
-| `work_items.search` | `query` | სრული-ტექსტ-ძებნა |
+| ინსტრუმენტი | სავალდებულო პარამეტრები | აღწერა |
+|------|---------------------|-------------|
+| `work_items.list` | `project_id` | პროექტის issue-ების ჩამოთვლა, ფილტრებითა და გვერდებად დაყოფით |
+| `work_items.get` | `work_item_id` | Issue-ის მიღება UUID-ით |
+| `work_items.get_by_identifier` | `identifier` | Issue-ის მიღება იდენტიფიკატორით (მაგალითად `API-42`) |
+| `work_items.create` | `project_id`, `title` | Issue-ის შექმნა |
+| `work_items.update` | `work_item_id` | Issue-ის განახლება |
+| `work_items.delete` | `work_item_id` | Issue-ის წაშლა |
+| `work_items.search` | `query` | Issue-ების ძიება |
 | `comments.create` | `work_item_id`, `content` | კომენტარის დამატება |
 | `comments.list` | `work_item_id` | კომენტარების ჩამოთვლა |
 | `comments.delete` | `comment_id` | კომენტარის წაშლა |
@@ -158,6 +154,6 @@ curl -H "Authorization: Bearer <token>" \
 
 ## შემდეგი ნაბიჯები
 
-- [სამუშაო ნაკად-სტატუსები](./workflow) -- issue-სიცოცხლ-ციკლის გაგება
-- [Sprint-დაგეგმვა](./sprints) -- issue-ების sprint-ციკლებად ორგანიზება
-- [ეტიკეტები](./labels) -- issue-ების ეტიკეტებით კატეგორიზება
+- [სამუშაო პროცესის მდგომარეობები](./workflow) -- Issue-ის სასიცოცხლო ციკლი
+- [Sprint-ების დაგეგმვა](./sprints) -- Issue-ების დალაგება sprint-ებად
+- [ეტიკეტები](./labels) -- Issue-ების კატეგორიზაცია

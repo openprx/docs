@@ -1,15 +1,10 @@
----
-title: WSS Tunnel
-description: "Sylvode Webhook-ის WSS Tunnel-ის დოკუმენტაცია: ჩართვა, შეტყობინებების კონვერტი, HMAC ხელმოწერა, ხელახალი კავშირის ქცევა და კონკურენტობის კონტროლი."
----
+# WSS გვირაბი
 
-# WSS Tunnel
+WSS გვირაბი არის გამავალი WebSocket კავშირი Sylvode Webhook-იდან მართვის სიბრტყის სერვერამდე. შემომავალი HTTP webhook-ების ლოდინის ნაცვლად, მართვის სიბრტყე ამოცანებს სერვისს მუდმივი კავშირით უგზავნის, სერვისი კი მათ `cli` აგენტით ასრულებს.
 
-WSS Tunnel (ფაზა B) უზრუნველყოფს აქტიური WebSocket კავშირს Sylvode Webhook-დან კონტროლ-პლანის სერვერამდე. HTTP webhook-ების შემოსვლის მოლოდინის ნაცვლად, tunnel-ი კონტროლ-პლანს საშუალებას აძლევს ამოცანები პირდაპირ agent-ზე მიწოდოს მუდმივი კავშირის მეშვეობით.
+ეს სასარგებლოა, როცა სერვისი NAT-ის ან firewall-ის უკან მუშაობს და შემომავალი HTTP მოთხოვნების მიღება არ შეუძლია. `POST /webhook` endpoint გვირაბთან ერთად მუშაობას აგრძელებს.
 
-ეს განსაკუთრებით სასარგებლოა, როდესაც webhook სერვისი NAT-ის ან firewall-ის მიღმა მუშაობს და შემომავალი HTTP მოთხოვნების მიღება არ შეუძლია.
-
-## მუშაობის პრინციპი
+## როგორ მუშაობს
 
 ```
 Control Plane (wss://...)
@@ -29,27 +24,29 @@ Control Plane (wss://...)
   CLI agent (codex / claude-code / opencode)
 ```
 
-1. Sylvode Webhook ხსნის WebSocket კავშირს კონტროლ-პლანის URL-ზე
-2. ავთენტიფიკაცია Bearer ტოკენის მეშვეობით `Authorization` header-ში
-3. პერიოდულ heartbeat შეტყობინებებს გზავნის კავშირის ცოცხალი შესანარჩუნებლად
-4. `task.dispatch` შეტყობინებებს იღებს კონტროლ-პლანიდან
-5. სამუდამოდ ადასტურებს `task.ack`-ით
-6. ამოცანას ასინქრონულად ასრულებს CLI agent-ის მეშვეობით
-7. სრულდების შემდეგ `task.result`-ს უკან გზავნის
+1. Sylvode Webhook ხსნის WebSocket კავშირს მართვის სიბრტყის URL-თან
+2. ის ავთენტიფიცირდება `Authorization: Bearer <auth_token>`-ით upgrade მოთხოვნაზე
+3. ის ყოველ `heartbeat_secs`-ში აგზავნის heartbeat კონვერტს
+4. ის იღებს `task.dispatch` შეტყობინებებს მართვის სიბრტყიდან
+5. ის თითოეულს მაშინვე ადასტურებს `task.ack`-ით
+6. ის ამოცანას ასინქრონულად ასრულებს `cli` აგენტით
+7. ის აგზავნის `task.result`-ს, როცა გაშვება სრულდება
 
-## Tunnel-ის ჩართვა
+## გვირაბის ჩართვა
 
-Tunnel-ს **ორი** ნივთი სჭირდება ჩართვისთვის:
+გვირაბს სჭირდება **ორივე**:
 
-1. ფუნქციის ნიშანი: `features.tunnel_enabled = true`
-2. Tunnel სექცია: `tunnel.enabled = true`
+1. ფუნქციის ალამი: `features.tunnel_enabled = true`
+2. გვირაბის სექცია: `tunnel.enabled = true`
 
-ორივე პირობა მართალი უნდა იყოს, და `OPENPR_WEBHOOK_SAFE_MODE` არ უნდა იყოს დაყენებული.
+და `SYLVODE_WEBHOOK_SAFE_MODE` (ან ძველი `OPENPR_WEBHOOK_SAFE_MODE`) ჩართული არ უნდა იყოს. წინააღმდეგ შემთხვევაში გაშვების ჟურნალი აჩვენებს `tunnel subsystem disabled (feature flag or safe mode)`-ს.
+
+`url`, `agent_id` და `auth_token` ასევე უნდა იყოს დაყენებული და არაცარიელი. თუ რომელიმე აკლია, სერვისი გაშვებისას ერთხელ წერს ჟურნალში `tunnel enabled but url is missing`-ს (ან `agent_id` / `auth_token`) და გვირაბის გარეშე მუშაობს; ის ხელახლა ცდას არ აკეთებს.
 
 ```toml
 [features]
 tunnel_enabled = true
-cli_enabled = true  # Usually needed for task execution
+cli_enabled = true  # Required: tasks are run by a cli agent
 
 [tunnel]
 enabled = true
@@ -58,11 +55,21 @@ agent_id = "my-webhook-agent"
 auth_token = "your-bearer-token"
 reconnect_secs = 3
 heartbeat_secs = 20
+
+[[agents]]
+id = "coder"
+name = "Code Agent"
+agent_type = "cli"
+
+[agents.cli]
+executor = "codex"
+workdir = "/opt/projects/backend"
+prompt_template = "Fix issue {issue_id}: {title}\nContext: {reason}"
 ```
 
-## შეტყობინებების კონვერტის ფორმატი
+## შეტყობინების კონვერტის ფორმატი
 
-ყველა tunnel შეტყობინება იყენებს სტანდარტულ კონვერტს:
+გვირაბის ყველა შეტყობინება არის JSON ტექსტური ფრეიმი შემდეგი კონვერტით:
 
 ```json
 {
@@ -76,65 +83,76 @@ heartbeat_secs = 20
 ```
 
 | ველი | ტიპი | აღწერა |
-|------|------|--------|
-| `id` | String (UUID) | შეტყობინების უნიკალური იდენტიფიკატორი |
-| `type` | String | შეტყობინების ტიპი (იხ. ქვემოთ) |
-| `ts` | Integer | Unix timestamp (წამებში) |
-| `agent_id` | String | გამგზავნი agent-ის ID |
-| `payload` | Object | ტიპ-სპეციფიკური payload |
-| `sig` | String (სურვილისამებრ) | კონვერტის HMAC-SHA256 სიგნატურა |
+|-------|------|-------------|
+| `id` | String (UUID v4 გამავალი შეტყობინებებისთვის) | შეტყობინების იდენტიფიკატორი |
+| `type` | String | შეტყობინების ტიპი (იხილეთ ქვემოთ) |
+| `ts` | Integer | Unix დროის ნიშნული (წამები) |
+| `agent_id` | String | `tunnel.agent_id` გამავალი შეტყობინებებისთვის |
+| `payload` | ნებისმიერი JSON | ტიპისთვის სპეციფიკური მონაცემები |
+| `sig` | String (არასავალდებულო) | კონვერტის `sha256=<hex>` HMAC-SHA256; გამოტოვებულია, როცა ხელმოწერილი არ არის |
 
 ## შეტყობინებების ტიპები
 
-### გამავალი (agent-დან კონტროლ-პლანამდე)
+### გამავალი (სერვისიდან მართვის სიბრტყისკენ)
 
-| ტიპი | როდის | Payload |
-|------|-------|---------|
-| `heartbeat` | ყოველ N წამში | `{"alive": true}` |
+| ტიპი | როდის | მონაცემები |
+|------|------|---------|
+| `heartbeat` | ყოველ `heartbeat_secs`-ში | `{"alive": true}` |
 | `task.ack` | ამოცანის მიღებისთანავე | `{"run_id": "...", "issue_id": "...", "status": "accepted"}` |
-| `task.result` | ამოცანის სრულდების შემდეგ | `{"run_id": "...", "issue_id": "...", "status": "success/failed", "summary": "..."}` |
-| `error` | პროტოკოლის შეცდომებისას | `{"reason": "invalid_json/missing_signature/bad_signature", "msg_id": "..."}` |
+| `task.result` | ამოცანის დასრულების შემდეგ | `{"run_id": "...", "issue_id": "...", "status": "...", "summary": "..."}` |
+| `error` | უარყოფილ შემომავალ შეტყობინებაზე | `{"reason": "invalid_json"}`, ან `{"reason": "missing_signature" or "bad_signature", "msg_id": "..."}` |
 
-### შემომავალი (კონტროლ-პლანიდან agent-ამდე)
+`task.result` აღნიშნავს `status`-ს: `success`, `failed` ან `timeout`. `summary` არის `cli execution completed` წარმატებისას, `cli execution failed` / `cli execution timeout` სხვა შემთხვევებში, `cli disabled by feature flag or safe mode`, როცა `cli_enabled` გამორთულია, ან `no cli agent configured`, როცა შესაფერისი აგენტი არ არსებობს. `task.ack`-სა და `no cli agent configured` შედეგში `issue_id` არის განაწილების `issue_id` (ან `body`-ში ნაპოვნი) და შეიძლება იყოს `null`; ყველა სხვა `task.result`-ში ეს არის ამოცანის შიგთავსში ნაპოვნი issue-ის id, ან `unknown`.
 
-| ტიპი | მიზანი | Payload |
-|------|--------|---------|
-| `task.dispatch` | ამოცანის ამ agent-ზე მინიჭება | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+### შემომავალი (მართვის სიბრტყიდან სერვისისკენ)
 
-## ამოცანის dispatch-ის ნაკადი
+| ტიპი | დანიშნულება | მონაცემები |
+|------|---------|---------|
+| `task.dispatch` | ამოცანის მინიჭება ამ სერვისისთვის | `{"run_id": "...", "issue_id": "...", "agent": "...", "body": {...}}` |
+
+ნებისმიერი სხვა ტიპის შემომავალი შეტყობინებები და არატექსტური ფრეიმები უგულებელყოფილია.
+
+## ამოცანის განაწილების ნაკადი
 
 ```
 Control Plane                   sylvode-webhook
     |                                 |
     |--- task.dispatch ------------->|
-    |                                 |--- task.ack (immediate)
-    |<--- task.ack ------------------|
+    |<--- task.ack (immediate) ------|
     |                                 |
-    |                                 |--- run CLI agent
-    |                                 |    (async, up to timeout)
+    |                                 |--- run cli agent
+    |                                 |    (async, up to timeout_secs)
     |                                 |
-    |<--- task.result ---------------|--- task.result
+    |<--- task.result ---------------|
     |                                 |
 ```
 
-`task.dispatch` payload-ის ველები:
+`task.dispatch`-ის მონაცემების ველები (ყველა არასავალდებულოა):
 
 | ველი | ტიპი | აღწერა |
-|------|------|--------|
-| `run_id` | String | უნიკალური run-ის იდენტიფიკატორი (არარსებობისას ავტო-გენერირდება) |
-| `issue_id` | String | Issue-ის ID, რომელზეც სამუშაოდ |
-| `agent` | String (სურვილისამებრ) | სამიზნე agent-ის ID (პირველ `cli` agent-ზე გადადის სარეზერვოდ) |
-| `body` | Object | dispatcher-ზე გადასაცემი სრული webhook payload |
+|-------|------|-------------|
+| `run_id` | String | გაშვების იდენტიფიკატორი; როცა აკლია, გენერირდება `run-<uuid>` |
+| `issue_id` | String | Issue-ის ID, რომელიც `task.ack`-ში ბრუნდება; როცა აკლია, ის `body`-იდან იკითხება ისევე, როგორც `{issue_id}` ჩანაცვლების ველი. თავად გაშვება (prompt, callback-ები, `task.result`) issue-ის id-ს ყოველთვის შიგთავსიდან კითხულობს |
+| `agent` | String | გამოსაყენებელი `cli` აგენტის ID. როცა აკლია, გამოიყენება პირველი `cli` აგენტი; როცა დაყენებულია, მაგრამ არცერთ `cli` აგენტს ეს ID არ აქვს, ამოცანა ჩავარდება `no cli agent configured`-ით |
+| `body` | Object | აგენტისთვის prompt-ის ასაგებად გადაცემული მონაცემები; როცა აკლია, გამოიყენება მთელი `payload` |
 
-## HMAC კონვერტის ხელმოწერა
+გაშვება მიჰყვება [cli შემსრულებლის](../agents/executors.md#cli) წესებს ერთი განსხვავებით: როცა callback-ები ჩართულია, შედეგის callback ყოველი შედეგისთვის იგზავნება.
 
-`tunnel.hmac_secret`-ის კონფიგურირებისას ყველა გამავალი კონვერტი ხელმოეწერება:
+## კონვერტის HMAC ხელმოწერა
 
-1. კონვერტი სერიალიზდება JSON-ად `sig`-ის `null`-ად დაყენებით
-2. HMAC-SHA256 გამოითვლება JSON bytes-ზე საიდუმლოს გამოყენებით
-3. სიგნატურა დაყენდება `sha256={hex}` ფორმატში `sig` ველში
+როცა `tunnel.hmac_secret` კონფიგურირებულია, ყოველი გამავალი კონვერტი ხელმოწერილია:
 
-შემომავალი შეტყობინებებისთვის, თუ `tunnel.require_inbound_sig = true`, მოქმედი სიგნატურის გარეშე ნებისმიერი შეტყობინება `error` კონვერტით უარყოფილია.
+1. კონვერტი სერიალიზდება JSON-ად `sig` ველის გარეშე
+2. ამ ბაიტებზე საიდუმლოს გამოყენებით გამოითვლება HMAC-SHA256
+3. ხელმოწერა `sig` ველში იწერება როგორც `sha256=<hex>`
+
+შემომავალი შეტყობინებები შემდეგი თანმიმდევრობით მოწმდება:
+
+- `require_inbound_sig = true` და `sig` არ არის: უარყოფილია `error` კონვერტით (`missing_signature`)
+- `hmac_secret` დაყენებულია და `sig` აკლია ან არ ემთხვევა: უარყოფილია `error` კონვერტით (`bad_signature`)
+- `hmac_secret` დაყენებული არ არის: `sig` არ მოწმდება
+
+ამრიგად, მხოლოდ `hmac_secret` უკვე მოითხოვს ვალიდურ ხელმოწერას ყოველ შემომავალ შეტყობინებაზე; `require_inbound_sig` `hmac_secret`-ის გარეშე მხოლოდ იმას მოითხოვს, რომ `sig` ველი არსებობდეს.
 
 ```toml
 [tunnel]
@@ -142,41 +160,43 @@ hmac_secret = "shared-secret-with-control-plane"
 require_inbound_sig = true
 ```
 
-## ხელახალი კავშირის ქცევა
+## ხელახალი დაკავშირების ქცევა
 
-Tunnel კლიენტი ავტომატურად ახდენს ხელახალ კავშირს გაწყვეტისას:
+გვირაბის კლიენტი ავტომატურად აღადგენს კავშირს:
 
-- საწყისი retry დაგვიანება: `reconnect_secs` (ნაგულისხმევი: 3 წამი)
-- Backoff: ყოველი თანმიმდევრული წარუმატებლობისას ორმაგდება
-- მაქსიმალური backoff: `runtime.tunnel_reconnect_backoff_max_secs` (ნაგულისხმევი: 60 წამი)
-- წარმატებული კავშირისას ბაზის დაგვიანებამდე გადააყენებს
+- საწყისი დაყოვნება ხელახალ ცდამდე: `reconnect_secs` (ნაგულისხმევი: 3 წამი; გამოიყენება სულ მცირე 1)
+- Backoff: ყოველი ცდის შემდეგ ორმაგდება
+- მაქსიმალური backoff: `runtime.tunnel_reconnect_backoff_max_secs` (ნაგულისხმევი: 60 წამი; არასოდეს ნაკლები `reconnect_secs`-ზე)
+- წარმატებული დაკავშირების შემდეგ საბაზო დაყოვნებაზე ბრუნდება
 
-## კონკურენტობის კონტროლი
+URL, რომელიც არ იწყება `ws://`-ით ან `wss://`-ით, ჟურნალში შეცდომად იწერება და იმავე განრიგით ხელახლა ცდილობს.
 
-Tunnel-ის მეშვეობით CLI ამოცანის შესრულება შეზღუდულია `runtime.cli_max_concurrency`-ით:
+## კონკურენტულობის კონტროლი
+
+გვირაბით დაწყებული CLI გაშვებები შეზღუდულია `runtime.cli_max_concurrency`-ით:
 
 ```toml
 [runtime]
 cli_max_concurrency = 2  # Allow 2 concurrent CLI tasks (default: 1)
 ```
 
-კონკურენტობის ლიმიტს გადამეტებული ამოცანები semaphore permit-ის მოლოდინში იქნებიან. ეს ხელს უშლის მანქანის გადატვირთვას, როდესაც სწრაფი მიმდევრობით მრავალი ამოცანა dispatch-დება.
+ლიმიტს გადაცილებული ამოცანები თავისუფალ სლოტს ელოდება; მათი `task.ack` მაინც მაშინვე იგზავნება. ლიმიტი არ ვრცელდება `cli` ამოცანებზე, რომლებიც `POST /webhook`-ით მოდის.
 
 ## კონფიგურაციის ცნობარი
 
 | ველი | ნაგულისხმევი | აღწერა |
-|------|--------------|--------|
-| `tunnel.enabled` | `false` | Tunnel-ის ჩართვა/გამორთვა |
-| `tunnel.url` | -- | WebSocket URL (`wss://` ან `ws://`) |
-| `tunnel.agent_id` | `openpr-webhook` | Agent-ის იდენტიფიკატორი |
-| `tunnel.auth_token` | -- | ავთენტიფიკაციისთვის Bearer ტოკენი |
-| `tunnel.reconnect_secs` | `3` | ბაზის ხელახალი კავშირის ინტერვალი |
-| `tunnel.heartbeat_secs` | `20` | Heartbeat-ის ინტერვალი (მინიმუმ 3 წ.) |
-| `tunnel.hmac_secret` | -- | HMAC-SHA256 ხელმოწერის საიდუმლო |
-| `tunnel.require_inbound_sig` | `false` | ხელმოუწერელი შემომავალი შეტყობინებების უარყოფა |
+|-------|---------|-------------|
+| `tunnel.enabled` | `false` | გვირაბის ჩართვა/გამორთვა |
+| `tunnel.url` | -- | WebSocket URL (`wss://` ან `ws://`); სავალდებულო |
+| `tunnel.agent_id` | -- | იდენტიფიკატორი, რომელიც მართვის სიბრტყემ ამ სერვისისთვის დაარეგისტრირა; სავალდებულო, ნაგულისხმევის გარეშე |
+| `tunnel.auth_token` | -- | Bearer ტოკენი ავთენტიფიკაციისთვის; სავალდებულო |
+| `tunnel.reconnect_secs` | `3` | ხელახალი დაკავშირების საბაზო ინტერვალი (გამოიყენება სულ მცირე 1) |
+| `tunnel.heartbeat_secs` | `20` | Heartbeat-ის ინტერვალი (გამოიყენება სულ მცირე 3) |
+| `tunnel.hmac_secret` | -- | HMAC-SHA256 საიდუმლო კონვერტების ხელმოწერისა და შემოწმებისთვის |
+| `tunnel.require_inbound_sig` | `false` | `sig`-ის გარეშე შემომავალი შეტყობინებების უარყოფა |
 
 ## უსაფრთხოების შენიშვნები
 
-- წარმოებაში ყოველთვის გამოიყენეთ `wss://`. სერვისი გამოიტანს გაფრთხილებას `ws://`-ის გამოყენების შემთხვევაში.
-- `auth_token` HTTP header-ად გაიგზავნება WebSocket upgrade-ის დროს; დარწმუნდით, რომ TLS გამოიყენება.
-- ჩართეთ `require_inbound_sig` `hmac_secret`-ით სყალბი task dispatch-ების თავიდან ასაცილებლად.
+- საწარმოო გარემოში ყოველთვის გამოიყენეთ `wss://`. სერვისი `ws://`-ით დაკავშირების ყოველ მცდელობაზე ჟურნალში წერს `tunnel using insecure ws:// transport; prefer wss:// in production`-ს.
+- `auth_token` იგზავნება HTTP header-ად WebSocket upgrade-ის დროს; გამოიყენეთ TLS.
+- ყალბი ამოცანების განაწილების თავიდან ასაცილებლად დააყენეთ `hmac_secret`.

@@ -1,49 +1,73 @@
 ---
 title: MCP სერვერი
-description: "Sylvode HTTP, stdio და SSE სატრანსპორტო პროტოკოლებზე 34 ინსტრუმენტიანი ჩაშენებული MCP სერვერს შეიცავს. Claude, Codex და Cursor-ის მსგავსი AI ასისტენტების პროექტ-მართვასთან ინტეგრაცია."
+description: Sylvode-ს MCP სერვერი HTTP-ზე, stdio-სა და SSE-ზე გთავაზობთ 140 ინსტრუმენტს, 4 სტატიკურ რესურსსა და 22 რესურსის შაბლონს. ყოველი HTTP და SSE მოთხოვნა გამომძახებლის საკუთარი სამუშაო სივრცის ბოტის სახელით სრულდება.
 ---
 
 # MCP სერვერი
 
-Sylvode ჩაშენებულ **MCP (Model Context Protocol) სერვერს** შეიცავს, რომელიც AI ასისტენტებს პროექტების, issue-ების, sprint-ების, ეტიკეტების, კომენტარების, წინადადებებისა და ფაილების მართვის 34 ინსტრუმენტს გვაძლევს. სერვერი სამ სატრანსპორტო პროტოკოლს ერთდროულად მხარს უჭერს.
+Sylvode მოიცავს ჩაშენებულ **MCP (Model Context Protocol) სერვერს**, რომელიც AI ასისტენტებს საშუალებას აძლევს იმუშაონ პროექტებთან, issue-ებთან, sprint-ებთან, ეტიკეტებთან, კომენტარებთან, წინადადებებთან, ფორმებთან, დანამატებთან, Flow-ის ობიექტებთან და სხვა. ის გთავაზობთ **140 ინსტრუმენტს**; რაოდენობა და დალაგებული ინსტრუმენტების სახელების ჰეში დაფიქსირებულია `apps/mcp-server/tool-registry-baseline.json`-ში და მოწმდება მოქმედი რეესტრის მიმართ.
 
-## სატრანსპორტო პროტოკოლები
+სერვერი არის ბინარული `mcp-server`, გაშვებული `serve`-ით. მას არ აქვს მონაცემთა ბაზასთან კავშირი და ხელმოწერის გასაღები: ის ყოველ გამოძახებას Sylvode API-ს გადასცემს.
 
-| პროტოკოლი | გამოყენ-შემთხვ | Endpoint |
-|----------|----------|----------|
-| **HTTP** | ვებ-ინტეგრაციები, OpenClaw plugin-ები | `POST /mcp/rpc` |
-| **stdio** | Claude Desktop, Codex, ლოკ-CLI | stdin/stdout JSON-RPC |
-| **SSE** | სტრიმინგ-კლიენტები, რეალ-დრო UI | `GET /sse` + `POST /messages` |
+## ტრანსპორტები
 
-::: tip მულტი-პროტოკოლი
-HTTP რეჟიმში ყველა სამი პროტოკოლი ერთ პორტზეა ხელმისაწვდომი: `/mcp/rpc` (HTTP), `/sse` + `/messages` (SSE) და `/health` (ჯანმრთელ-შემოწმება).
-:::
+| ტრანსპორტი | ბრძანება | Endpoint-ები |
+|-----------|---------|-----------|
+| **HTTP** | `mcp-server serve --transport http` | `POST /mcp/rpc`, `GET /sse`, `POST /messages`, `GET /health` |
+| **stdio** | `mcp-server serve --transport stdio` | JSON-RPC stdin/stdout-ზე |
+| **SSE** | `mcp-server serve --transport sse` | `GET /sse`, `POST /messages`, `GET /health` -- `/mcp/rpc`-ის გარეშე |
+
+ტრანსპორტი და მოსასმენი მისამართი აიღება კონფიგურაციის ფაილის `mcp.transport`-იდან (ნაგულისხმევად `stdio`) და `mcp.bind_addr`-იდან (ნაგულისხმევად `127.0.0.1:8090`), ან `--transport`-იდან და `--bind-addr`-იდან, რომლებიც ფაილს გადაფარავენ. ყველა endpoint-ს ერთ პორტზე მხოლოდ HTTP ტრანსპორტი ემსახურება. თანმხლები compose-ის სტეკი უშვებს `serve --transport http --bind-addr 0.0.0.0:8090`-ს და აქვეყნებს პორტ `8090`-ს.
+
+## ავთენტიფიკაცია {#authentication}
+
+**HTTP ან SSE მოთხოვნა საკუთარი გამომძახებლის სახელით სრულდება.** `/mcp/rpc`, `/sse` და `/messages` მოითხოვენ `Authorization: Bearer <opr_ bot token>`-ს და ყველაფერ სხვას `401`-ით პასუხობენ; ღიაა მხოლოდ `/health`, ასე რომ ჯანმრთელობის შემოწმებები მუშაობას აგრძელებს. სერვერი მოთხოვნის მიერ წარდგენილ ტოკენს API-ს უცვლელად გადასცემს, API კი მას აავთენტიფიცირებს, ასე რომ ყოველ გამოძახებას დასახელებული ბოტი ახორციელებს და აუდიტის კვალი ამ ბოტს აღრიცხავს. საზიარო შემომავალი საიდუმლო არ არსებობს და არც ისეთი პარამეტრი, რომელიც ამას შეასუსტებს.
+
+stdio ტრანსპორტსა და CLI-ს არ აქვთ მოთხოვნის დონის header, ამიტომ ისინი მოქმედებენ კონფიგურაციის ფაილის `mcp.bot_token`-ის სახელით.
+
+ბოტ-ტოკენი ერთ სამუშაო სივრცეს ეკუთვნის, აქვს `opr_` პრეფიქსი და ატარებს ნებართვებს: `read` (უსაფრთხო HTTP მეთოდები), `write` (ამატებს არაუსაფრთხო მეთოდებს) და `admin` (ასევე ითვლება სამუშაო სივრცის ადმინისტრატორად). ის ასევე მიბმულია ერთ სატრანსპორტო ზედაპირზე და API მას ნებისმიერ სხვაზე უარყოფს: stdio კლიენტისთვის გამოიყენეთ `mcp_stdio`, საზიარო HTTP ან SSE სერვერის კლიენტისთვის -- `mcp_http` ან `mcp_sse`. ვებ-ინტერფეისში შექმნილი ტოკენები `rest` ზედაპირს იყენებენ, ამიტომ MCP ტოკენები შექმენით `POST /api/v1/workspaces/{workspace_id}/bots`-ით და `transport_surface`-ით; იხილეთ [ბოტ-ტოკენები](../workspace/members#bot-tokens). დაუმუშავებელი ტოკენი ნაჩვენებია ერთხელ, შექმნისას.
 
 ## კონფიგურაცია
 
-### გარემო-ცვლადები
+სერვერი კითხულობს Sylvode-ს კონფიგურაციის ფაილის `[mcp]` სექციას და გარემოს ცვლადებს არ იყენებს:
 
-| ცვლადი | სავალდ | აღწერა | მაგალითი |
-|----------|----------|-------------|---------|
-| `OPENPR_API_URL` | დიახ | API სერვერ-base URL | `http://localhost:3000` |
-| `OPENPR_BOT_TOKEN` | დიახ | ბოტ-ტოკენი `opr_` პრეფიქსით | `opr_abc123...` |
-| `OPENPR_WORKSPACE_ID` | დიახ | ნაგულისხმევი სამუშაო სივრც-UUID | `e5166fd1-...` |
+```toml
+[mcp]
+api_url = "http://localhost:8081"     # default; use http://api:8080 inside the compose network
+bot_token = "opr_your_token_here"     # required for stdio; unused by http and sse
+workspace_id = "your-workspace-uuid"  # required
+transport = "stdio"                   # stdio | http | sse
+bind_addr = "127.0.0.1:8090"          # http and sse only
+```
+
+მთელი ფაილი იხილეთ [კონფიგურაციის ცნობარში](../configuration/). `--api-url`, `--bot-token`, `--workspace-id`, `--transport` და `--bind-addr` ფაილს გადაფარავენ; ტოკენი ფაილში შეინახეთ, რადგან `argv`-ში მითითებული მნიშვნელობა სხვა ლოკალური პროცესებისთვის წაკითხვადია.
 
 ### Claude Desktop / Cursor / Codex (stdio)
-
-MCP კლიენტ-კონფ-ში დამატება:
 
 ```json
 {
   "mcpServers": {
     "sylvode": {
       "command": "/path/to/mcp-server",
-      "args": ["--transport", "stdio"],
-      "env": {
-        "OPENPR_API_URL": "http://localhost:3000",
-        "OPENPR_BOT_TOKEN": "opr_your_token_here",
-        "OPENPR_WORKSPACE_ID": "your-workspace-uuid"
-      }
+      "args": ["serve", "--config", "/absolute/path/to/config/sylvode.toml"]
+    }
+  }
+}
+```
+
+`env` ბლოკი არ არის. გამოიყენეთ აბსოლუტური `--config` გზა: ნაგულისხმევი `config/sylvode.toml` ფარდობითია იმ სამუშაო დირექტორიისა, რომელშიც MCP კლიენტი პროცესს უშვებს.
+
+### HTTP კლიენტები
+
+ერთი საზიარო სერვერი ბევრ გამომძახებელს ემსახურება, და თითოეული კლიენტი **საკუთარ** ბოტ-ტოკენს აგზავნის:
+
+```json
+{
+  "mcpServers": {
+    "sylvode": {
+      "type": "http",
+      "url": "http://localhost:8090/mcp/rpc",
+      "headers": { "Authorization": "Bearer opr_your_own_workspace_bot_token" }
     }
   }
 }
@@ -53,30 +77,41 @@ MCP კლიენტ-კონფ-ში დამატება:
 
 ```bash
 # Start the MCP server
-./target/release/mcp-server --transport http --bind-addr 0.0.0.0:8090
+./target/release/mcp-server serve --config config/sylvode.toml --transport http --bind-addr 127.0.0.1:8090
 
-# Verify
+# Health check (no token needed)
+curl http://localhost:8090/health
+
+# List the tools
 curl -X POST http://localhost:8090/mcp/rpc \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+`tools/list`-ისთვის `params.project_id`-ის გადაცემა აბრუნებს ინსტრუმენტების ნაკრებს, გაფილტრულს ამ პროექტის შესაძლებლობების მიხედვით.
 
 ### SSE რეჟიმი
 
 ```bash
-# 1. Connect SSE stream (returns session endpoint)
-curl -N -H "Accept: text/event-stream" http://localhost:8090/sse
+# 1. Open the stream; the first event names the session endpoint
+curl -N -H "Accept: text/event-stream" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
+  http://localhost:8090/sse
 # -> event: endpoint
 # -> data: /messages?session_id=<uuid>
 
-# 2. POST request to the returned endpoint
+# 2. POST a request to that endpoint
 curl -X POST "http://localhost:8090/messages?session_id=<uuid>" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer opr_your_own_workspace_bot_token" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"projects.list","arguments":{}}}'
-# -> Response arrives via SSE stream as event: message
+# -> the response arrives on the stream as event: message
 ```
 
 ### Docker Compose
+
+თანმხლები `docker-compose.yml` სერვისს ასე განსაზღვრავს:
 
 ```yaml
 mcp-server:
@@ -85,138 +120,106 @@ mcp-server:
     dockerfile: Dockerfile.prebuilt
     args:
       APP_BIN: mcp-server
-  environment:
-    - OPENPR_API_URL=http://api:8080
-    - OPENPR_BOT_TOKEN=opr_your_token
-    - OPENPR_WORKSPACE_ID=your-workspace-uuid
+  command:
+    - "/app/mcp-server"
+    - "serve"
+    - "--config"
+    - "/app/config/sylvode.toml"
+    - "--transport"
+    - "http"
+    - "--bind-addr"
+    - "0.0.0.0:8090"
   ports:
-    - "8090:8090"
-  command: ["./mcp-server", "--transport", "http", "--bind-addr", "0.0.0.0:8090"]
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_MCP_PORT:-8090}:8090"
+  volumes:
+    - ${SYLVODE_MCP_CONFIG_PATH:-./config/sylvode.compose.mcp.toml}:/app/config/sylvode.toml:ro
 ```
 
-## ინსტრუმენტ-ცნობარი (34 ინსტრუმენტი)
+მისი კონფიგურაციის ფაილი შეიცავს მხოლოდ `[logging]`-სა და `[mcp]`-ს, მონაცემთა ბაზის URL-ისა და ხელმოწერის გასაღების გარეშე.
 
-### პროექტები (5)
+## ინსტრუმენტები (140)
 
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `projects.list` | -- | სამუშაო სივრცის ყველა პროექტის ჩამოთვლა |
-| `projects.get` | `project_id` | issue-რაოდენობ-მქონე პროექტ-დეტ-მიღება |
-| `projects.create` | `key`, `name` | პროექტის შექმნა |
-| `projects.update` | `project_id` | სახელ/აღწ-განახლება |
-| `projects.delete` | `project_id` | პროექტის წაშლა |
+რეესტრის რაოდენობები სფეროების მიხედვით:
 
-### Work Item-ები / Issue-ები (11)
+| სფერო | რაოდენობა | ინსტრუმენტების მაგალითები |
+|--------|------:|---------------|
+| Flow: ობიექტები, Collection-ები, ჩანაწერები, თანამშრომლობა, მიწოდებები, ფუნქციის ალამი | 38 | `objects.create`, `objects.reference`, `collections.query`, `records.create`, `collab.status`, `flow.feature_get` |
+| უნივერსალური ფორმები (ფორმები, ჩანაწერები, ხედები, ნებართვები, სქემის ვერსიები, დანართები) | 33 | `forms.create`, `forms.update_schema`, `form_records.create`, `form_attachments.list` |
+| სამუშაო ერთეულები | 11 | `work_items.create`, `work_items.get_by_identifier`, `work_items.search` |
+| სცენარის ინსტრუმენტები | 9 | `code.change_proposal.create`, `documents.review_risk`, `approval.request` |
+| პროექტები | 5 | `projects.list`, `projects.create` |
+| ეტიკეტები | 5 | `labels.create`, `labels.list_by_project` |
+| დანამატები | 5 | `plugins.install`, `plugins.invoke`, `plugin_invocations.list` |
+| წინადადებები და შემოწმების შედეგები | 5 | `proposals.create`, `check_results.create` |
+| პროექტის ტიპები და რესურსები | 6 | `project_types.get`, `project_resources.create` |
+| ძველი გვერდების იმპორტი | 4 | `legacy_pages.inventory`, `legacy_pages.import_preview` |
+| Sprint-ები | 4 | `sprints.create`, `sprints.update` |
+| კომენტარები | 3 | `comments.create`, `comments.list`, `comments.delete` |
+| კონტექსტი | 3 | `context.get_project`, `context.get_agent_policy` |
+| სცენარების შაბლონები | 3 | `scenario_templates.list`, `scenario_templates.install` |
+| ცალკეული ინსტრუმენტები | 6 | `events.tail`, `files.upload`, `members.list`, `search.all`, `release.readiness.get`, `bot_operation_logs.list` |
 
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `work_items.list` | `project_id` | პროექტის issue-ების ჩამოთვლა |
-| `work_items.get` | `work_item_id` | UUID-ის გავლით issue-ს მიღება |
-| `work_items.get_by_identifier` | `identifier` | ადამიანUR-ID-ის გავლით (მაგ., `API-42`) |
-| `work_items.create` | `project_id`, `title` | სურვილისამ-სტ/პრ/აღ/პასუხ/ვადა/დანართ-issue-შექმნა |
-| `work_items.update` | `work_item_id` | ნებისმიერ ველ-განახლება |
-| `work_items.delete` | `work_item_id` | issue-ს წაშლა |
-| `work_items.search` | `query` | ყველა პროექტ-სრული-ტექსტ-ძებნა |
-| `work_items.add_label` | `work_item_id`, `label_id` | ერთი ეტიკეტ-დამატება |
-| `work_items.add_labels` | `work_item_id`, `label_ids` | მრავალი ეტიკეტ-დამატება |
-| `work_items.remove_label` | `work_item_id`, `label_id` | ეტიკეტ-ამოღება |
-| `work_items.list_labels` | `work_item_id` | issue-ს ეტიკეტების ჩამოთვლა |
+სრული სია პარამეტრების ზუსტი სქემებით კოდიდან გენერირდება; ნუ დაეყრდნობით გადაწერილ ვერსიას. მიიღეთ ის ბინარულით `list-tools` (მოქმედი API საჭირო არ არის) ან `tools/list` გამოძახებით:
 
-### კომენტარები (3)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `comments.create` | `work_item_id`, `content` | სურვილ-დანართ-კომენტარ-შექმნა |
-| `comments.list` | `work_item_id` | issue-ს კომენტარების ჩამოთვლა |
-| `comments.delete` | `comment_id` | კომენტარის წაშლა |
-
-### ფაილები (1)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `files.upload` | `filename`, `content_base64` | ფაილ-ატვირთვა (base64), URL-ს და სახელს აბრუნებს |
-
-### ეტიკეტები (5)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `labels.list` | -- | ყველა სამუშაო სივრც-ეტიკეტის ჩამოთვლა |
-| `labels.list_by_project` | `project_id` | პროექტ-ეტიკეტების ჩამოთვლა |
-| `labels.create` | `name`, `color` | ეტიკეტ-შექმნა (ფერი: hex, მაგ., `#2563eb`) |
-| `labels.update` | `label_id` | სახელ/ფერ/აღწ-განახლება |
-| `labels.delete` | `label_id` | ეტიკეტ-წაშლა |
-
-### Sprint-ები (4)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `sprints.list` | `project_id` | პროექტის sprint-ების ჩამოთვლა |
-| `sprints.create` | `project_id`, `name` | სურვ-start_date/end_date-sprint-შ |
-| `sprints.update` | `sprint_id` | სახელ/თარ/სტ-განახლება |
-| `sprints.delete` | `sprint_id` | sprint-ის წაშლა |
-
-### წინადადებები (3)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `proposals.list` | `project_id` | სურვ-სტ-ფილტ-წინადადებების ჩამოთვლა |
-| `proposals.get` | `proposal_id` | წინადადებ-დეტ-მიღება |
-| `proposals.create` | `project_id`, `title`, `description` | მმართველობ-წინადადებ-შექმნა |
-
-### წევრები & ძებნა (2)
-
-| ინსტრუმენტი | სავალდ-პარამეტრები | აღწერა |
-|------|-----------------|-------------|
-| `members.list` | -- | სამუშ-სივრც-წ/როლ-ჩამოთვ |
-| `search.all` | `query` | გლობ-ძ-პრ/issue/კომ |
-
-## პასუხ-ფორმატი
-
-ყველა MCP ინსტრუმენტ-პასუხი ამ სტრუქტურას მიჰყვება:
-
-### წარმატება
-
-```json
-{
-  "code": 0,
-  "message": "success",
-  "data": { ... }
-}
+```bash
+cargo run --bin list-tools
 ```
 
-### შეცდომა
+### ხშირად გამოყენებული ინსტრუმენტები
 
-```json
-{
-  "code": 400,
-  "message": "error description"
-}
-```
+| ინსტრუმენტი | სავალდებულო პარამეტრები | აღწერა |
+|------|---------------------|-------------|
+| `projects.list` | -- | ბოტის სამუშაო სივრცის პროექტების ჩამოთვლა |
+| `projects.create` | `key`, `name` | პროექტის შექმნა; გასაღები შეიძლება შეიცავდეს მხოლოდ დიდ ლათინურ ასოებსა და ციფრებს |
+| `work_items.list` | `project_id` | სამუშაო ერთეულების ჩამოთვლა არასავალდებულო ფილტრებით, გვერდებად დაყოფით |
+| `work_items.get` | `work_item_id` | სამუშაო ერთეულის მიღება |
+| `work_items.get_by_identifier` | `identifier` | სამუშაო ერთეულის მიღება იდენტიფიკატორით, მაგალითად `API-42` |
+| `work_items.create` | `project_id`, `title` | სამუშაო ერთეულის შექმნა; არასავალდებულო `state`, `priority`, `description`, `assignee_id`, `sprint_id`, `due_at`, `attachments` |
+| `work_items.update` | `work_item_id` | სამუშაო ერთეულის განახლება |
+| `work_items.search` | `query` | სამუშაო ერთეულების ძიება ყველა იმ პროექტში, რომელზეც გამომძახებელს წვდომა აქვს |
+| `comments.create` | `work_item_id`, `content` | კომენტარის შექმნა; შიგთავსში არსებული `@mentions` ამოიხსნება |
+| `labels.create` | `name` | სამუშაო სივრცის ეტიკეტის შექმნა; `color` არასავალდებულოა |
+| `sprints.create` | `project_id`, `name` | Sprint-ის შექმნა |
+| `proposals.create` | `title`, `content`, `project_id` | მმართველობითი წინადადების შექმნა draft მდგომარეობაში |
+| `files.upload` | `filename`, `content_base64` | ფაილის ატვირთვა (მაქსიმუმ 50 MB) და მისი URL-ის დაბრუნება |
+| `members.list` | -- | სამუშაო სივრცის წევრებისა და როლების ჩამოთვლა |
+| `search.all` | `query` | პროექტების, სამუშაო ერთეულებისა და კომენტარების ძიება |
 
-## ბოტ-ტოკენ-ავთენტიფიკაცია
+დანამატები `tools/list`-ს ჩანაწერებს არ უმატებენ; დანამატის ლოგიკასთან წვდომა `plugins.invoke`-ით ხდება.
 
-MCP სერვერი **ბოტ-ტოკენებით** (`opr_` პრეფიქსი) ავთ. ბოტ-ტოკენები **Workspace Settings** > **Bot Tokens**-ში შექმენი.
+## რესურსები
 
-ყოველი ბოტ-ტოკენი:
-- ჩვენ-სახელს შეიცავს (საქმიანობ-feed-ებში ნაჩვენები)
-- ერთ სამუშაო სივრცეზე სკოპირდება
-- `bot_mcp` მომხმარებლ-ერთეულს ქმნის აუდ-კვ-მთლიანობისთვის
-- სამუშ-სივრც-წ-ყველა კითხ-ჩ-ოპ-მხარს უჭ
+`resources/list` აბრუნებს ოთხ სტატიკურ რესურსს:
 
-## აგენტ-ინტეგრაცია
+- `sylvode://skills/openpr-mcp`
+- `sylvode://guides/agents`
+- `sylvode://guides/workflows`
+- `sylvode://scenario-templates`
 
-კოდ-აგენტებისთვის Sylvode გვაძლევს:
+`resources/templates/list` აბრუნებს 22 რესურსის შაბლონს, მათ შორის პროექტის, ფორმის, ჩანაწერის, სცენარის შაბლონისა და issue-ის რესურსებს და Flow-ის რესურსებს `sylvode://objects/{object_id}`, მის ისტორიასა და სქემას, Collection-ის ჩანაწერებსა და სამუშაო სივრცის ნავიგატორს.
 
-- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- სამუშ-ნ-შ-ინსტ-მ-აგ.
-- **Skill Package** (`skills/openpr-mcp/SKILL.md`) -- სამ-ნ-შ-სკ-script-ებიანი მართ-skill.
+`resources/read` ასევე იღებს ყველა URI-ის ძველ `openpr://` ფორმას. ის აბრუნებს იმავე შიგთავსს, სადაც `_meta.canonical_uri` დაყენებულია `sylvode://` URI-ზე, ხოლო `openpr://`-ის წაკითხვისას -- `_meta.deprecation = {"replaced_by": "<sylvode:// URI>", "earliest_removal": "2.0"}`-ს. ჩამონათვალის endpoint-ები მხოლოდ `sylvode://` URI-ებს აბრუნებენ.
 
-რეკომ-აგ-სამ-ნ:
-1. ინსტ-სემ-AGENTS.md-ის ჩატვ.
-2. runtime-ხელმ-ინსტ-ENUM-ისთ `tools/list`.
-3. სამ-ნ-შ-მიყ: ძ -> შ -> ეტ -> კომ.
+## მიკუთვნების header-ები
+
+როცა MCP სერვერი ან CLI API-ს იძახებს, ის აგზავნის `X-Sylvode-MCP-Tool`-სა და `X-Sylvode-MCP-Surface`-ს, ასევე ძველ `X-OpenPR-MCP-Tool`-სა და `X-OpenPR-MCP-Surface`-ს იმავე მნიშვნელობებით. API იღებს ნებისმიერ ნაკრებს; თუ ერთი ველის მნიშვნელობები ერთმანეთს არ ემთხვევა, მოთხოვნა უარყოფილია კონვერტის კოდით `401`.
+
+## აგენტებთან ინტეგრაცია
+
+კოდირების აგენტებისთვის რეპოზიტორია გთავაზობთ:
+
+- **AGENTS.md** (`apps/mcp-server/AGENTS.md`) -- სამუშაო პროცესის შაბლონები და ინსტრუმენტების მაგალითები.
+- **Skill-ის პაკეტი** (`skills/openpr-mcp/SKILL.md`) -- მართვადი skill სამუშაო პროცესის შაბლონებით, რომელიც ასევე ხელმისაწვდომია რესურსად `sylvode://skills/openpr-mcp`.
+
+რეკომენდებული სამუშაო პროცესი:
+
+1. ინსტრუმენტების სემანტიკისთვის წაიკითხეთ `AGENTS.md` ან skill-ის რესურსი.
+2. გაშვების დროს გამოიძახეთ `tools/list` მიმდინარე ინსტრუმენტებისა და სქემების მისაღებად.
+3. მიჰყევით სამუშაო პროცესის შაბლონებს: ძიება, შექმნა, ეტიკეტის მინიჭება, კომენტირება.
 
 ## შემდეგი ნაბიჯები
 
-- [API მიმოხილვა](../api/) -- REST API ცნობარი
-- [წევრები & ნებართვები](../workspace/members) -- ბოტ-ტოკენ-მართვა
-- [კონფიგურაცია](../configuration/) -- ყველა გარემო-ცვლადი
+- [CLI](../cli/) -- `sylvode`-ის სამუშაო სივრცის ბრძანებები და `tools call`
+- [API-ს მიმოხილვა](../api/) -- REST API
+- [წევრები და ნებართვები](../workspace/members) -- ბოტ-ტოკენები
+- [კონფიგურაცია](../configuration/) -- `[mcp]` სექცია

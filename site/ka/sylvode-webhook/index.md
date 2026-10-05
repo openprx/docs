@@ -1,78 +1,75 @@
----
-title: Sylvode Webhook
-description: Sylvode Webhook-ის მიმოხილვა -- HMAC-SHA256 სიგ-ვალ, ბოტ-ამოც-ფილ, 5 აგ/exec-ტიპი, შ-შ, სტ-გ, WSS Tunnel.
----
-
 # Sylvode Webhook
 
-Sylvode Webhook [Sylvode](https://github.com/openprx/sylvode)-ის webhook-მოვლ-გამომ-სერვ. ის Sylvode-პლ-დან webhook-მოვლ-ებს იღ, ბოტ-კ-ის-ის-ების-ფ-ებ-ად ფ-ილ და ამ-ის-ს ერ-ვ-ე კ-ებ-ად ამ-ად გა-ებ.
+Sylvode Webhook არის webhook-ების მიმღები და აგენტებზე დისპეჩერი [Sylvode](https://github.com/openprx/openpr)-ისთვის. ის იღებს webhook მიწოდებებს Sylvode-ს განთავსებიდან, ინარჩუნებს მხოლოდ ბოტისადმი მიმართულებს და თითოეულ მათგანს დასამუშავებლად ერთ კონფიგურირებულ აგენტზე მიმართავს.
 
-> Sylvode Webhook-ს სახელი Sylvode-თან ერთად შეეცვალა. შესრულებადი ფაილის, იმიჯისა და ხელმოწერის header-ის ძველი სახელები მთელი 1.x სერიის განმავლობაში აგრძელებს მუშაობას; იხილეთ [მიგრაციის სახელმძღვანელო](/ka/sylvode/getting-started/migrating-from-openpr).
+> Sylvode Webhook-ს სახელი Sylvode-თან ერთად გადაერქვა. ძველი შესრულებადი ფაილის, იმიჯისა და ხელმოწერის header-ის სახელები მთელი 1.x-ის განმავლობაში მუშაობს; იხილეთ [მიგრაციის სახელმძღვანელო](/ka/sylvode/getting-started/migrating-from-openpr).
 
 ## რას აკეთებს
 
-Sylvode-ში მოვლ-ის შ (მ, issue-ი შ-ი ან განახ), პლ-ა ამ სერვ-ს webhook POST-მ-ს გ. Sylvode Webhook შ:
+როცა Sylvode-ში მოვლენა ხდება (მაგალითად, issue ენიჭება ბოტ-მომხმარებელს, ან ბოტ-მომხმარებელი კომენტარში მოიხსენიება), Sylvode API ამ სერვისს ხელმოწერილ webhook `POST`-ს უგზავნის. ამის შემდეგ Sylvode Webhook:
 
-1. **მ-ს ვ-ებ** HMAC-SHA256 სიგ-ვ-ის-ის გ
-2. **მ-ებ-ს ფ** -- მხოლოდ `bot_context.is_bot_task = true`-ის-ის-ი-ები ამ
-3. **ა-ებ-ს მ** -- მ-ს ს-ება ს-ა-ი ა-ს სახ-ი ან ტ-ით
-4. **გ-ა** -- ა-ის ქ-ბ-ის შ (შ-ა-ა, CLI-ინ-ი, სხვა webhook-ზე გ, და ა.შ.)
+1. **ამოწმებს მოთხოვნას** -- HMAC-SHA256 ხელმოწერას დაუმუშავებელ შიგთავსზე, რომელიც კონფიგურირებული საიდუმლოებების მიხედვით მოწმდება
+2. **ფილტრავს მოვლენებს** -- მუშავდება მხოლოდ ბოტის ამოცანები: მონაცემები `bot_context.is_bot_task = true`-ით და `bot_name`-ით ან `bot_id`-ით, ან worker-ის AI ამოცანების კონვერტები, რომლებიც შეიცავს `task_id`-სა და `ai_participant_id`-ს. ყველაფერ დანარჩენს პასუხად მიდის `{"status":"ignored","reason":"not_bot_task"}`
+3. **ირჩევს აგენტს** -- აგენტის `id`-ით ან `name`-ით, შემდეგ აგენტის ტიპით, სურვილისამებრ აგენტის დონის `[agents.route]` წესებით შეზღუდულს
+4. **ანაწილებს** -- უშვებს აგენტის მოქმედებას (შეტყობინების გაგზავნა, ბრძანების გაშვება, მონაცემების გადაგზავნა, AI კოდირების CLI-ის გაშვება) და შედეგს HTTP პასუხში აბრუნებს
 
-## არქიტექტ-მიმოხ
+## არქიტექტურის მიმოხილვა
 
 ```
-Sylvode Platform
+Sylvode API
     |
-    | POST /webhook (HMAC-SHA256 signed)
+    | POST /webhook (X-Webhook-Signature: sha256=<hex>)
     v
 +-------------------+
 | sylvode-webhook   |
 |                   |
 | Signature verify  |
-| Event filter      |
-| Agent matching    |
+| Bot-task filter   |
+| Agent selection   |
 +-------------------+
-    |           |           |
-    v           v           v
- openclaw    webhook     cli agent
- (Signal/    (HTTP       (codex /
-  Telegram)  forward)    claude-code)
+    |          |          |          |          |
+    v          v          v          v          v
+ openclaw   openprx    webhook    custom     cli agent
+ (command)  (Signal    (HTTP      (command)  (codex /
+            API or     forward)              claude-code /
+            command)                         opencode)
 ```
 
-## ძირითადი ფუნქ
+## ძირითადი შესაძლებლობები
 
-- **HMAC-SHA256 სიგ-ვ** მრ-სა-ი rotation-ის მ-ა
-- **ბოტ-ამ-ფ** -- ბ-ებ-ის-ა-ა-ი მ-ები ჩ-ით-ი
-- **5 ა/exec-ტ** -- openclaw, openprx, webhook, custom, cli
-- **შ-შ** ველ-ს-ი-ა-ი ს-ა-ა შ
-- **სტ-გ** -- issue-სტ-ი-ის-ს-ის, წ-ი ან ვ-ის-ი ა-ი
-- **WSS Tunnel** (ფ. B) -- კ-პლ-ს-ი-ა-ა WebSocket-კ push-ის-ი-ის-ს
-- **MCP closed-loop ავტომატიზაცია** -- AI agent-ები კითხულობენ issue-ს სრულ კონტექსტს და შედეგებს Sylvode MCP ინსტრუმენტებით წერენ უკან
-- **Agent-ზე ინდივიდუალური გარემოს ცვლადები** -- `OPENPR_BOT_TOKEN`, `OPENPR_API_URL` და ა.შ. ინექცია თითოეული agent-ისთვის ცალ-ცალკე
-- **უ-პ ნ-ხ** -- სახ-ი ფ (tunnel, cli, callback) ნ-ი ა OFF, ფ-ი ს-ი
+- **HMAC-SHA256 ხელმოწერის შემოწმება** შემომავალ webhook-ებზე; როტაციისთვის შესაძლებელია რამდენიმე საიდუმლოს კონფიგურირება
+- **ბოტის ამოცანების ფილტრაცია** -- ბოტისადმი არამიმართული მოვლენები დადასტურებულია და უგულებელყოფილი
+- **აგენტის 5 ტიპი** -- `openclaw`, `openprx`, `webhook`, `custom`, `cli`
+- **მარშრუტის შეზღუდვები** -- აგენტის შეზღუდვა მითითებული ბოტების სახელებით ან id-ებით, ბოტის აგენტის ტიპებით, პროექტის ტიპებით, ტრიგერის სახეებით, მოვლენებით ან ფორმის გასაღებებით
+- **შეტყობინებების შაბლონები** ჩანაცვლების ველებით შეტყობინებებზე დაფუძნებული აგენტებისთვის
+- **მდგომარეობის callback-ები** -- CLI აგენტებს შეუძლიათ Sylvode-ს შეატყობინონ ამოცანის დაწყება და შედეგი და დააყენონ issue-ის მდგომარეობა, Sylvode-ს MCP სერვერის ან ჩვეულებრივი HTTP endpoint-ის მეშვეობით
+- **WSS გვირაბი** -- გამავალი WebSocket კავშირი მართვის სიბრტყესთან, რომელიც ამოცანებს CLI აგენტს უგზავნის
+- **MCP-ით დახურული ციკლის ავტომატიზაცია** -- AI კოდირების აგენტები კითხულობენ issue-ს და შედეგებს Sylvode-ს MCP ინსტრუმენტებით უკან წერენ
+- **აგენტის დონის გარემოს ცვლადები** CLI შემსრულებლებისთვის (`[agents.cli.env_vars]`)
+- **უსაფრთხოებაზე ორიენტირებული ნაგულისხმევი პარამეტრები** -- გვირაბის, CLI-ისა და callback-ის გზები გამორთულია, სანამ ფუნქციის ალმებით არ ჩაირთვება, ხოლო `SYLVODE_WEBHOOK_SAFE_MODE` სამივეს იძულებით თიშავს
 
-## მხ-ა-ი ა-ტ
+## მხარდაჭერილი აგენტის ტიპები
 
-| ტ | მ | პ |
-|------|---------|----------|
-| `openclaw` | Signal/Telegram-შ-ა OpenClaw CLI-ის გ | Shell-ბ |
-| `openprx` | OpenPRX-ის-ა-ი API-ის ან CLI-ის-ა შ | HTTP API / Shell |
-| `webhook` | HTTP-endpoint-ზე სრ-ი-ი გ | HTTP POST |
-| `custom` | შ-ი Shell-ბ-ის გ | Shell-ბ |
-| `cli` | issue-ი-ა AI-კ-ა-ი (codex, claude-code, opencode)-ის გ | Subprocess |
+| ტიპი | დანიშნულება | მექანიზმი |
+|------|---------|-----------|
+| `openclaw` | შეტყობინებების გაგზავნა OpenClaw CLI-ით (მაგალითად Signal ან Telegram) | ქვეპროცესი |
+| `openprx` | შეტყობინებების გაგზავნა OpenPRX Signal API დემონით ან CLI ბრძანებით | HTTP API / ქვეპროცესი |
+| `webhook` | მოვლენის მონაცემების გადაგზავნა HTTP endpoint-ზე, სურვილისამებრ ხელმოწერით | HTTP POST |
+| `custom` | ბრძანების გაშვება, სადაც დამუშავებული შეტყობინება ბოლო არგუმენტია | ქვეპროცესი |
+| `cli` | AI კოდირების აგენტის (`codex`, `claude-code`, `opencode`) გაშვება issue-ზე | ქვეპროცესი, ფონურ რეჟიმში |
 
-## სწ-ბ
+## სწრაფი ბმულები
 
-- [ინსტ](getting-started/installation.md)
-- [სწ-დ](getting-started/quickstart.md)
-- [ა-ტ](agents/index.md)
-- [Exec-ცნ](agents/executors.md)
-- [WSS Tunnel](tunnel/index.md)
-- [კ-ცნ](configuration/index.md)
-- [პ-მ](troubleshooting/index.md)
+- [ინსტალაცია](getting-started/installation.md)
+- [სწრაფი დაწყება](getting-started/quickstart.md)
+- [აგენტის ტიპები](agents/index.md)
+- [შემსრულებლების ცნობარი](agents/executors.md)
+- [WSS გვირაბი](tunnel/index.md)
+- [კონფიგურაციის ცნობარი](configuration/index.md)
+- [პრობლემების მოგვარება](troubleshooting/index.md)
 
-## საცავი
+## რეპოზიტორია
 
-Source-კ: [github.com/openprx/openpr-webhook](https://github.com/openprx/openpr-webhook)
+წყაროს კოდი: [github.com/openprx/openpr-webhook](https://github.com/openprx/openpr-webhook)
 
-ლ: MIT OR Apache-2.0
+ლიცენზია: MIT OR Apache-2.0

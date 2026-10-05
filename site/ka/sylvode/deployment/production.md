@@ -1,63 +1,62 @@
 ---
-title: წარმოებ-განასახება
-description: Sylvode-ის Caddy-reverse proxy-ით, ავტო-HTTPS-ით, PostgreSQL-გამაგრებითა და უსაფრთხოებ-საუკეთესო-პრაქტიკებით წარმოებ-გარემოში განასახება.
+title: საწარმოო განთავსება
+description: Sylvode-ს საწარმოო განთავსება reverse proxy-ის უკან HTTPS-ით, კონფიგურაციის ფაილებში ნამდვილი საიდუმლოებებით, PostgreSQL-ის სარეზერვო ასლებითა და უსაფრთხოების საკონტროლო სიით.
 ---
 
-# წარმოებ-განასახება
+# საწარმოო განთავსება
 
-ეს სახელმძღვანელო HTTPS-ით, reverse proxy-ით, მონაცემ-ბაზ-გამაგრებითა და უსაფრთხოებ-საუკეთ-პრაქ-ით წარმოებ-გარემოში Sylvode-ის განასახებას მოიცავს.
+ეს სახელმძღვანელო აღწერს თანმხლები compose-ის სტეკის საწარმოო გაშვებას HTTPS-ით, reverse proxy-ით, ნამდვილი საიდუმლოებებითა და სარეზერვო ასლებით.
 
 ## არქიტექტურა
 
 ```mermaid
 graph LR
-    INTERNET["Internet<br/>:443"] --> CADDY["Caddy<br/>Auto HTTPS"]
-    CADDY --> FE["Frontend<br/>Nginx :3000"]
-    FE --> API["API :8080"]
-    FE --> MCP["MCP :8090"]
-    API --> PG["PostgreSQL :5432"]
-    WORKER["Worker"] --> PG
+    INTERNET["Internet<br/>:443"] --> PROXY["Reverse proxy<br/>(Caddy or nginx), TLS"]
+    PROXY --> FE["frontend<br/>127.0.0.1:3000"]
+    FE -->|"/api"| API["api<br/>container :8080"]
+    PROXY -.->|"optional"| MCP["mcp-server<br/>127.0.0.1:8090"]
+    MCP --> API
+    API --> PG["postgres"]
+    WORKER["worker"] --> PG
 ```
+
+Frontend-ის nginx ემსახურება ვებ-ინტერფეისს და `/api`-ს API-ზე გადაამისამართებს, ამიტომ პორტ `3000`-ის წინ ერთი საჯარო ჰოსტის სახელი ორივეს ემსახურება. Compose-ის სტეკი თავის პორტებს ნაგულისხმევად `127.0.0.1`-ზე აქვეყნებს, რაც მათ მხოლოდ იმავე ჰოსტზე მდებარე reverse proxy-ის გავლით ხდის ხელმისაწვდომს.
 
 ## წინაპირობები
 
-- სერვერი მინ. 2 CPU ბირთვითა და 2 GB RAM-ით
-- სერვერის IP-ზე მიმართული დომენ-სახელი
-- Docker და Docker Compose (ან Podman)
+- ჰოსტი Docker-ითა და `docker compose` დანამატით (ან Podman-ით), Rust toolchain-ითა და Python 3.11+-ით, როგორც ეს ჩამოთვლილია [ინსტალაციაში](../getting-started/installation#prerequisites)
+- დომენის სახელი, რომელიც ჰოსტზე მიუთითებს
 
-## ნაბიჯი 1: გარემო-კონფ
-
-წარმოებ `.env` ფაილის შექმნა:
+## ნაბიჯი 1: კონფიგურაციის გენერირება და გადახედვა
 
 ```bash
-# Database (use strong passwords)
-DATABASE_URL=postgres://openpr:STRONG_PASSWORD_HERE@postgres:5432/openpr
-POSTGRES_DB=openpr
-POSTGRES_USER=openpr
-POSTGRES_PASSWORD=STRONG_PASSWORD_HERE
-
-# JWT (generate a random secret)
-JWT_SECRET=$(openssl rand -hex 32)
-JWT_ACCESS_TTL_SECONDS=86400
-JWT_REFRESH_TTL_SECONDS=604800
-
-# Logging
-RUST_LOG=info
+git clone https://github.com/openprx/openpr.git /opt/sylvode
+cd /opt/sylvode
+bash scripts/start.sh --check-config
 ```
+
+ეს წერს `.env`-ს, `config/sylvode.compose.toml`-სა და `config/sylvode.compose.mcp.toml`-ს შემთხვევითი საწყისი მნიშვნელობებით და ამოწმებს მათ, ისე, რომ არაფერს უშვებს. ექსპლუატაციაში გაშვებამდე:
+
+- გადახედეთ `config/sylvode.compose.toml`-ს: `[auth] jwt_secret` შემთხვევითი 64-სიმბოლოიანი hex მნიშვნელობაა; ჩაანაცვლეთ, თუ კონკრეტული მნიშვნელობა გჭირდებათ (`openssl rand -hex 32`). მისი მოგვიანებით როტაცია ყველა გაცემულ ტოკენს აუქმებს.
+- `.env`-ში `POSTGRES_PASSWORD` და `database.url`-ის შიგნით არსებული პაროლი იდენტური უნდა დარჩეს; `scripts/start.sh` უარს ამბობს გაგრძელებაზე, როცა ისინი განსხვავდება. PostgreSQL-ის იმიჯი პაროლს მხოლოდ ცარიელი ტომის ინიციალიზაციისას იყენებს.
+- `config/sylvode.compose.mcp.toml` შეიცავს ჩანაცვლების ველების `bot_token` და `workspace_id` მნიშვნელობებს, რომლებიც მხოლოდ ვალიდაციას აკმაყოფილებს. როგორც კი თქვენი სამუშაო სივრცე შეიქმნება, `workspace_id` ჩაანაცვლეთ მისი UUID-ით; HTTP ტრანსპორტი ყოველ მოთხოვნას გამომძახებლის საკუთარი ბოტ-ტოკენით ემსახურება, ამიტომ იქ `bot_token` არ გამოიყენება.
+- ჟურნალების გადამგზავნებისთვის დააყენეთ `[logging] format = "json"` (გენერირებული ნაგულისხმევი მნიშვნელობა).
 
 ::: danger საიდუმლოებები
-`.env` ფაილები version control-ში არასოდეს შეიტანო. ფაილ-ნებართ-შეზღ-ისთ `chmod 600 .env`-ის გამოყენება.
+გენერირებული ფაილები საიდუმლოებებს შეიცავს და commit-ში არ შედის. მათ აქვთ რეჟიმი `644`, რათა კონტეინერებმა მათი წაკითხვა შეძლონ; ნაცვლად ამისა შეზღუდეთ განთავსების დირექტორია (მაგალითად, `chmod 750 /opt/sylvode`).
 :::
 
-## ნაბიჯი 2: Caddy-ს გამართვა
-
-ჰოსტ-სისტემაზე Caddy-ს ინსტალაცია:
+## ნაბიჯი 2: სტეკის გაშვება
 
 ```bash
-sudo apt install -y caddy
+bash scripts/start.sh
 ```
 
-Caddyfile-ის კონფ:
+სკრიპტი აწყობს ბინარულებს, უშვებს სერვისებს და ელოდება, სანამ API, MCP სერვერი და frontend `127.0.0.1`-ზე არ უპასუხებენ.
+
+## ნაბიჯი 3: Reverse proxy-ის მომართვა
+
+Caddy-ით ჰოსტზე:
 
 ```
 # /etc/caddy/Caddyfile
@@ -66,138 +65,104 @@ your-domain.example.com {
 }
 ```
 
-Caddy ავტომატურად Let's Encrypt TLS სერთიფიკატებს იძენს და განაახლებს.
+Caddy TLS სერტიფიკატებს ავტომატურად იღებს და აახლებს. nginx-ის შემთხვევაში ჰოსტის სახელი გადაამისამართეთ `127.0.0.1:3000`-ზე და სერტიფიკატები თქვენი ჩვეული ინსტრუმენტით მიიღეთ.
 
-Caddy-ს გაშვება:
+## ნაბიჯი 4: ადმინისტრატორის შექმნა
 
-```bash
-sudo systemctl enable --now caddy
-```
-
-::: tip ალტ: Nginx
-Nginx-ის გამოყენების შემთხვევაში 3000-ე პორტზე proxy pass-ის კონფ-ი და TLS სერთ-ისთვის certbot-ის გამოყენება.
-:::
-
-## ნაბიჯი 3: Docker Compose-ით განასახება
+პირველი ანგარიში იქმნება `POST /api/v1/auth/register`-ით, სანამ არცერთი მომხმარებელი არ არსებობს; ის სისტემის ადმინისტრატორი ხდება. გააკეთეთ ეს პირველი გაშვებისთანავე, სანამ URL-ს გაუზიარებთ:
 
 ```bash
-cd /opt/sylvode
-docker-compose up -d
+curl -X POST https://your-domain.example.com/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@example.com", "name": "Admin", "password": "<a strong password>"}'
 ```
 
-ყველა სერვისის ჯანსაღობ-გადამოწმება:
+ამის შემდეგ რეგისტრაცია ადმინისტრატორის ტოკენს მოითხოვს.
 
-```bash
-docker-compose ps
-curl -k https://your-domain.example.com/health
-```
+## MCP სერვერის გამოქვეყნება
 
-## ნაბიჯი 4: Admin-ანგარიშის შექმნა
+MCP სერვერი გამოქვეყნებულია `127.0.0.1:8090`-ზე. თუ ის დისტანციურ AI კლიენტებს სჭირდებათ, მოათავსეთ reverse proxy-ის უკან საკუთარ ჰოსტის სახელზე ან გზაზე. ყოველი მოთხოვნა, გარდა `/health`-ისა, უნდა შეიცავდეს გამომძახებლის საკუთარ `Authorization: Bearer opr_...` ტოკენს, სერვერს კი საკუთარი იდენტობა არ აქვს, ამიტომ არაავთენტიფიცირებული გამომძახებელი `/health`-ის გარდა ვერაფერს მიაღწევს.
 
-ბრაუზერში `https://your-domain.example.com` გახსენი და admin-ანგარიში დარეგ.
+Proxy-ის გავლით SSE-სთვის გამორთეთ პასუხის ბუფერიზაცია `/sse`-ზე, მაგალითად Caddy-ის `flush_interval -1`-ით.
 
-::: warning პირველი მომხმარებელი
-პირველი დარეგ-მომხ admin-ი ხდება. URL-ის გაზიარებამდე admin-ანგ-ის დარ.
-:::
-
-## უსაფრთხოებ-სია
+## უსაფრთხოების საკონტროლო სია
 
 ### ავთენტიფიკაცია
 
-- [ ] `JWT_SECRET` შემთხვ-32+-სიმ-მნ-ზე შეცვლა
-- [ ] შ-ტოკ-TTL-მნ-ის დაყ (access-ისთვ მოკლე, refresh-ისთ გრძელი)
-- [ ] განასახ-შემდ-admin-ანგ-ის დაუყ-შექ
+- [ ] `auth.jwt_secret` არის შემთხვევითი მნიშვნელობა, სულ მცირე 16 სიმბოლოსი (რეკომენდებულია 64 hex)
+- [ ] ტოკენების სიცოცხლის ხანგრძლივობა (`access_ttl_seconds`, `refresh_ttl_seconds`) თქვენს პოლიტიკას შეესაბამება
+- [ ] პირველი ადმინისტრატორის ანგარიში განთავსებისთანავე შეიქმნა
+- [ ] ბოტ-ტოკენებს აქვთ ყველაზე ვიწრო ნებართვები (`read`, `write`, `admin`) და სწორი სატრანსპორტო ზედაპირი
 
-### მონაცემ-ბაზა
+### მონაცემთა ბაზა
 
-- [ ] PostgreSQL-ისთვ ძლ-პ-ის გამოყ
-- [ ] PostgreSQL-პ (5432) ინტ-ზ გამოჩ-ის არარ
-- [ ] PostgreSQL SSL-ის ჩ (არარ-მოnar-მ-ბ-ის შ)
-- [ ] რეგ-მ-ბ-backup-ების გამ
+- [ ] ძლიერი `POSTGRES_PASSWORD`, იდენტური `database.url`-ში არსებული პაროლისა
+- [ ] PostgreSQL არ არის გამოქვეყნებული (compose-ის ფაილი მას მხოლოდ `expose`-ით ხსნის compose-ის ქსელში)
+- [ ] რეგულარული სარეზერვო ასლები (ქვემოთ)
 
 ### ქსელი
 
-- [ ] Caddy-ს ან Nginx-ის HTTPS-ით (TLS 1.3) გამ
-- [ ] ინტ-ზ მხოლოდ 443 (HTTPS) და სურვ 8090 (MCP)-ის გამოჩ
-- [ ] Firewall-ის (ufw, iptables) წვდ-შეზ-ისთ გამ
-- [ ] MCP სერვ-წვდ-ცნობ-IP-დ-შეზ-გათვ
+- [ ] HTTPS reverse proxy-ის გავლით
+- [ ] `SYLVODE_BIND_HOST` დატოვებულია `127.0.0.1`-ზე, თუ ჰოსტის გარეთ რაიმეს პორტებთან პირდაპირ წვდომა არ სჭირდება
+- [ ] Firewall, რომელიც მხოლოდ proxy-ის პორტებს უშვებს
+- [ ] `[outbound] allowed_hosts` ჩამოთვლის მხოლოდ თქვენთვის საჭირო შიდა webhook მიმღებებს, ხოლო `allow_private` რჩება `false`
 
 ### აპლიკაცია
 
-- [ ] `RUST_LOG=info`-ის დ (debug ან trace არა წარ)
-- [ ] uploads-დ-დისკ-გ-მონ
-- [ ] კონტ-ლოგ-rotation-ის გამ
+- [ ] `[logging] filter` საწარმოო გარემოში `debug` ან `trace` დირექტივების გარეშე
+- [ ] `./uploads`-ის დისკის გამოყენება მონიტორინგდება, ან `[storage] backend = "s3"`
+- [ ] კონტეინერების ჟურნალების როტაცია მომართულია
 
-## მონაცემ-ბაზ-backup-ები
+## მონაცემთა ბაზის სარეზერვო ასლები
 
-ავტ-PostgreSQL-backup-ების გამართვა:
-
-```bash
-#!/bin/bash
-# /opt/sylvode/backup.sh
-BACKUP_DIR="/opt/sylvode/backups"
-DATE=$(date +%Y%m%d_%H%M%S)
-mkdir -p "$BACKUP_DIR"
-
-docker exec openpr-postgres pg_dump -U openpr openpr | gzip > "$BACKUP_DIR/sylvode_$DATE.sql.gz"
-
-# Keep only last 30 days
-find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
-```
-
-Cron-ში დამატება:
+`scripts/backup-db.sh` `openpr` მონაცემთა ბაზის gzip-ით შეკუმშულ `pg_dump`-ს წერს `backups/openpr_backup_<timestamp>.sql.gz`-ში და ინახავს ბოლო 7 სარეზერვო ასლს:
 
 ```bash
-# Daily backup at 2 AM
-0 2 * * * /opt/sylvode/backup.sh
+bash scripts/backup-db.sh
 ```
+
+გაუშვით ის cron-იდან, მაგალითად ყოველდღე ღამის 2 საათზე:
+
+```bash
+0 2 * * * cd /opt/sylvode && bash scripts/backup-db.sh
+```
+
+`scripts/restore-db.sh` აღადგენს სარეზერვო ასლს: ის შლის და თავიდან ქმნის `openpr` მონაცემთა ბაზას, ამიტომ ამის შემდეგ გადატვირთეთ `api`, `worker` და `mcp-server`.
 
 ## მონიტორინგი
 
-### ჯანმრთ-შემოწ
-
-სერვის-ჯანმრთ-endpoint-ების მონ:
-
 ```bash
-# API
-curl -f http://localhost:8080/health
+# API liveness and readiness (readiness pings the database)
+curl -f http://127.0.0.1:8081/health
+curl -f http://127.0.0.1:8081/ready
 
-# MCP Server
-curl -f http://localhost:8090/health
+# MCP server
+curl -f http://127.0.0.1:8090/health
+
+# Logs
+docker compose logs -f
+docker compose logs -f api --tail=100
 ```
 
-### ლოგ-მონიტ
+## მასშტაბირების საკითხები
 
-```bash
-# Follow all logs
-docker-compose logs -f
-
-# Follow specific service
-docker-compose logs -f api --tail=100
-```
-
-## მასშტ-მოსაზრებები
-
-- **API სერვ**: load balancer-ის მიღმა მრ-replika-ში გაშვება შ. ყველა ინსტ ერთ PostgreSQL-ს უკ.
-- **Worker**: ერთი ინსტ duplicate-სამ-გასაც.
-- **MCP სერვ**: მრ-replika-ში გაშვ შ. ყ ინსტ stateless-ია.
-- **PostgreSQL**: მაღ-ხელმ-ისთ PostgreSQL-repl-ის ან მართ-მ-ბ-სერვ-გათვ.
+- **Worker**: რიგზე დაფუძნებული პროცესები სტრიქონებს ირჩევენ `SELECT ... FOR UPDATE SKIP LOCKED`-ით, მმართველობითი გადაწყვეტების დასრულება კი მონაცემთა ბაზის advisory lock-ს იღებს, ამიტომ რამდენიმე worker ინსტანსს შეუძლია ერთი მონაცემთა ბაზის გაზიარება.
+- **MCP სერვერი**: არ ინახავს მონაცემთა ბაზასთან კავშირს და არ აქვს საკუთარი იდენტობა; ყოველი გამოძახება API-ს გადაეცემა.
+- **PostgreSQL**: მაღალი ხელმისაწვდომობისთვის გამოიყენეთ PostgreSQL-ის რეპლიკაცია ან მართული მონაცემთა ბაზა და `database.url` მასზე მიუთითეთ.
 
 ## განახლება
 
-Sylvode-ის განახლება:
-
 ```bash
 cd /opt/sylvode
-git pull origin main
-docker-compose down
-docker-compose up -d --build
+bash scripts/backup-db.sh
+git pull
+bash scripts/start.sh
 ```
 
-მ-ბ-მ-ები API სერვ-სტ-ზე ავტ-სრ.
+`scripts/start.sh` ინარჩუნებს არსებულ კონფიგურაციის ფაილებს, თავიდან აწყობს ბინარულებს და ხელახლა ქმნის კონტეინერებს. API გაშვებისას იყენებს ახალ მიგრაციებს. OpenPR სახელის მქონე რელიზიდან განახლებისას ჯერ წაიკითხეთ [OpenPR-დან მიგრაცია](../getting-started/migrating-from-openpr).
 
 ## შემდეგი ნაბიჯები
 
-- [Docker-განასახება](./docker) -- Docker Compose-ცნობარი
-- [კონფიგ-ი](../configuration/) -- გარ-ცვლ-ცნობ
-- [პრობლ-მოგ](../troubleshooting/) -- გავრ-წარ-პრ
+- [Docker-ით განთავსება](./docker) -- Compose-ის სტეკი დეტალურად
+- [კონფიგურაცია](../configuration/) -- კონფიგურაციის ყველა გასაღები
+- [პრობლემების მოგვარება](../troubleshooting/) -- გავრცელებული პრობლემები
