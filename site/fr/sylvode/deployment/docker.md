@@ -140,7 +140,7 @@ frontend:
       condition: service_healthy
 ```
 
-### webhook (facultatif)
+### webhook (facultatif) {#webhook}
 
 Le service `webhook` exécute un récepteur [Sylvode Webhook](/fr/sylvode-webhook/) et ne démarre qu'avec le profil `connectors` :
 
@@ -148,7 +148,26 @@ Le service `webhook` exécute un récepteur [Sylvode Webhook](/fr/sylvode-webhoo
 docker compose --profile connectors up -d webhook
 ```
 
-Il utilise `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}`, monte `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}` et publie le port `9090`. Le fichier compose désigne encore l'ancienne image et exécute l'ancien exécutable `/app/openpr-webhook`, qui fonctionne pendant toute la série 1.x et écrit une ligne de dépréciation sur stderr ; définissez `SYLVODE_WEBHOOK_IMAGE=ghcr.io/openprx/sylvode-webhook:latest` pour récupérer l'image sous son nouveau nom.
+La définition du service dans `docker-compose.yml` :
+
+```yaml
+webhook:
+  profiles:
+    - connectors
+  image: ${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}
+  volumes:
+    - ${SYLVODE_WEBHOOK_CONFIG:-./config/sylvode-webhook.example.toml}:/etc/sylvode-webhook/config.toml:ro
+  command: ["/app/sylvode-webhook", "/etc/sylvode-webhook/config.toml"]
+  ports:
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}:9090"
+  restart: unless-stopped
+```
+
+`SYLVODE_WEBHOOK_IMAGE` et `SYLVODE_WEBHOOK_CONFIG` remplacent l'image et le fichier de configuration ; `scripts/start.sh` reporte aussi sur elles les anciennes variables `OPENPR_WEBHOOK_IMAGE` et `OPENPR_WEBHOOK_CONFIG`, avec un avertissement de dépréciation.
+
+Le nom d'image `ghcr.io/openprx/sylvode-webhook` n'existe qu'à partir de la première version de Sylvode Webhook postérieure à 0.3.3. Chacune de ces versions publie aussi l'image sous l'ancien nom d'image, avec le même digest, et l'image contient à la fois `/app/sylvode-webhook` et l'ancien exécutable (voir [Installation](/fr/sylvode-webhook/getting-started/installation)). Tant que cette version n'est pas publiée, démarrer le profil avec les valeurs par défaut échoue au téléchargement de l'image. Pour exécuter une version antérieure, définissez `SYLVODE_WEBHOOK_IMAGE` sur un tag fixé de l'ancienne image et remplacez la `command` du service par l'ancien exécutable, car les images jusqu'à 0.3.3 ne contiennent pas `/app/sylvode-webhook` ; les deux anciens noms figurent dans [Migrer depuis OpenPR](../getting-started/migrating-from-openpr).
+
+Modifiez le fichier de configuration avant de démarrer le service. Son entrée `security.webhook_secrets` est l'espace réservé `replace_with_webhook_secret` et doit être remplacée par le `secret` de l'abonnement webhook créé dans Sylvode. Sylvode Webhook refuse de démarrer avec un secret vide ou avec les espaces réservés de ses propres exemples, mais il ne reconnaît pas celui-ci : démarré sans modification, le service accepte les requêtes signées avec une valeur publiquement connue. L'exemple écoute sur `0.0.0.0:9090` avec `security.allow_unsigned = false`, comme l'exige un conteneur ; avec `allow_unsigned = true` sur cette adresse, qui n'est pas une adresse de loopback, le service refuse de démarrer sauf si `security.allow_unsigned_non_loopback = true` est aussi défini. Une configuration refusée se termine avec le code 1, `restart: unless-stopped` la relance sans cesse, et `docker compose logs webhook` affiche l'erreur. Tous les refus de démarrage figurent dans les [vérifications de mise à niveau](https://github.com/openprx/openpr-webhook#upgrade-checks) du webhook.
 
 ## Volumes
 

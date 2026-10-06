@@ -140,7 +140,7 @@ frontend:
       condition: service_healthy
 ```
 
-### webhook（可选）
+### webhook（可选） {#webhook}
 
 `webhook` 服务运行一个 [Sylvode Webhook](/zh/sylvode-webhook/) 接收器，只在启用 `connectors` profile 时启动：
 
@@ -148,7 +148,26 @@ frontend:
 docker compose --profile connectors up -d webhook
 ```
 
-它使用 `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/openpr-webhook:latest}` 镜像，挂载 `${SYLVODE_WEBHOOK_CONFIG:-./config/openpr-webhook.example.toml}`，并发布端口 `9090`。compose 文件仍使用旧镜像名，并运行旧的 `/app/openpr-webhook` 可执行文件；它在整个 1.x 期间都可用，并会向 stderr 写一行弃用提示。设置 `SYLVODE_WEBHOOK_IMAGE=ghcr.io/openprx/sylvode-webhook:latest` 即可按新名称拉取镜像。
+`docker-compose.yml` 中的服务定义：
+
+```yaml
+webhook:
+  profiles:
+    - connectors
+  image: ${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}
+  volumes:
+    - ${SYLVODE_WEBHOOK_CONFIG:-./config/sylvode-webhook.example.toml}:/etc/sylvode-webhook/config.toml:ro
+  command: ["/app/sylvode-webhook", "/etc/sylvode-webhook/config.toml"]
+  ports:
+    - "${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}:9090"
+  restart: unless-stopped
+```
+
+`SYLVODE_WEBHOOK_IMAGE` 和 `SYLVODE_WEBHOOK_CONFIG` 用于覆盖镜像和配置文件；`scripts/start.sh` 也会把遗留的 `OPENPR_WEBHOOK_IMAGE` 和 `OPENPR_WEBHOOK_CONFIG` 映射到它们上，并输出弃用警告。
+
+`ghcr.io/openprx/sylvode-webhook` 这个镜像名从 0.3.3 之后的首个 Sylvode Webhook 版本起才存在。这些版本都会以旧镜像名再发布一次同一镜像，摘要相同，且镜像同时包含 `/app/sylvode-webhook` 和旧的可执行文件（参见[安装](/zh/sylvode-webhook/getting-started/installation)）。在该版本发布之前，用默认值启动该 profile 会因无法拉取镜像而失败。要运行更早的版本，请把 `SYLVODE_WEBHOOK_IMAGE` 设为旧镜像的固定标签，并用旧的可执行文件覆盖服务的 `command`，因为 0.3.3 及更早的镜像不包含 `/app/sylvode-webhook`；两个旧名称都列在[从 OpenPR 迁移](../getting-started/migrating-from-openpr)中。
+
+启动服务前请先编辑配置文件。其中 `security.webhook_secrets` 的条目是占位符 `replace_with_webhook_secret`，必须替换为在 Sylvode 中创建的 webhook 订阅的 `secret`。Sylvode Webhook 遇到空密钥或其自身示例中的占位符会拒绝启动，但不认识这个占位符：不加修改就启动时，服务会接受用一个公开已知的值签名的请求。示例按容器的要求监听 `0.0.0.0:9090`，并设置 `security.allow_unsigned = false`；若在这个非回环地址上设置 `allow_unsigned = true`，除非同时设置 `security.allow_unsigned_non_loopback = true`，否则服务拒绝启动。被拒绝的配置以状态码 1 退出，`restart: unless-stopped` 会反复重启它，错误可通过 `docker compose logs webhook` 查看。所有启动拒绝情形见 webhook 的[升级检查](https://github.com/openprx/openpr-webhook#upgrade-checks)。
 
 ## 卷
 
