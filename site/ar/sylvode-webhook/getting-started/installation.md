@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 تشغّل الصورة `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` بمستخدم غير جذري وتكشف المنفذ `9090`؛ يجب أن يستخدم عنوان `listen` في إعداداتك ذلك المنفذ وأن يرتبط بـ `0.0.0.0` حتى يكون قابلًا للوصول من خارج الحاوية. تحتوي الصورة أيضًا على `/app/openpr-webhook`، وتُنشر تحت الاسم القديم `ghcr.io/openprx/openpr-webhook` بالبصمة نفسها. لا يوجد `ENTRYPOINT`، لذا يستبدل `command` في compose أمر البدء بالكامل.
 
-يتضمن ملف `docker-compose.yml` في مستودع Sylvode هذه الخدمة باسم `webhook` ضمن الملف الشخصي الاختياري `connectors` في compose. تُنشر على `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` وتركّب الملف الذي يحدده `SYLVODE_WEBHOOK_CONFIG` (الافتراضي `./config/openpr-webhook.example.toml`):
+يتضمن ملف `docker-compose.yml` في مستودع Sylvode هذه الخدمة باسم `webhook` ضمن الملف الشخصي الاختياري `connectors` في compose. تستخدم الصورة `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`، وتشغّل `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`، وتركّب الملف الذي يحدده `SYLVODE_WEBHOOK_CONFIG` (الافتراضي `./config/sylvode-webhook.example.toml`) للقراءة فقط على `/etc/sylvode-webhook/config.toml`، وتُنشر على `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}`:
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+كان اسم ملف المثال `./config/openpr-webhook.example.toml` قبل إعادة تسميته؛ ولم يعد هذا الملف موجودًا، لذا يجب تحديث أي `SYLVODE_WEBHOOK_CONFIG` لا يزال يشير إليه. عند تشغيل الحزمة عبر `scripts/start.sh` يظل يقبل المتغيرات القديمة `OPENPR_WEBHOOK_IMAGE` و`OPENPR_WEBHOOK_CONFIG` و`OPENPR_WEBHOOK_PORT` كبدائل مهملة، مع تحذير؛ ويُرفض متغير قديم ومتغير قياسي معيّنان بقيمتين مختلفتين. متى يتوفر اسم الصورة وما الذي يجب تغييره في إعداد المثال قبل التشغيل موضّح في [النشر باستخدام Docker](/ar/sylvode/deployment/docker#webhook).
 
 ## البناء من المصدر
 

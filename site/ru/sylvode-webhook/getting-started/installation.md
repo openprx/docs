@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 Образ запускает `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` от имени непривилегированного пользователя и открывает порт `9090`; адрес `listen` в вашей конфигурации должен использовать этот порт и привязываться к `0.0.0.0`, чтобы быть доступным извне контейнера. Образ также содержит `/app/openpr-webhook` и публикуется под устаревшим именем `ghcr.io/openprx/openpr-webhook` с тем же дайджестом. `ENTRYPOINT` отсутствует, поэтому `command` в compose заменяет всю команду запуска.
 
-`docker-compose.yml` репозитория Sylvode включает этот сервис как `webhook` в необязательном профиле compose `connectors`. Он публикуется на `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` и монтирует файл, указанный в `SYLVODE_WEBHOOK_CONFIG` (по умолчанию `./config/openpr-webhook.example.toml`):
+`docker-compose.yml` репозитория Sylvode включает этот сервис как `webhook` в необязательном профиле compose `connectors`. Он использует образ `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`, запускает `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`, монтирует файл, указанный в `SYLVODE_WEBHOOK_CONFIG` (по умолчанию `./config/sylvode-webhook.example.toml`), только для чтения в `/etc/sylvode-webhook/config.toml` и публикуется на `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}`:
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+До переименования файл примера назывался `./config/openpr-webhook.example.toml`; этого файла больше нет, поэтому `SYLVODE_WEBHOOK_CONFIG`, который всё ещё указывает на него, нужно исправить. При запуске стека через `scripts/start.sh` устаревшие переменные `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` и `OPENPR_WEBHOOK_PORT` по-прежнему принимаются как устаревшие альтернативы, с предупреждением; устаревшая и каноническая переменные с разными значениями отклоняются. С какого выпуска существует это имя образа и что изменить в примере конфигурации перед запуском, описано в разделе [Развёртывание в Docker](/ru/sylvode/deployment/docker#webhook).
 
 ## Сборка из исходного кода
 

@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 镜像以非 root 用户运行 `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`，并暴露端口 `9090`；配置中的 `listen` 地址必须使用该端口并绑定 `0.0.0.0`，才能从容器外部访问。镜像中还包含 `/app/openpr-webhook`，并以旧名称 `ghcr.io/openprx/openpr-webhook` 发布，digest 相同。镜像没有设置 `ENTRYPOINT`，因此 compose 中的 `command` 会替换整个启动命令。
 
-Sylvode 仓库的 `docker-compose.yml` 将本服务以 `webhook` 的名称收录在可选的 compose profile `connectors` 下。它发布在 `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` 上，并挂载由 `SYLVODE_WEBHOOK_CONFIG` 指定的文件（默认为 `./config/openpr-webhook.example.toml`）：
+Sylvode 仓库的 `docker-compose.yml` 将本服务以 `webhook` 的名称收录在可选的 compose profile `connectors` 下。它使用镜像 `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`，运行 `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`，把由 `SYLVODE_WEBHOOK_CONFIG` 指定的文件（默认为 `./config/sylvode-webhook.example.toml`）以只读方式挂载到 `/etc/sylvode-webhook/config.toml`，并发布在 `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` 上：
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+该示例文件改名前叫 `./config/openpr-webhook.example.toml`；这个文件已不存在，因此仍指向它的 `SYLVODE_WEBHOOK_CONFIG` 必须更新。通过 `scripts/start.sh` 启动时，它仍接受遗留变量 `OPENPR_WEBHOOK_IMAGE`、`OPENPR_WEBHOOK_CONFIG` 和 `OPENPR_WEBHOOK_PORT` 作为已弃用的替代写法，并输出警告；遗留变量与规范变量取值不同时会被拒绝。该镜像名从何时起可用、启动前需要修改示例配置中的哪些内容，见 [Docker 部署](/zh/sylvode/deployment/docker#webhook)。
 
 ## 从源码构建
 

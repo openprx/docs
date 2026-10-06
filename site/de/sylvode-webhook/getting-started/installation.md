@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 Das Image führt `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` als Nicht-Root-Benutzer aus und stellt Port `9090` bereit; die `listen`-Adresse in Ihrer Konfiguration muss diesen Port verwenden und an `0.0.0.0` binden, damit der Dienst von außerhalb des Containers erreichbar ist. Das Image enthält außerdem `/app/openpr-webhook` und wird mit demselben Digest auch unter dem alten Namen `ghcr.io/openprx/openpr-webhook` veröffentlicht. Es gibt keinen `ENTRYPOINT`, daher ersetzt ein Compose-`command` den gesamten Startbefehl.
 
-Die `docker-compose.yml` des Sylvode-Repositorys enthält diesen Dienst als `webhook` im optionalen Compose-Profil `connectors`. Er wird auf `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` veröffentlicht und bindet die in `SYLVODE_WEBHOOK_CONFIG` angegebene Datei ein (Standard: `./config/openpr-webhook.example.toml`):
+Die `docker-compose.yml` des Sylvode-Repositorys enthält diesen Dienst als `webhook` im optionalen Compose-Profil `connectors`. Er verwendet das Image `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`, führt `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` aus, bindet die in `SYLVODE_WEBHOOK_CONFIG` angegebene Datei (Standard: `./config/sylvode-webhook.example.toml`) schreibgeschützt unter `/etc/sylvode-webhook/config.toml` ein und wird auf `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` veröffentlicht:
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+Die Beispieldatei hieß vor ihrer Umbenennung `./config/openpr-webhook.example.toml`; diese Datei gibt es nicht mehr, daher muss ein `SYLVODE_WEBHOOK_CONFIG`, das sie noch nennt, angepasst werden. Wird der Stack über `scripts/start.sh` gestartet, akzeptiert es die alten Variablen `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` und `OPENPR_WEBHOOK_PORT` weiterhin als veraltete Alternativen, mit Warnung; eine alte und eine neue Variable mit unterschiedlichen Werten werden abgewiesen. Ab wann es den Image-Namen gibt und was vor dem Start an der Beispielkonfiguration zu ändern ist, beschreibt [Docker-Deployment](/de/sylvode/deployment/docker#webhook).
 
 ## Build aus dem Quellcode
 

@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 このイメージは非 root ユーザーで `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` を実行し、ポート `9090` を公開します。コンテナの外から到達できるように、設定の `listen` アドレスはこのポートを使い、`0.0.0.0` にバインドする必要があります。イメージには `/app/openpr-webhook` も含まれており、同じダイジェストでレガシー名 `ghcr.io/openprx/openpr-webhook` としても公開されています。`ENTRYPOINT` は設定されていないため、compose の `command` を指定すると起動コマンド全体が置き換わります。
 
-Sylvode リポジトリの `docker-compose.yml` には、このサービスが `webhook` として、オプションの compose プロファイル `connectors` の下に含まれています。公開先は `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` で、`SYLVODE_WEBHOOK_CONFIG` で指定したファイル（デフォルトは `./config/openpr-webhook.example.toml`）をマウントします。
+Sylvode リポジトリの `docker-compose.yml` には、このサービスが `webhook` として、オプションの compose プロファイル `connectors` の下に含まれています。イメージは `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}` を使い、`/app/sylvode-webhook /etc/sylvode-webhook/config.toml` を実行し、`SYLVODE_WEBHOOK_CONFIG` で指定したファイル（デフォルトは `./config/sylvode-webhook.example.toml`）を `/etc/sylvode-webhook/config.toml` に読み取り専用でマウントし、`${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` で公開します。
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+サンプルファイルは名前が変わる前は `./config/openpr-webhook.example.toml` でした。このファイルはもう存在しないため、まだこれを指している `SYLVODE_WEBHOOK_CONFIG` は更新する必要があります。`scripts/start.sh` でスタックを起動する場合、旧来の変数 `OPENPR_WEBHOOK_IMAGE`、`OPENPR_WEBHOOK_CONFIG`、`OPENPR_WEBHOOK_PORT` も非推奨の代替として警告付きで引き続き受け付けられます。旧来の変数と正式な変数が異なる値に設定されている場合は拒否されます。イメージ名がいつから利用できるか、起動前にサンプル設定で何を変更すべきかは [Docker デプロイ](/ja/sylvode/deployment/docker#webhook) に記載されています。
 
 ## ソースからビルド
 

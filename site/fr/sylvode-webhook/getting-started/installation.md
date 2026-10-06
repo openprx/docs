@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 L'image exécute `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` avec un utilisateur non root et expose le port `9090` ; l'adresse `listen` de votre configuration doit utiliser ce port et se lier à `0.0.0.0` pour être joignable depuis l'extérieur du conteneur. L'image contient aussi `/app/openpr-webhook` et elle est publiée sous l'ancien nom `ghcr.io/openprx/openpr-webhook` avec le même digest. Il n'y a pas d'`ENTRYPOINT` : une `command` compose remplace donc entièrement la commande de démarrage.
 
-Le `docker-compose.yml` du dépôt Sylvode inclut ce service sous le nom `webhook`, dans le profil compose facultatif `connectors`. Il est publié sur `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` et monte le fichier désigné par `SYLVODE_WEBHOOK_CONFIG` (par défaut `./config/openpr-webhook.example.toml`) :
+Le `docker-compose.yml` du dépôt Sylvode inclut ce service sous le nom `webhook`, dans le profil compose facultatif `connectors`. Il utilise l'image `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`, exécute `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`, monte en lecture seule sur `/etc/sylvode-webhook/config.toml` le fichier désigné par `SYLVODE_WEBHOOK_CONFIG` (par défaut `./config/sylvode-webhook.example.toml`) et est publié sur `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` :
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+Le fichier d'exemple s'appelait `./config/openpr-webhook.example.toml` avant d'être renommé ; ce fichier n'existe plus, donc un `SYLVODE_WEBHOOK_CONFIG` qui le désigne encore doit être mis à jour. Lorsque la pile est démarrée par `scripts/start.sh`, celui-ci accepte toujours les anciennes variables `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` et `OPENPR_WEBHOOK_PORT` comme alternatives dépréciées, avec un avertissement ; une ancienne et une nouvelle variable définies avec des valeurs différentes sont refusées. À partir de quand le nom d'image existe et ce qu'il faut modifier dans la configuration d'exemple avant de la démarrer est décrit dans [Déploiement Docker](/fr/sylvode/deployment/docker#webhook).
 
 ## Compilation depuis les sources
 

@@ -27,11 +27,13 @@ docker run -v ./config.toml:/etc/sylvode-webhook/config.toml:ro -p 9090:9090 \
 
 La imagen ejecuta `/app/sylvode-webhook /etc/sylvode-webhook/config.toml` como usuario no root y expone el puerto `9090`; la dirección `listen` de tu configuración debe usar ese puerto y enlazarse a `0.0.0.0` para que sea accesible desde fuera del contenedor. La imagen también contiene `/app/openpr-webhook` y se publica con el nombre heredado `ghcr.io/openprx/openpr-webhook` con el mismo digest. No hay `ENTRYPOINT`, así que un `command` de compose sustituye el comando de arranque completo.
 
-El `docker-compose.yml` del repositorio de Sylvode incluye este servicio como `webhook` dentro del perfil de compose opcional `connectors`. Se publica en `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}` y monta el archivo indicado por `SYLVODE_WEBHOOK_CONFIG` (por defecto `./config/openpr-webhook.example.toml`):
+El `docker-compose.yml` del repositorio de Sylvode incluye este servicio como `webhook` dentro del perfil de compose opcional `connectors`. Usa la imagen `${SYLVODE_WEBHOOK_IMAGE:-ghcr.io/openprx/sylvode-webhook:latest}`, ejecuta `/app/sylvode-webhook /etc/sylvode-webhook/config.toml`, monta en solo lectura en `/etc/sylvode-webhook/config.toml` el archivo indicado por `SYLVODE_WEBHOOK_CONFIG` (por defecto `./config/sylvode-webhook.example.toml`) y se publica en `${SYLVODE_BIND_HOST:-127.0.0.1}:${SYLVODE_WEBHOOK_PORT:-9090}`:
 
 ```bash
 docker compose --profile connectors up -d webhook
 ```
+
+El archivo de ejemplo se llamaba `./config/openpr-webhook.example.toml` antes de cambiar de nombre; ese archivo ya no existe, así que un `SYLVODE_WEBHOOK_CONFIG` que todavía lo nombre debe actualizarse. Cuando la pila se inicia con `scripts/start.sh`, este sigue aceptando las variables heredadas `OPENPR_WEBHOOK_IMAGE`, `OPENPR_WEBHOOK_CONFIG` y `OPENPR_WEBHOOK_PORT` como alternativas obsoletas, con un aviso; una variable heredada y una canónica con valores distintos se rechazan. Desde cuándo existe el nombre de la imagen y qué cambiar en la configuración de ejemplo antes de iniciarla se explica en [Despliegue con Docker](/es/sylvode/deployment/docker#webhook).
 
 ## Compilar desde el Código Fuente
 
