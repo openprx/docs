@@ -54,7 +54,7 @@ This page documents the PRX threat model -- the set of threats we envisagez, our
 
 ## Reporting Vulnerabilities
 
-Si vous discover a security vulnerability, please report it to `security@openprx.dev`.
+Si vous discover a security vulnerability, please report it to `soc@sylvode.org`.
 
 ## Voir aussi Pages
 

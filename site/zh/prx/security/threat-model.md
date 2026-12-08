@@ -54,7 +54,7 @@ description: PRX 威胁模型，涵盖对抗性输入、提示注入、工具滥
 
 ## 报告漏洞
 
-如果你发现安全漏洞，请报告至 `security@openprx.dev`。
+如果你发现安全漏洞，请报告至 `soc@sylvode.org`。
 
 ## 相关页面
 

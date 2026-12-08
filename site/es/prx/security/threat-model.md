@@ -54,7 +54,7 @@ Esta pagina documenta el modelo de amenazas de PRX -- el conjunto de amenazas qu
 
 ## Reportar vulnerabilidades
 
-Si descubres una vulnerabilidad de seguridad, por favor reportala a `security@openprx.dev`.
+Si descubres una vulnerabilidad de seguridad, por favor reportala a `soc@sylvode.org`.
 
 ## Paginas relacionadas
 

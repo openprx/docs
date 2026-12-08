@@ -54,7 +54,7 @@ Diese Seite dokumentiert das PRX-Bedrohungsmodell -- die Menge der berucksichtig
 
 ## Schwachstellen melden
 
-Wenn Sie eine Sicherheitslucke entdecken, melden Sie diese bitte an `security@openprx.dev`.
+Wenn Sie eine Sicherheitslucke entdecken, melden Sie diese bitte an `soc@sylvode.org`.
 
 ## Verwandte Seiten
 
